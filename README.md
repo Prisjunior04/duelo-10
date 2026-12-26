@@ -10,6 +10,8 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Dos m
 
 **Duelo rápido.** Arquero, rival, distancia entre arcos (25, 30 o 35 m), por goles o por tiempo, y dificultad. Al terminar, "Revancha" repite el partido con la misma configuración.
 
+Durante el partido no hay letreros de gol ni repeticiones: festejo de 2 segundos y se sigue. Las jugadas se repiten todas juntas al terminar (tocar la pantalla las salta). En la final, después de la copa.
+
 Si hay empate al acabar el tiempo, gol de oro. Cada arquero tiene potencia, precisión, reacción y efecto, que cambian sus tiros y su forma de jugar. La IA solo reacciona a la pelota después del disparo: no recibe hacia dónde apunta el jugador.
 
 ## Ejecutar
