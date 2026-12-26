@@ -27,10 +27,15 @@ export class Controles {
     });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.k.delete(k); api.tecla(k, false); }); addEventListener('blur', () => { this.k.clear(); this.reset(); });
     $('bCam').onclick = () => api.camara(); $('bPausa').onclick = () => api.pausa(true); $('sigue').onclick = () => api.pausa(false);
-    const son = $('son'); son.onclick = () => { const o = api.sound(); son.setAttribute('aria-pressed', o); son.classList.toggle('off', !o); };
+    const son = $('son'); son.onclick = () => { const o = api.sound(); son.setAttribute('aria-pressed', o); son.classList.toggle('off', !o); this.mSon && this.mSon(); };
     $('repe').addEventListener('pointerdown', e => { e.preventDefault(); api.finRep(); });
     const grupo = (a, f, v) => { const N = all(`[data-${a}]`), m = () => N.forEach(b => b.setAttribute('aria-checked', b.dataset[a] === String(v()))); N.forEach(b => b.onclick = () => { f(b.dataset[a]); m(); }); m(); return m; };
-    grupo('reps', api.reps, () => G.reps); grupo('calidad', api.calidad, api.calidadAct); this.mCam = grupo('camara', api.camara, () => G.vista); this.marca();
+    grupo('reps', api.reps, () => G.reps); this.mSon = grupo('sonido', v => { if ((v === '1') === son.classList.contains('off')) son.onclick(); }, () => +!son.classList.contains('off')); $('fPant').hidden = $('fPantT').hidden = !puedeLlenar; $('fPant').firstElementChild.onclick = alternaPantalla;
+    const mP = () => { $('fPant').firstElementChild.textContent = llena() ? 'Salir de pantalla completa' : 'Usar pantalla completa'; }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, mP); mP();
+    $('giraYa').hidden = !puedeGirar; $('giraYa').onclick = () => pantalla(true); addEventListener('click', () => pantalla(), { once: true });          // el primer toque pide pantalla completa y horizontal; si el navegador no lo admite, no pasa nada
+    // respuesta visual: el destello dura lo mismo aunque el toque sea muy corto
+    document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; b.classList.remove('toca'); void b.offsetWidth; b.classList.add('toca'); clearTimeout(b.tq); b.tq = setTimeout(() => b.classList.remove('toca'), 260); }, { passive: true });
+    grupo('calidad', api.calidad, api.calidadAct); this.mCam = grupo('camara', api.camara, () => G.vista); this.marca();
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest('.rueda')) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
   }
   /** en las cámaras laterales, izquierda y derecha pasan a ser fondo y frente */
@@ -44,4 +49,9 @@ export class Controles {
   }
 }
 /** Android: pantalla completa y horizontal si el navegador lo permite (iPhone: agregar a la pantalla de inicio) */
-export function pantalla() { if (!matchMedia('(pointer:coarse)').matches) return; const e = document.documentElement; try { if (e.requestFullscreen && !document.fullscreenElement) e.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
+const raiz = document.documentElement, pide = raiz.requestFullscreen || raiz.webkitRequestFullscreen, llena = () => document.fullscreenElement || document.webkitFullscreenElement;
+export const puedeLlenar = !!pide && (document.fullscreenEnabled || document.webkitFullscreenEnabled) !== false, puedeGirar = puedeLlenar && !!(screen.orientation && screen.orientation.lock);
+const bloquea = () => { try { const p = puedeGirar && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (_) {} };
+export function pantalla(fuerza) { if (!puedeLlenar || !fuerza && !matchMedia('(pointer:coarse)').matches) return; if (llena()) return bloquea(); try { const p = pide.call(raiz, { navigationUI: 'hide' }); if (p && p.then) p.then(bloquea).catch(() => {}); else bloquea(); } catch (_) {} }
+/** botón de los ajustes: entra o sale de pantalla completa */
+export function alternaPantalla() { if (!llena()) return pantalla(true); try { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); } catch (_) {} }

@@ -37,6 +37,15 @@ Si hay empate al acabar el tiempo, gol de oro. Cada arquero tiene potencia, prec
 
 El rival recuerda por dónde llegaron tus últimos ocho tiros del duelo (`IA.patron`). Si repites un lado, se coloca y arranca hacia allí; si cambias, queda a contrapié: tarda más y calcula peor. Reacción, velocidad, margen de error y cuánto se fía de la memoria dependen de la dificultad (`NIVEL`, js/ia.js).
 
+## Interfaz
+
+Pensada para jugar en horizontal. En vertical se muestra un aviso para girar el teléfono (y el partido queda en pausa); al girarlo desaparece solo. El primer toque pide pantalla completa y bloqueo horizontal donde el navegador lo permite; donde no (Safari en iPhone), se juega igual. Añadido a la pantalla de inicio se abre sin barras (`manifest.webmanifest`).
+
+- Todas las medidas de los menús van en `rem`, y 1rem sale del alto y del ancho útiles, sin contar notch ni barra de inicio (`css/estilo.css`). Los mandos del partido van en píxeles: el pulgar no cambia de tamaño.
+- El fondo de los menús es el campo en tiempo real, de noche, con el arquero actual, su apodo pintado en el césped y vallas LED (`decora` en js/main.js). Ese decorado no se dibuja durante el partido.
+- Tipografías Archivo y Barlow Condensed (licencia OFL) en `assets/fuentes`.
+- Con "reducir movimiento" activado en el sistema, las animaciones de la interfaz se omiten.
+
 ## Ejecutar
 
 Hace falta un servidor web (los navegadores no cargan modelos con doble clic):
@@ -89,6 +98,7 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/escenas.js     puesta en escena y cámaras del menú, la presentación y la premiación
     js/carrera.js     carrera: atributos, costos, torneos, rivales, premios y guardado
     js/carreraUI.js   pantallas de la carrera
+    js/interfaz.js    lista de textos de los menús, números que suben y marcador de los resultados
     js/torneo.js      cuadro, simulación de partidos, estadísticas y guardado
     js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
