@@ -31,7 +31,7 @@ Abre `http://localhost:8000`. Para probarlo en el teléfono, conéctalo a la mis
 | Lanzarse | botones Izquierda / Derecha, o deslizar en la cancha (hacia arriba = estirada alta) | Q / E |
 | Saltar a dos manos | Atajar, o deslizar hacia arriba | Espacio |
 | Apuntar y cargar | tocar el balón y arrastrar hacia atrás: sale al lado contrario; más lejos, más fuerte. Volver al balón cancela | igual con el ratón, o mantener Espacio y girar con A / D |
-| Elegir el golpe | tocar el balón ampliado (1,8 s) | clic, o flechas y Espacio |
+| Elegir el golpe | tocar el balón ampliado (4,8 s) | clic, o flechas y Espacio |
 | Mano, volea o balón a los pies | selector de abajo a la derecha | 1, 2, 3 |
 | Cambiar de cámara | botón de cámara o menú de pausa | C |
 | Pausa | botón de pausa | P o Esc |

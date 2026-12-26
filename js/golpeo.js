@@ -2,14 +2,14 @@
 import { clamp } from './mates.js';
 const $ = i => document.getElementById(i);
 /** segundos para elegir el contacto, giro máximo de la mira (radianes) y arrastre mínimo (px) */
-export const ELIGE = 1.8, GIRO = .62, MIN = 16;
+export const ELIGE = 4.8, GIRO = .62, MIN = 16;
 const FLECHAS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
 export class Golpeo {
   /** api: { listo(), empieza(), cancela(), golpea(prep, toque), rumbo(dx, dy), balon(), aviso() } */
   constructor(G, api) {
     this.G = G; this.api = api; this.asa = $('asa'); this.el = $('elige'); this.bola = $('bola'); this.dedo = null;
     const A = this.asa;
-    A.addEventListener('pointerdown', e => { e.preventDefault(); if (this.dedo || G.prep) return; A.setPointerCapture(e.pointerId); const B = this.api.balon(); this.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, d: [0, 0], max: clamp(Math.max(innerHeight - e.clientY - 22, 0), 84, 150) }; if (!B) return; this.intenta(); });
+    A.addEventListener('pointerdown', e => { e.preventDefault(); if (this.dedo || G.prep) return; A.setPointerCapture(e.pointerId); const B = this.api.balon(); this.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, d: [0, 0], max: clamp(innerHeight - e.clientY - 16, 36, 130) }; if (!B) return; this.intenta(); });
     A.addEventListener('pointermove', e => { const q = this.dedo; if (!q || q.id !== e.pointerId) return; q.d = [e.clientX - q.x, e.clientY - q.y]; this.mide(); });
     const fin = (e, ok) => { const q = this.dedo; if (!q || q.id !== e.pointerId) return; this.dedo = null; const p = G.prep; if (!p || p.fase !== 'apunta' || p.tecla) return; ok ? this.suelta() : this.cancela(); };
     A.addEventListener('pointerup', e => fin(e, true)); A.addEventListener('pointercancel', e => fin(e, false)); A.addEventListener('lostpointercapture', e => fin(e, false));

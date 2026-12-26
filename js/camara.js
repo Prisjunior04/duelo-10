@@ -6,14 +6,14 @@ export const CAMS = [
 ];
 /** campo vertical que cubre `h` radianes a lo ancho */
 const ancho = (h, asp) => 2 * Math.atan(Math.tan(h / 2) / asp);
-/** `carga`: 0..1 mientras se prepara el tiro. Con el balón en vuelo hacia el rival la vista se cierra sobre él para no perderlo */
-export function vista(id, A, B, ball, L, asp, carga = 0) {
+/** `carga`: 0..1 mientras se prepara el tiro. `pie`: 0..1 con el balón en el césped: la vista se aleja y baja para que quede sitio donde arrastrar. Con el balón en vuelo hacia el rival la vista se cierra sobre él para no perderlo */
+export function vista(id, A, B, ball, L, asp, carga = 0, pie = 0) {
   const ls = L / 12.5, por = asp < 1, b = ball.p, bz = clamp(b[2], -L, L), bx = clamp(b[0], -9, 9), va = ball.free && ball.lastBy === A && ball.v[2] < -3 && b[2] > -L - 2, u = va ? clamp((A.p[2] - b[2]) / 16, 0, 1) : 0;
   if (id === 'panoramica') { // los dos arcos completos en cuadro
     const z = bz * .05; return por ? { eye: [40 * ls, 17 * ls, z], tgt: [0, 1.2, z], fov: ancho(.80, asp) } : { eye: [25 * ls, 6.6 * ls, z], tgt: [0, .9, z], fov: clamp(ancho(1.27, asp), .40, .95) };          // ls: escala con la distancia entre porterías
   }
   if (id === 'potencia') { // baja y pegada al arquero: se ve salir el balón y alejarse los 25 m
-    const s = A.p[0] > 1.6 ? -1 : 1, lx = A.p[0] + s * (por ? .55 : 1.0); return { eye: [lx, 1.42, A.p[2] + 3.0 - carga * .35], tgt: [lerp(A.p[0] * .5 + bx * .12, b[0], u * .8), lerp(por ? 1.0 : .92, clamp(b[1], .7, 1.7), u * .7), A.p[2] - 11], fov: (por ? 1.10 : .84) - carga * .08 - u * (por ? .42 : .38) };
+    const s = A.p[0] > 1.6 ? -1 : 1, lx = A.p[0] + s * (por ? .55 : 1.0); return { eye: [lx, 1.42 + pie * .75, A.p[2] + 3.0 - carga * .35 * (1 - pie) + pie * .7], tgt: [lerp(A.p[0] * .5 + bx * .12, b[0], u * .8), lerp(por ? 1.0 : .92, clamp(b[1], .7, 1.7), u * .7) - pie * 1.9 * (1 - u), A.p[2] - 11], fov: (por ? 1.10 : .84) - carga * .08 * (1 - pie) - u * (por ? .42 : .38) };
   }
   if (id === 'lateral') { // desde la banda, con los dos arqueros en cuadro; en vertical sigue la jugada
     const z = por ? lerp(A.p[2], bz, .7) : (A.p[2] + B.p[2]) * .25 + bz * .12; return { eye: [por ? 12.5 : 17.2 * ls, por ? 3.6 : 4.4 * ls, z * .85], tgt: [-.6 + (A.p[0] + bx) * .1, por ? .95 : .4, z], fov: por ? .98 : clamp(ancho(1.46, asp), .44, 1.0) };
@@ -21,9 +21,9 @@ export function vista(id, A, B, ball, L, asp, carga = 0) {
   if (id === 'tv') { const z = lerp(A.p[2], bz, .5); return { eye: [por ? 14 : 17 * ls, 10.5 * ls, por ? z * .8 + 1.6 : z * .35 + 3.6], tgt: [bx * .2 - .5, .2, por ? z * .86 - .8 : z * .3 - .6], fov: por ? 1.12 : clamp(ancho(1.36, asp), .52, .95) }; }
   if (id === 'rival') return { eye: [B.p[0] * .2 + A.p[0] * .15, por ? 3.5 : 2.9, -(L + 4.1)], tgt: [A.p[0] * .45 + bx * .1, .8, 1.5], fov: por ? clamp(ancho(.46, asp), .7, 1.0) : .50 };
   if (id === 'cesped') { // baja y cercana; dentro del arco si hace falta, nunca atravesando la red ni los postes
-    const s = A.p[0] > 1.2 ? -1 : 1; let z = A.p[2] + 2.35, x = A.p[0] + (por ? .62 : 1.05) * s * (A.pies ? 1 + carga * .7 : 1); if (z > L - .3) { z = Math.min(z, L + 1.0); x = clamp(x, -3.0, 3.0); } return { eye: [x, .52, z], tgt: [lerp(A.p[0] * .7 + bx * .15 - .15 * s, b[0], u * .7), lerp(por ? 1.05 : 1.06, clamp(b[1], .7, 1.6), u * .5), z - 9], fov: (por ? 1.18 : .84) - u * .34 };
+    const s = A.p[0] > 1.2 ? -1 : 1; let z = A.p[2] + 2.35, x = A.p[0] + (por ? .62 : 1.05) * s * (A.pies ? 1 + carga * .7 : 1); if (z > L - .3) { z = Math.min(z, L + 1.0); x = clamp(x, -3.0, 3.0); } return { eye: [x, .52 + pie * .25, z], tgt: [lerp(A.p[0] * .7 + bx * .15 - .15 * s, b[0], u * .7), lerp(por ? 1.05 : 1.06, clamp(b[1], .7, 1.6), u * .5) - pie * 1.1 * (1 - u), z - 9], fov: (por ? 1.18 : .84) - u * .34 };
   }
-  const cerca = clamp(carga * .12 + u, 0, 1); return { eye: [A.p[0] * lerp(por ? .82 : .72, 1, carga), (por ? 2.35 : 2.26) + carga * 1.15, A.p[2] + (por ? 4.5 : 4.2)], tgt: [lerp(A.p[0] * (por ? .66 : .52) + bx * .08 * (1 - carga), b[0] * .8, u * .6), (por ? .75 : .55) - carga * 1.75 * (1 - u * .85), A.p[2] - 10], fov: (por ? clamp(ancho(.56, asp), .82, 1.15) : .74) - cerca * (por ? .30 : .27) };
+  const cerca = clamp(carga * .12 * (1 - pie) + u, 0, 1), baja = Math.max(carga, pie); return { eye: [A.p[0] * lerp(por ? .82 : .72, 1, carga), (por ? 2.35 : 2.26) + baja * 1.15 + pie * .35, A.p[2] + (por ? 4.5 : 4.2) + pie * 1.0], tgt: [lerp(A.p[0] * (por ? .66 : .52) + bx * .08 * (1 - carga), b[0] * .8, u * .6), (por ? .75 : .55) - (baja * 1.75 + pie * .75) * (1 - u * .85), A.p[2] - 10], fov: (por ? clamp(ancho(.56, asp), .82, 1.15) : .74) - cerca * (por ? .30 : .27) };
 }
 /** ángulos de repetición: `s` es el lado del arco protagonista y `k` el arquero que lo defiende */
 export function repeticion(id, p, s, k, L, asp, u) {
