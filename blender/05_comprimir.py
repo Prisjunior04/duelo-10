@@ -1,16 +1,18 @@
 """Cuantiza los .glb (normales a 8 bits, colores y pesos a 8 bits, índices a 16 bits) para que carguen rápido en el celular.
-   Se puede ejecutar varias veces.   python 05_comprimir.py"""
+   Se puede ejecutar varias veces.   python 05_comprimir.py [campo arco ...]"""
 import json, struct, glob, os, sys
 import numpy as np
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'models')
 T = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 for f in sorted(glob.glob(os.path.join(D, '*.glb'))):
+    if len(sys.argv) > 1 and os.path.basename(f)[:-4] not in sys.argv[1:]: continue
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; A = J['accessors']; use = {}
+    if os.path.basename(f) == 'animaciones.glb' and os.path.exists(os.path.join(D, 'tiros.json')): t_ = json.load(open(os.path.join(D, 'tiros.json'))); J['animations'] = [a for a in J['animations'] if a['name'] not in t_]          # los tiros viven en tiros.glb
     for m in J.get('meshes', []):
         for p in m['primitives']:
             at = p['attributes']
             for k in [k for k in at if k.startswith('COLOR_') and k != 'COLOR_0']: del at[k]
-            if J['materials'][p['material']]['name'] in ('estadio', 'vidrio', 'luz', 'tela', 'cesped', 'metal', 'sentado', 'festejo', 'de_pie'): at.pop('TEXCOORD_0', None)
+            if J['materials'][p['material']]['name'] in ('banderin', 'cesped', 'metal'): at.pop('TEXCOORD_0', None)
             for k, i in at.items(): use[i] = k
             use[p['indices']] = 'IDX'
     for a in J.get('animations', []):

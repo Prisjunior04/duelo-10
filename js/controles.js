@@ -41,7 +41,7 @@ export class Controles {
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest('.rueda')) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
   }
   /** en las cámaras laterales, izquierda y derecha pasan a ser fondo y frente */
-  marca() { const v = this.G.vista; this.prof = v === 'lateral' || v === 'tv'; document.body.dataset.cam = v; this.mCam(); $('dl').lastElementChild.textContent = this.prof ? 'Al fondo' : 'Izquierda'; $('dr').lastElementChild.textContent = this.prof ? 'Al frente' : 'Derecha'; }
+  marca() { const v = this.G.vista; this.prof = v === 'lateral' || v === 'tv' || v === 'panoramica'; document.body.dataset.cam = v; this.mCam(); $('dl').lastElementChild.textContent = this.prof ? 'Al fondo' : 'Izquierda'; $('dr').lastElementChild.textContent = this.prof ? 'Al frente' : 'Derecha'; }
   reset() { this.st = null; this.v = [0, 0]; this.nub.style.transform = ''; this.padE.classList.remove('on'); this.padE.style.left = this.padE.style.top = ''; }
   move() { const k = this.k, h = (a, b) => (k.has(a) || k.has(b)) ? 1 : 0; const x = h('d', 'arrowright') - h('a', 'arrowleft'), y = h('s', 'arrowdown') - h('w', 'arrowup'); return x || y ? [x, y] : this.v; }
   ui(has, ch, G) {

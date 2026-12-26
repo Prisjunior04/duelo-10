@@ -1,10 +1,10 @@
 // Esqueleto, clips de Blender, mezclas y cinemática inversa de brazos y cabeza.
 import { V, Q, M, clamp, lerp, smooth } from './mates.js';
-const FPS = 30;
+const FPS0 = 30;          // los clips de tiro traen su propio ritmo (60 fps) en los metadatos
 export function buildClips(glb, meta, skin) {
   const nj = skin.names.length, ix = new Map(skin.names.map((n, i) => [n, i])), C = {}, iR = ix.get('Root'), iP = ix.get('pelvis');
   for (const a of glb.anims) {
-    const md = meta[a.name]; if (!md) continue; const nf = Math.round(md.dur * FPS) + 1, q = new Float32Array(nf * nj * 4), pel = new Float32Array(nf * 3), root = new Float32Array(nf * 2);
+    const md = meta[a.name]; if (!md) continue; const FPS = md.fps || FPS0, nf = Math.round(md.dur * FPS) + 1, q = new Float32Array(nf * nj * 4), pel = new Float32Array(nf * 3), root = new Float32Array(nf * 2);
     for (let f = 0; f < nf; f++) for (let j = 0; j < nj; j++) q.set(skin.r[j], (f * nj + j) * 4);
     for (let f = 0; f < nf; f++) pel.set(skin.t[iP], f * 3);
     for (const c of a.ch) {
@@ -14,13 +14,13 @@ export function buildClips(glb, meta, skin) {
         if (w === 4) q.set(Q.nlerp(A, B, u), (f * nj + j) * 4); else { const p = V.lerp(A, B, u); if (j === iP) pel.set(p, f * 3); else root.set([p[0] - skin.t[iR][0], p[2] - skin.t[iR][2]], f * 2); }
       }
     }
-    C[a.name] = { name: a.name, ...md, nf, q, pel, root };
+    C[a.name] = { name: a.name, ...md, fps: FPS, nf, q, pel, root };
   }
   return C;
 }
 export class Pose { constructor(n) { this.q = new Float32Array(n * 4); this.p = [0, 0, 0]; this.r = [0, 0]; } copy(o) { this.q.set(o.q); this.p = o.p.slice(); this.r = o.r.slice(); return this; } }
 export function sample(c, t, o) {
-  if (c.loop) { t %= c.dur; if (t < 0) t += c.dur; } else t = clamp(t, 0, c.dur); const f = Math.min(t * FPS, c.nf - 1), a = Math.floor(f), b = Math.min(a + 1, c.nf - 1), u = f - a, n = o.q.length, q = c.q, A = a * n, B = b * n;
+  if (c.loop) { t %= c.dur; if (t < 0) t += c.dur; } else t = clamp(t, 0, c.dur); const f = Math.min(t * c.fps, c.nf - 1), a = Math.floor(f), b = Math.min(a + 1, c.nf - 1), u = f - a, n = o.q.length, q = c.q, A = a * n, B = b * n;
   for (let i = 0; i < n; i += 4) { let d = q[A + i] * q[B + i] + q[A + i + 1] * q[B + i + 1] + q[A + i + 2] * q[B + i + 2] + q[A + i + 3] * q[B + i + 3]; const s = d < 0 ? -u : u, v = 1 - u; for (let k = 0; k < 4; k++) o.q[i + k] = q[A + i + k] * v + q[B + i + k] * s; }
   for (let k = 0; k < 3; k++) o.p[k] = lerp(c.pel[a * 3 + k], c.pel[b * 3 + k], u); for (let k = 0; k < 2; k++) o.r[k] = lerp(c.root[a * 2 + k], c.root[b * 2 + k], u); return o;
 }

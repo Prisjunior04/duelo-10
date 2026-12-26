@@ -1,4 +1,6 @@
 """Anima el rig en Blender y exporta assets/models/animaciones.glb + animaciones.json (tiempos de contacto).
+   python 02_animaciones.py         -> movimiento, atajadas y festejos (30 fps)
+   python 02_animaciones.py tiros   -> solo los lanzamientos y patadas, a 60 fps, en tiros.glb: las atajadas no se tocan
    Cada clip son poses clave con objetivos de pies y manos; un IK coloca las articulaciones y se hornea a 30 fps.
    Ejes de las poses: x = izquierda del arquero, f = adelante, z = arriba (metros y grados)."""
 import bpy, sys, os, json, math
@@ -7,7 +9,7 @@ from scipy.interpolate import PchipInterpolator, CubicSpline
 from mathutils import Matrix, Vector, Quaternion
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mhbase import HERE
-FPS = 30; OUT = os.path.join(HERE, '..', 'assets', 'models')
+TIROS = 'tiros' in sys.argv; NOM = 'tiros' if TIROS else 'animaciones'; FPS = 60 if TIROS else 30; OUT = os.path.join(HERE, '..', 'assets', 'models')
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'blend', 'arquero_a.blend'))
 rig = bpy.data.objects['RigArquero']; B = rig.data.bones
 R0 = {b.name: b.matrix_local.to_3x3() for b in B}; P0 = {b.name: b.head_local.copy() for b in B}; PAR = {b.name: (b.parent.name if b.parent else None) for b in B}; ORDER = [b.name for b in B]
@@ -81,8 +83,9 @@ def solve(p):
         pit = p[fa][0] * (1 - w_); child(bb, FR @ rot(-max(0, pit) * .8, 0, 0))          # los dedos se doblan al despegar el talón
     return D, X
 
-def bake(name, keys, loop=False, dur=None):
+def bake(name, keys, loop=False, dur=None, si=False):
     """keys: [(t, {parámetros})]; los que no se nombran heredan la pose anterior"""
+    if TIROS and not si: META[name] = {}; return
     cur = dict(STAND); T, K = [], []
     for t, d in keys: cur = {**cur, **d}; T.append(t); K.append(cur)
     if loop: T.append(dur); K.append(K[0])
@@ -100,7 +103,7 @@ def bake(name, keys, loop=False, dur=None):
             if b in ('Root', 'pelvis'):
                 rel = X[b] - P0[b] if not a else D[a].transposed() @ (X[b] - X[a]) - (P0[b] - P0[a]); pb.location = R0[b].transposed() @ rel; pb.keyframe_insert('location', frame=fr)
     act.use_fake_user = True; tr = rig.animation_data.nla_tracks.new(); tr.name = name; st = tr.strips.new(name, 0, act); tr.mute = True; rig.animation_data.action = None
-    META[name] = dict(dur=T[-1], loop=loop)
+    META[name] = dict(dur=T[-1], loop=loop, **(dict(fps=FPS) if TIROS else {}))
 META = {}
 def both(base, keys, **kw): bake(base + '_izq', keys, **kw); bake(base + '_der', [(t, mir({**d})) for t, d in keys], **kw)
 
@@ -109,8 +112,8 @@ exec(open(os.path.join(HERE, 'poses.py'), encoding='utf8').read())
 
 if __name__ == '__main__':
     bpy.context.scene.render.fps = FPS
-    json.dump(META, open(os.path.join(OUT, 'animaciones.json'), 'w'), indent=1, ensure_ascii=False)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'blend', 'animaciones.blend'), compress=True)
+    json.dump(META, open(os.path.join(OUT, NOM + '.json'), 'w'), indent=1, ensure_ascii=False)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'blend', NOM + '.blend'), compress=True)
     for ob in [o for o in bpy.data.objects if o.type == 'MESH']: bpy.data.objects.remove(ob)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'animaciones.glb'), export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NOM + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True)
     print('CLIPS', len(META), {k: v['dur'] for k, v in META.items()})

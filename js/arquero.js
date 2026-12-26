@@ -23,7 +23,7 @@ export class Arquero {
   dive(dir, info, high) {
     if (this.busy || this.has) return false; const wL = dir * this.side > 0 ? 'izq' : 'der';       // dir en x del mundo; la izquierda del jugador es -x
     const side = dir * (this.side > 0 ? -1 : 1) > 0 ? 'izq' : 'der'; let y = info ? info.y : .8, dx = info ? (info.x - this.p[0]) * dir : 1.9; if (high !== undefined) y = high ? 1.6 : .3; const n = (y > .92 ? 'estirada_alta_' : 'estirada_baja_') + side, c = this.C[n], hx = Math.abs(c.m.hx - c.m.root[0]), rx = Math.abs(c.m.root[0]);
-    const k = info && dx > .2 ? clamp((dx - hx) / rx, .30, 1.30) : 1, rate = info && info.t < 1.1 ? clamp(c.pico / Math.max(info.t, .05), .85, 1.55) : 1.12; this.play(n, { fade: .09, rate, state: 'estirada', rootK: k }); this.diveDir = dir; this.tried = 0; return true;
+    const k = info && dx > .2 ? clamp((dx - hx) / rx, .30, 1.50) : 1, rate = info && info.t < 1.1 ? clamp(c.pico / Math.max(info.t, .05), .85, 1.55) : 1.12; this.play(n, { fade: .09, rate, state: 'estirada', rootK: k }); this.diveDir = dir; this.tried = 0; return true;
   }
   /** atajada de pie elegida según la altura y el lado reales del balón */
   save(info, slow) { const dx = (info.x - this.p[0]) * (this.side > 0 ? -1 : 1), y = info.y; let n; if (y < .62) n = 'atajada_baja'; else if (y > 1.72) n = 'atajada_alta'; else if (Math.abs(dx) < .42) n = 'atajada_pecho'; else n = 'desvio_' + (dx > 0 ? 'izq' : 'der'); const c = this.C[n]; this.play(n, { fade: .08, rate: slow ? 1.15 : clamp(c.pico / Math.max(info.t, .06), .8, 1.7), state: 'atajada' }); this.tried = 0; }
@@ -46,14 +46,15 @@ export class Arquero {
   }
   // ---------- ciclo ----------
   update(dt, ball, path) {
-    this.cool -= dt; const c0 = this.C, side = this.side; let look = this.has ? [this.aimX || 0, 1.1, -side * 5] : ball.p;
+    this.cool -= dt; const c0 = this.C, side = this.side; let look = this.has ? [this.aimX || 0, 1.1, -side * this.st.linea] : ball.p;
     if (!this.clip) {
       // locomoción: mezcla continua de espera, pasos laterales, trote y retroceso según la velocidad real
-      const sp = this.has ? 2.8 : 4.1, m = Math.hypot(this.move[0], this.move[1]), k = m > 1 ? 1 / m : 1; this.vel[0] = damp(this.vel[0], this.move[0] * k * sp, 11, dt); this.vel[1] = damp(this.vel[1], this.move[1] * k * sp, 11, dt); this.p[0] += this.vel[0] * dt; this.p[2] += this.vel[1] * dt; this.limits();
+      const lejos = ball.free && V.len(ball.v) < 7 && ball.p[2] * side > 0 && Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) > 2.2; this.vuelve = this.has && !this.shot && this.p[2] * side < this.zona - .02; if (this.vuelve) this.move = [this.move[0] * .4, side];          // con el balón se saca desde el área: si lo tomó más adelante, regresa trotando
+      const sp = this.vuelve ? 4.4 : this.has ? 2.8 : lejos ? 5.4 : 4.7, m = Math.hypot(this.move[0], this.move[1]), k = m > 1 ? 1 / m : 1; this.vel[0] = damp(this.vel[0], this.move[0] * k * sp, 11, dt); this.vel[1] = damp(this.vel[1], this.move[1] * k * sp, 11, dt); this.p[0] += this.vel[0] * dt; this.p[2] += this.vel[1] * dt; this.limits();
       let ty = this.yaw0; const bx = ball.p[0] - this.p[0], bz = ball.p[2] - this.p[2]; if (!this.has && ball.free) { const a = Math.atan2(bx, bz); let da = ((a - this.yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI; const mine = ball.p[2] * side > .3 && V.len(ball.v) < 5; ty = this.yaw0 + (mine ? da : clamp(da, -.5, .5)); } else if (this.aimX !== undefined) ty = this.yawAim(.8);
       let d = ((ty - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; this.yaw += clamp(d, -7 * dt, 7 * dt);
       const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), lx = this.vel[0] * cy - this.vel[1] * sy, lz = this.vel[0] * sy + this.vel[1] * cy, v = Math.hypot(lx, lz), wl = Math.abs(lx) / (Math.abs(lx) + Math.abs(lz) + 1e-5), mv = smooth(.12, .9, v), cl = lx > 0 ? c0.paso_izq : c0.paso_der, cf = lz > 0 ? c0.trote : c0.atras, T = lerp(cf.dur, cl.dur, wl);
-      this.ph = (this.ph + dt / T * clamp(v / lerp(lz > 0 ? REF.trote : REF.atras, REF.paso, wl), .55, 1.7)) % 1; this.idleT = (this.idleT || rnd(0, 2)) + dt; sample(this.has ? c0.con_balon : c0.espera, this.idleT, this.mix); if (mv > 0) { sample(cf, this.ph * cf.dur, this.tmp); if (wl > 0) blend(this.tmp, sample(cl, this.ph * cl.dur, this.hold), wl); blend(this.mix, this.tmp, mv); }
+      this.ph = (this.ph + dt / T * clamp(v / lerp(lz > 0 ? REF.trote : REF.atras, REF.paso, wl), .55, 1.9)) % 1; this.idleT = (this.idleT || rnd(0, 2)) + dt; sample(this.has ? c0.con_balon : c0.espera, this.idleT, this.mix); if (mv > 0) { sample(cf, this.ph * cf.dur, this.tmp); if (wl > 0) blend(this.tmp, sample(cl, this.ph * cl.dur, this.hold), wl); blend(this.mix, this.tmp, mv); }
       if (this.has) { sample(c0.con_balon, this.idleT, this.hold); blend(this.mix, this.hold, 1, this.rig.upper); }
     } else {
       const c = this.clip, t0 = this.t, sh = this.shot; this.t += dt * this.rate; if (this.carga) { this.hold_ = (this.hold_ || 0) + dt; if (this.t > c.carga) this.t = c.carga - .008 + .008 * Math.sin(this.hold_ * 5); }
@@ -77,7 +78,9 @@ export class Arquero {
       const h = on && !golpe ? clamp((v - .22) * .05, 0, .075) * low + Math.max(0, .006 - q[1]) * (tiro ? 1 : 0) : 0; o.h = damp(o.h, h, h > o.h ? 26 : 16, dt); if (o.h > .001) this.rig.leg(s, [0, o.h, 0]);
     }
   }
-  limits() { const z = this.p[2] * this.side; const L = this.st.linea; this.p[0] = clamp(this.p[0], -5.7, 5.7); this.p[2] = clamp(z, this.has || this.shot ? 3.1 : .45, L - .18) * this.side; }
+  limits() { const z = this.p[2] * this.side; const L = this.st.linea; const X = this.st.banda - .6; this.p[0] = clamp(this.p[0], -X, X); if (this.has && !this.clip && this.move[1] * this.side < 0 && z < this.zona) { this.p[2] = Math.max(z, Math.min(this.zona, this.zAnt || 0)) * this.side; } else this.p[2] = clamp(z, .45, L - .18) * this.side; this.zAnt = this.p[2] * this.side; }
+  /** límite adelantado para sacar: el borde del área */
+  get zona() { return this.st.linea - this.st.area[1] + .35; }
   yawAim(k) { const x = this.shot ? this.shot.aim[0] : this.aimX || 0, dx = x - this.p[0], dz = -this.side * this.st.linea - this.p[2]; let a = Math.atan2(dx, dz) - this.yaw0; a = ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return this.yaw0 + clamp(a * k, -.5, .5); }
   turnTo(ty, w, dt) { let d = ((ty - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; this.yaw += clamp(d * Math.min(1, dt * 9), -w * dt, w * dt); if (this.puesto) { const o = this.L(this.puesto.loc); this.p[0] = this.puesto.w[0] - o[0]; this.p[2] = this.puesto.w[2] - o[2]; } }
   finish() {
@@ -134,7 +137,7 @@ export class Arquero {
     if (own) return null; if (Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) > 3.2) return null;
     for (const s of 'lr') {
       const h = this.hands[s], d = V.sub(ball.p, h.p), l = V.len(d), rr = R + .072; if (l >= rr) continue; const o = this.hands[s === 'l' ? 'r' : 'l'], rel = V.sub(ball.v, h.v), sp = V.len(rel), near = V.dist(ball.p, o.p) < .36, n = l > 1e-4 ? V.mul(d, 1 / l) : [0, 0, -this.side];
-      if (this.tried <= 0 || sp < 5) { this.tried = 1; const two = near ? 1 : .25, lim = (this.state === 'estirada' ? 15.5 : 20) * this.skill, q = clamp(1.25 - sp / lim * .62, 0, 1) * two; if (sp < 5.5 || ball.lastBy === null || Math.random() < q) return 'atrapa'; }
+      if (this.tried <= 0 || sp < 5) { this.tried = 1; const two = near ? 1 : .25, lim = (this.state === 'estirada' ? 18 : 23) * this.skill, q = clamp(1.25 - sp / lim * .62, 0, 1) * two; if (sp < 5.5 || ball.lastBy === null || Math.random() < q) return 'atrapa'; }
       const vn = V.dot(rel, n); ball.p = V.mad(h.p, n, rr); if (vn < 0) { ball.hit(n, vn, .42, .5); ball.v = V.add(ball.v, V.mul(h.v, .18)); if (ball.v[2] * this.side > 0 && Math.abs(ball.v[2]) > 3) ball.v[2] *= .55; ball.lastBy = this; ball.emit('guante', sp); res = 'desvia'; }
     }
     if (res) return res;
