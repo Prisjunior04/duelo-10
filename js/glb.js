@@ -7,7 +7,7 @@ export function parseGLB(buf) {
     if (!st || st === n * T.BYTES_PER_ELEMENT) return { d: new T(buf.slice(off, off + a.count * n * T.BYTES_PER_ELEMENT)), n, c: a.count, norm: !!a.normalized };
     const d = new T(a.count * n); for (let k = 0; k < a.count; k++) d.set(new T(buf.slice(off + k * st, off + k * st + n * T.BYTES_PER_ELEMENT)), k * n); return { d, n, c: a.count, norm: !!a.normalized };
   };
-  const flo = a => { if (a.d instanceof Float32Array) return a.d; const m = a.norm ? 1 / (2 ** (8 * a.d.BYTES_PER_ELEMENT) - 1) : 1; return Float32Array.from(a.d, v => v * m); };
+  const flo = a => { if (a.d instanceof Float32Array) return a.d; const sg = a.d instanceof Int8Array || a.d instanceof Int16Array, m = a.norm ? 1 / (2 ** (8 * a.d.BYTES_PER_ELEMENT - (sg ? 1 : 0)) - 1) : 1; return Float32Array.from(a.d, v => v * m); };
   const meshes = [];
   J.nodes.forEach(nd => {
     if (nd.mesh === undefined) return;

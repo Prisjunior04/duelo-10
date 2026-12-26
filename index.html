@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Duelo 10</title>
-<meta name="claude:search" content="Juego 3D de fútbol para celular: duelo uno contra uno entre dos arqueros con porterías enfrentadas a diez metros. Mueves al arquero, te lanzas, atajas o desvías el balón y atacas con la mano, de volea o desde el suelo contra un rival controlado por la máquina. Estadio nocturno con público. Parecido a Goalie Wars, guerra de porteros o keeper battle.">
+<meta name="claude:search" content="Juego 3D de fútbol para celular: duelo uno contra uno entre dos arqueros con porterías enfrentadas a dieciséis metros. Mueves al arquero, te lanzas, atajas o desvías el balón y atacas con la mano, con efecto, a ras, de volea o desde el suelo contra un rival controlado por la máquina. Cinco cámaras, repeticiones y cancha de torneo con público. Parecido a Goalie Wars, guerra de porteros o keeper battle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#06252c">
+<meta name="theme-color" content="#10151d">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/estilo.css">
@@ -14,27 +14,43 @@
 <canvas id="c" aria-label="Cancha del duelo"></canvas>
 <div id="zona"></div><div id="pad"><div id="nub"></div></div>
 <div class="bot" id="def">
-  <button id="sj" class="w" aria-label="Saltar y atajar con ambas manos"><svg viewBox="0 0 34 34"><path d="M10 31V17l-3-6m5 5V5m5 11V3m5 13V5m5 7-4 8v11"/></svg>Atajar</button>
-  <button id="dl" aria-label="Lanzarse a la izquierda"><svg viewBox="0 0 34 34"><path d="M30 24 14 14M4 10l10 4M12 5 4 10l5 8"/><circle cx="21" cy="11" r="3"/></svg>Izquierda</button>
-  <button id="dr" aria-label="Lanzarse a la derecha"><svg viewBox="0 0 34 34"><path d="M4 24 20 14m10-4-10 4m2-9 8 5-5 8"/><circle cx="13" cy="11" r="3"/></svg>Derecha</button>
+  <button id="sj" aria-label="Saltar y atajar con ambas manos"><svg viewBox="0 0 34 34"><path d="M10 31V17l-3-6m5 5V5m5 11V3m5 13V5m5 7-4 8v11"/></svg><span>Atajar</span></button>
+  <button id="dl" aria-label="Lanzarse hacia un lado"><svg viewBox="0 0 34 34"><path d="M29 17H6m9-10L5 17l10 10"/></svg><span>Izquierda</span></button>
+  <button id="dr" aria-label="Lanzarse hacia el otro lado"><svg viewBox="0 0 34 34"><path d="M5 17h23M19 7l10 10-10 10"/></svg><span>Derecha</span></button>
 </div>
 <div class="bot" id="atq">
-  <button data-tiro="mano" class="w" aria-label="Lanzar con la mano"><svg viewBox="0 0 34 34"><circle cx="24" cy="8" r="5"/><path d="M6 30c0-9 5-14 13-17M6 30h9"/></svg>Mano</button>
-  <button data-tiro="volea" aria-label="Patear de volea"><svg viewBox="0 0 34 34"><circle cx="26" cy="12" r="5"/><path d="M5 5l4 13 9 3 4-1M3 31h28"/></svg>Volea</button>
-  <button data-tiro="suelo" aria-label="Patear desde el suelo"><svg viewBox="0 0 34 34"><circle cx="26" cy="25" r="5"/><path d="M6 4l3 14 9 8h2M3 31h28"/></svg>Suelo</button>
+  <button data-tiro="contra" id="contra" aria-label="Contraataque rápido"><svg viewBox="0 0 34 34"><path d="M19 3 7 19h9l-2 12 13-17h-9z"/></svg><span>Contra</span></button>
+  <button data-tiro="volea" aria-label="Patear de volea"><svg viewBox="0 0 34 34"><circle cx="26" cy="10" r="5"/><path d="M5 5l4 14 9 3 4-1M3 31h28"/></svg><span>Volea</span></button>
+  <button data-tiro="suelo" aria-label="Patear desde el suelo"><svg viewBox="0 0 34 34"><circle cx="26" cy="25" r="5"/><path d="M6 4l3 14 9 8h2M3 31h28"/></svg><span>Suelo</span></button>
+  <button data-tiro="raso" aria-label="Lanzamiento bajo y rápido"><svg viewBox="0 0 34 34"><circle cx="27" cy="24" r="4.5"/><path d="M3 30h28M3 18h13M5 24h13"/></svg><span>Raso</span></button>
+  <button data-tiro="efecto" aria-label="Lanzamiento lateral con efecto"><svg viewBox="0 0 34 34"><circle cx="26" cy="8" r="4.5"/><path d="M5 30C3 17 10 8 19 8M5 30l-3-6m3 6 6-4"/></svg><span>Efecto</span></button>
+  <button data-tiro="mano" aria-label="Lanzamiento potente sobre el hombro"><svg viewBox="0 0 34 34"><circle cx="25" cy="9" r="5"/><path d="M5 30 19 15M5 30h8M5 30v-8"/></svg><span>Mano</span></button>
 </div>
-<div id="hud"><span class="n a">Cóndor</span><span class="p" id="sa">0</span><span id="clk">2:00</span><span class="p" id="sb">0</span><span class="n b">Jaguar</span></div>
+<div id="hud"><div class="fila a"><span class="n">Cóndor</span><b id="sa">0</b></div><div class="fila b"><span class="n">Jaguar</span><b id="sb">0</b></div><span id="clk">2:00</span></div>
+<div id="mira" aria-hidden="true"><i id="miraR"></i><i id="miraP"></i></div>
+<nav id="barra">
+  <button id="bCam" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5"/></svg></button>
+  <button id="son" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</nav>
 <div id="toast" role="status"></div><div id="big"></div>
+<div id="repe"><span id="repT">Repetición</span><span class="salta">Toca para saltar</span></div>
 <section class="capa" id="menu">
-  <div><h1>Duelo<br>10</h1><p>Dos arqueros, dos arcos, diez metros. Ataja y contraataca.</p></div>
+  <div><h1>Duelo 10</h1><p>Dos arqueros, dos arcos y dos minutos. Ataja y contraataca.</p></div>
   <div class="pie">
-    <p class="tips"><b>Defiende:</b> mueve con el pulgar izquierdo y lánzate con los botones o deslizando.<br><b>Ataca:</b> mantén Mano, Volea o Suelo para cargar, desliza el dedo para apuntar y suelta.</p>
+    <p class="tips"><b>Defiende:</b> mueve con el pulgar izquierdo; lánzate con los botones o deslizando.<br><b>Ataca:</b> mantén un tiro para cargar, desliza para apuntar y suelta. Al atrapar, Contra aparece un instante.</p>
     <div class="niv" role="radiogroup" aria-label="Nivel del rival"><button role="radio" data-nivel="facil">Fácil</button><button role="radio" data-nivel="normal">Normal</button><button role="radio" data-nivel="dificil">Difícil</button></div>
     <button class="pri" id="jugar">Jugar</button>
   </div>
 </section>
+<section class="capa rueda" id="pausa"><div class="caja">
+  <h2>Pausa</h2>
+  <div class="ops"><h3>Cámara</h3><div class="niv cams" role="radiogroup" aria-label="Cámara"><button role="radio" data-camara="tercera">Tercera persona</button><button role="radio" data-camara="lateral">Lateral</button><button role="radio" data-camara="tv">Transmisión</button><button role="radio" data-camara="rival">Arco rival</button><button role="radio" data-camara="cesped">Césped</button></div>
+  <h3>Repeticiones</h3><div class="niv" role="radiogroup" aria-label="Repeticiones"><button role="radio" data-reps="todas">Goles y atajadas</button><button role="radio" data-reps="goles">Solo goles</button><button role="radio" data-reps="no">Ninguna</button></div>
+  <h3>Gráficos</h3><div class="niv c4" role="radiogroup" aria-label="Calidad gráfica"><button role="radio" data-calidad="auto">Automático</button><button role="radio" data-calidad="0">Bajo</button><button role="radio" data-calidad="1">Medio</button><button role="radio" data-calidad="2">Alto</button></div></div>
+  <div class="dos"><button class="sec" id="reinicia">Reiniciar</button><button class="pri" id="sigue">Continuar</button></div>
+</div></section>
 <section class="capa" id="fin"><div id="finT"></div><div id="finS"></div><div id="finD"></div><button class="pri" id="otra">Otro duelo</button></section>
-<button id="son" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
 <div class="capa" id="carga"><b>Duelo 10</b><div><span id="bar"></span></div></div>
 <div class="capa" id="fallo"><p id="err"></p></div>
 <script src="js/goalnet.js"></script>

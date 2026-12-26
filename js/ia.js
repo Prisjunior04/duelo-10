@@ -2,7 +2,7 @@
 import { V, clamp, rnd, gauss, smooth } from './mates.js';
 export const NIVEL = { facil: { mu: .36, noise: .42, skill: .82, err: 1.55, pow: [.25, .7], miss: .16, wait: [1.1, 2.2] }, normal: { mu: .27, noise: .26, skill: 1, err: 1.15, pow: [.4, .88], miss: .08, wait: [.7, 1.7] }, dificil: { mu: .19, noise: .15, skill: 1.14, err: .8, pow: [.6, .96], miss: .03, wait: [.4, 1.2] } };
 export class IA {
-  constructor(k, n) { this.k = k; this.set(n); this.t = 0; this.wait = 1; this.tx = 0; this.gz = rnd(3, 4.3); }
+  constructor(k, n) { this.k = k; this.set(n); this.t = 0; this.wait = 1; this.tx = 0; this.last = ''; }
   set(n) { this.n = NIVEL[n]; this.k.skill = this.n.skill; this.k.err = this.n.err; }
   /** el jugador acaba de soltar el balón: empieza a contar el tiempo de reacción */
   seen() { const n = this.n; this.react = Math.max(.11, n.mu + gauss() * .055 + (Math.random() < n.miss ? .16 : 0)); this.nx = gauss() * n.noise; this.ny = gauss() * n.noise * .7; this.plan = true; }
@@ -18,14 +18,15 @@ export class IA {
     if (mine && sp < 7) this.goTo(ball.p, dt); else this.guard(foe.has ? foe.p[0] : ball.p[0], dt);
   }
   goTo(p) { const k = this.k, dx = p[0] - k.p[0], dz = p[2] - k.p[2], l = Math.hypot(dx, dz); if (l > .5) k.move = [dx / l, dz / l]; }
-  guard(x) { const k = this.k, tx = x * .30 + Math.sin(this.t * .9) * .18, tz = k.side * 4.25, dx = tx - k.p[0], dz = tz - k.p[2]; k.move = [Math.abs(dx) > .12 ? clamp(dx * 2, -.75, .75) : 0, Math.abs(dz) > .12 ? clamp(dz * 2, -.8, .8) : 0]; }
+  guard(x) { const k = this.k, tx = x * .28 + Math.sin(this.t * .9) * .18, tz = k.side * (k.st.linea - .75), dx = tx - k.p[0], dz = tz - k.p[2]; k.move = [Math.abs(dx) > .12 ? clamp(dx * 2, -.75, .75) : 0, Math.abs(dz) > .12 ? clamp(dz * 2, -.8, .8) : 0]; }
   attack(dt, ball, foe) {
-    const k = this.k, n = this.n; if (k.busy) return; if (!this.init) { this.init = true; this.wait = rnd(...n.wait); this.wx = rnd(-1.7, 1.7); this.wz = rnd(3.0, 4.2); this.fake = Math.random() < .35; }
+    const k = this.k, n = this.n; if (k.busy) return; if (!this.init) { this.init = true; this.wait = rnd(...n.wait); this.wx = rnd(-2.3, 2.3); this.wz = rnd(k.st.linea - 3.1, k.st.linea - .8); if (Math.random() < .28) this.wait = rnd(.05, .25), this.rapido = true; else this.rapido = false; this.fake = Math.random() < .35; }
     this.wait -= dt; const dx = this.wx - k.p[0], dz = this.wz * k.side - k.p[2]; k.move = [clamp(dx * 2.5, -.8, .8), clamp(dz * 2.5, -.8, .8)]; if (Math.hypot(dx, dz) < .2) k.move = [0, 0];
-    if (this.fake && this.wait < .4) { this.fake = false; this.wx = clamp(-this.wx + rnd(-.5, .5), -1.9, 1.9); this.wait += rnd(.3, .7); }
+    if (this.fake && this.wait < .4) { this.fake = false; this.wx = clamp(-this.wx + rnd(-.5, .5), -2.3, 2.3); this.wait += rnd(.3, .7); }
     if (this.wait <= 0) { // elige zona: suele buscar el lado que el jugador deja libre, pero no siempre
-      const side = Math.random() < .68 ? (foe.p[0] > .15 ? -1 : foe.p[0] < -.15 ? 1 : Math.sign(rnd(-1, 1))) : Math.sign(rnd(-1, 1)), hi = Math.random(), aim = [side * rnd(.7, 2.25), hi < .42 ? rnd(.14, .5) : hi < .72 ? rnd(.7, 1.3) : rnd(1.4, 1.95)]; const r = Math.random(); k.aimX = aim[0];
-      k.startShot(r < .36 ? 'mano' : r < .72 ? 'volea' : 'suelo', aim, rnd(...n.pow)); this.init = false;
+      const side = Math.random() < .68 ? (foe.p[0] > .15 ? -1 : foe.p[0] < -.15 ? 1 : Math.sign(rnd(-1, 1))) : Math.sign(rnd(-1, 1)), hi = Math.random(), aim = [side * rnd(.7, 2.25), hi < .42 ? rnd(.14, .5) : hi < .72 ? rnd(.7, 1.3) : rnd(1.4, 1.95)]; // varía el gesto y no repite siempre el mismo; a veces se precipita y falla la puntería
+      const op = this.rapido ? ['contra', 'contra', 'mano', 'raso'] : ['mano', 'efecto', 'raso', 'volea', 'volea', 'suelo', 'suelo'], pool = op.filter(q => q !== this.last), kind = pool[Math.random() * pool.length | 0]; this.last = kind; if (kind === 'raso') aim[1] = .15; if (Math.random() < n.miss * 1.4) { aim[0] *= rnd(1.15, 1.45); if (kind !== 'raso') aim[1] += rnd(0, .7); }
+      k.aimX = aim[0]; k.aimY = aim[1]; k.startShot(kind, aim, rnd(...n.pow)); this.init = false;
     }
   }
 }

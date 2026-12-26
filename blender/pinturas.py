@@ -49,15 +49,15 @@ def skin_texture(path, H, faces, C, J, T, N=1024):
     VG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base_cc0', 'basemesh_vertex_groups.json')))
     mouth = H.V[H.cubes['mouth']].mean(0); face = ss(ey + .05, ey + .03, y) * (z > J['neck_01'].z)
     # la punta de los labios: vértice más adelantado cerca de la boca
-    B = H.V[np.unique([i for f, _ in H.F['body'] for i in f])]; ml = B[(np.abs(B[:, 0]) < .004) & (B[:, 2] < ez - .045) & (B[:, 2] > ez - .095)]; mz = ml[np.argsort(ml[:, 1])][:6, 2].mean(); my = ml[:, 1].min()
+    B = H.V[np.unique([i for f, _ in H.F['body'] for i in f])]; ml = B[(np.abs(B[:, 0]) < .004) & (B[:, 2] < ez - .055) & (B[:, 2] > ez - .085)]; zu = ml[ml[:, 2] > ez - .072]; zu = zu[zu[:, 1].argmin()]; my = zu[1]; ln = ml[(ml[:, 1] < my + .014) & (ml[:, 2] < zu[2] - .003) & (ml[:, 2] > zu[2] - .012)]; mz = ln[np.argsort(-ln[:, 1])][:3, 2].mean(); print('boca', mz)          # la línea de la boca es el surco bajo el labio superior
     top = B[:, 2].max(); hc = (J['head'].y + T['head'].y) / 2
     def mixc(m, c, k=1): col[:] = col + (np.array(c, np.float32) - col) * (np.clip(m, 0, 1) * k)[..., None]
     S = np.array(C['skin'], np.float32)
     # mejillas, nariz y orejas más rojas; cuencas algo más oscuras
     for sg in (-1, 1):
-        mixc(np.exp(-(((x - sg * .042) / .026) ** 2 + ((z - ez + .036) / .024) ** 2)) * face, S * (1.04, .84, .80), .55)
+        mixc(np.exp(-(((x - sg * .042) / .026) ** 2 + ((z - ez + .036) / .024) ** 2)) * face, S * (1.03, .88, .84), .40)
         mixc(np.exp(-(((x - sg * ex) / .021) ** 2 + ((z - ez) / .013) ** 2)) * face, S * (.74, .66, .64), .5)
-    mixc(np.exp(-((x / .016) ** 2 + ((z - ez + .034) / .02) ** 2)) * face, S * (1.05, .82, .77), .5); mixc(ss(.073, .083, np.abs(x)) * ss(J['head'].z, J['head'].z + .02, z) * ss(top - .06, top - .085, z), S * (1.03, .82, .77), .4)
+    mixc(np.exp(-((x / .016) ** 2 + ((z - ez + .034) / .02) ** 2)) * face, S * (1.03, .88, .84), .3); mixc(ss(.073, .083, np.abs(x)) * ss(J['head'].z, J['head'].z + .02, z) * ss(top - .06, top - .085, z), S * (1.03, .82, .77), .4)
     # labios
     lw = .026; q = np.abs(x) / lw; hl = .0095 * np.sqrt(np.clip(1 - q ** 2, 0, 1)); m = ss(hl + .0015, hl - .0015, np.abs(z - mz + .0005)) * (q < 1) * (y < my + .022) * face
     mixc(m, S * (.86, .60, .58), .85); mixc(ss(.0016, .0004, np.abs(z - mz)) * (q < 1.02) * (y < my + .024) * face, S * .35, .8)
@@ -89,47 +89,86 @@ def eye_texture(path, N=256):
     Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(path, quality=90)
 
 def kit_texture(path, K, J, W=2048, Hh=1024):
-    """Diseño original del uniforme: franjas diagonales degradadas en mangas y costados, número y nombre en la espalda."""
+    """Diseño original del uniforme: torso liso con degradado geométrico, paneles laterales, costuras, cuello, número y nombre."""
     PX = W / 2 / (2 * KX); PZ = Hh / KZ; im = np.zeros((Hh, W, 3), np.float32); base, dark, acc = (np.array(K[k], np.float32) for k in ('base', 'dark', 'acc'))
     U, Zp = np.meshgrid(np.arange(W), np.arange(Hh)); z = (Hh - Zp) / PZ; u = U / W; front = u < .5; x = np.where(front, u * 2, (1 - u) * 2) * 2 * KX - KX; ax = np.abs(x)
     hip = J['thigh_l'].z; sh = J['upperarm_l']; el = J['lowerarm_l']; ha = J['hand_l']; knee = J['calf_l'].z
-    im[:] = base * (0.86 + .16 * ss(hip, hip + .5, z))[..., None]
+    im[:] = base
     def mix(m, c, k=1): im[:] = im + (np.asarray(c, np.float32) - im) * (np.clip(m, 0, 1) * k)[..., None]
-    n = fbm(Hh, W, 5, 7)
-    # zarpazo diagonal en el torso
-    d = (z - hip) - ax * .55; saw = np.abs(((d * 9 + n * 1.4) % 1) - .5) * 2; fade = ss(.42, .02, z - hip)
-    mix(ss(.62, .54, saw) * fade * (z > hip - .1), dark, .9)
+    def seam(d, w=.0016, k=.45):
+        """costura: surco oscuro con hilo claro a cada lado"""
+        im[:] *= (1 - k * np.exp(-(d / w) ** 2))[..., None]; im[:] *= (1 + .10 * np.exp(-((np.abs(d) - w * 2.6) / w) ** 2))[..., None]
+    # rombos que se deshacen de abajo hacia arriba
+    s1 = .034; gx = np.abs(((x / s1 + z / s1 * .8) % 1) - .5) * 2; gz = np.abs(((x / s1 - z / s1 * .8) % 1) - .5) * 2; dg = np.maximum(gx, gz); lvl = ss(hip + .36, hip - .06, z); mix(ss(.03, -.03, dg - lvl * 1.02) * (z > hip - .1), base * .45 + dark * .55, .85)
+    mix(ss(.03, -.03, dg - (lvl - .42) * 1.1) * (z > hip - .1), dark, .75)
     armu = ((x * np.sign(x) - sh.x) * (ha.x - sh.x) + (z - sh.z) * (ha.z - sh.z)) / math.hypot(ha.x - sh.x, ha.z - sh.z) ** 2
-    arm = (ax > sh.x + .02) & (z > hip + .16) & (armu > .12); mix(arm * ss(.12, .24, armu), dark, 1.)
-    mix(arm * ss(.018, .012, np.abs(armu - .20)), acc); mix(arm * ss(.012, .008, np.abs(armu - .235)), acc); mix(arm * ss(.955, .965, armu), acc)
-    s2 = np.abs(((armu * 9 + n) % 1) - .5) * 2; mix(arm * ss(.62, .5, s2) * ss(.45, .9, armu), base, .8)
-    # pantaloneta
-    sh_ = (z < hip + .1) & (z > knee + .02) & (ax < .42); shorts = np.zeros_like(im) + dark * .92
-    # la camiseta termina en la cadera: debajo, todo es pantaloneta y medias
-    low = z < hip - .055; im[low] = (dark * .95); mix(low * (z > knee) * ss(.012, .006, np.abs(ax - .205 - (hip - z) * .10)), acc)
-    sock = z < knee - .02; im[sock] = base * .97; mix(sock * ((z > knee - .105)), dark); mix(sock * ss(.006, .004, np.abs(z - knee + .08)), acc)
-    # cuello
-    ck = J['neck_01'].z; mix((z > ck - .012) & (ax < .12), dark)
-    img = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)); dr = ImageDraw.Draw(img); ac = tuple(int(v) for v in acc); wh = (250, 252, 252); dk = tuple(int(v * .6) for v in dark)
+    arm = (ax > sh.x + .02) & (z > hip + .16) & (armu > .10)
+    side_ = (~arm) & (z > hip - .1) & (z < sh.z - .10); pe = .138 + .060 * ss(hip + .16, sh.z - .10, z) ** 1.5; mix(side_ * ss(-.002, .002, ax - pe), dark, 1); seam(np.where(side_, ax - pe, 9)); mix(side_ * ss(.004, .0025, np.abs(ax - pe - .006)), acc, .8)
+    mix(arm * ss(.44, .46, armu), dark); mix(arm * ss(.012, .008, np.abs(armu - .475)), acc); mix(arm * ss(.935, .94, armu), dark * .7); mix(arm * ss(.007, .004, np.abs(armu - .93)), acc)
+    ra = np.where(arm, armu, 9); seam((ra - .10) * .55); seam((ra - .925) * .55)
+    # hombros: vivo de color y costura del canesú
+    yk = np.where((~arm) & (ax < sh.x + .05), z - (sh.z - .015 + ax * .10), 9); mix(ss(.0045, .003, np.abs(yk)) * (ax > .055), acc); seam(yk + .008)
+    low = z < hip - .055; im[low] = dark * .92; mix(low * (z > knee) * ss(.190, .196, ax - (hip - z) * .10), acc * .15 + dark * .85); mix(low * (z > knee) * ss(.0045, .003, np.abs(ax - .193 - (hip - z) * .10)), acc)
+    seam(np.where(low & (z > knee), ax - .186 - (hip - z) * .10, 9)); seam(np.where(low & (z > knee + .05), ax - .004, 9), .0014, .3)
+    sock = z < knee - .02; im[sock] = base * .95; mix(sock * (z > knee - .115), dark); mix(sock * ss(.005, .0035, np.abs(z - knee + .083)), acc); mix(sock * ss(.005, .0035, np.abs(z - knee + .097)), acc)
+    rib = .5 + .5 * np.sin(x * 1500); im[:] *= (1 - .10 * rib * sock * (z > knee - .115))[..., None]; im[:] *= (1 - .10 * rib * (sock & (z < knee - .30)))[..., None]
+    ck = J['neck_01'].z; col = (ax < .12) * ss(ck - .020, ck - .016, z - .28 * (ax ** 2) / .12 * 3); mix(col, dark); mix(col * ss(.004, .0025, np.abs(z - ck + .017 - .28 * (ax ** 2) / .12 * 3)), acc)
+    im[:] *= (1 - .05 * (((U // 2 + Zp // 2) % 2)))[..., None]                                          # punto fino de la malla deportiva
+    img = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)); dr = ImageDraw.Draw(img); ac = tuple(int(v) for v in acc); wh = (246, 249, 248); dk = tuple(int(v * .6) for v in dark)
     def X(xm, back): u = (xm + KX) / (2 * KX) * .5; return int((1 - u if back else u) * W)
     Z = lambda zz: int(Hh - zz * PZ)
     def text(s, xm, zm, hm, back, fill, stroke=0, sf=None):
-        # escala distinta en x y z: se dibuja cuadrado y se ajusta
         f = font(200); b = f.getbbox(s, stroke_width=stroke); w, h = b[2] - b[0], b[3] - b[1]; t = Image.new('RGBA', (w + 4, h + 4)); ImageDraw.Draw(t).text((2 - b[0], 2 - b[1]), s, font=f, fill=fill, stroke_width=stroke, stroke_fill=sf)
         t = t.resize((max(1, int(hm * w / h * PX)), max(1, int(hm * PZ))), Image.LANCZOS); img.paste(t, (X(xm, back) - t.width // 2, Z(zm) - t.height // 2), t)
     ch = sh.z - .12
-    text(K['num'], 0, ch - .10, .23, True, wh, 14, dk); text(K['name'], 0, ch + .055, .042, True, wh)
-    text(K['num'], -.085, ch - .01, .062, False, wh, 10, dk); text('DUELO 10', 0, ch - .13, .045, False, wh)
-    # escudo
-    cx, cz = X(.085, False), Z(ch - .005); r = int(.03 * PZ); dr.polygon([(cx - r, cz - r), (cx + r, cz - r), (cx + r, cz + r // 3), (cx, cz + int(r * 1.2)), (cx - r, cz + r // 3)], fill=ac, outline=dk); dr.line([(cx - r, cz + r // 3), (cx + r, cz - r)], fill=dk, width=5)
-    text(K['num'], .13, hip - .17, .05, False, wh)
-    img.save(path, quality=90)
+    text(K['num'], 0, ch - .10, .22, True, wh, 9, dk); text(K['name'], 0, ch + .055, .040, True, wh)
+    text(K['num'], -.080, ch + .005, .050, False, wh); text('DUELO 10', 0, ch - .10, .036, False, wh)
+    cx, cz = X(.080, False), Z(ch + .005); r = int(.026 * PZ); dr.polygon([(cx - r, cz - r), (cx, cz - int(r * 1.25)), (cx + r, cz - r), (cx + r, cz + r // 3), (cx, cz + int(r * 1.3)), (cx - r, cz + r // 3)], fill=ac, outline=dk, width=3); dr.line([(cx, cz - r), (cx, cz + r)], fill=dk, width=4); dr.line([(cx - r + 3, cz - r // 4), (cx + r - 3, cz - r // 4)], fill=dk, width=4)
+    text(K['num'], .13, hip - .17, .045, False, wh)
+    img.save(path, quality=92)
+
+def gear_texture(path, npath, segs, C, normal=True, N=1024):
+    """Guantes (arriba: palma | dorso) y botines (abajo: largo x contorno). Color por arquero y un mapa normal común con las costuras."""
+    col = np.zeros((N, N, 3), np.float32); hgt = np.zeros((N, N), np.float32); gw, gc = (np.array(c, np.float32) * 255 for c in C['glove']); bc, bd = (np.array(c, np.float32) * 255 for c in C['boot']); acc = np.array(C['kit']['acc'], np.float32); r = np.random.default_rng(6)
+    U, Vv = np.meshgrid((np.arange(N) + .5) / N, 1 - (np.arange(N) + .5) / N); fine = fbm(N, N, 256, 31, 2)
+    def mix(m, c, k=1): col[:] = col + (np.asarray(c, np.float32) - col) * (np.clip(m, 0, 1) * k)[..., None]
+    G = Vv > .5; back = U > .5; a = ((U % .5) * 2) * .25 - .115; b = (Vv - .5) * 2 * .32 - .09
+    D = []
+    for sg in segs:
+        dm = np.full((N, N), 9., np.float32)
+        for (x0, y0), (x1, y1) in zip(sg, sg[1:]): t = np.clip(((a - x0) * (x1 - x0) + (b - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1); dm = np.minimum(dm, np.hypot(a - x0 - t * (x1 - x0), b - y0 - t * (y1 - y0)))
+        D.append(dm)
+    D = np.stack(D); near = D.min(0); d2 = np.sort(D, 0)[1] - near; kn = np.mean([s[0][1] for s in segs[1:]]); fingers = b > kn + .012
+    pal = G & ~back; dor = G & back
+    mix(pal, gw * .97); hgt += pal * .10 * fine; mix(pal * ss(.55, .75, fbm(N, N, 60, 8, 3)), gw * .86, .5)         # látex con poro
+    line = np.zeros((N, N), np.float32)
+    for y in (kn - .006, kn - .045): line = np.maximum(line, np.exp(-((b - y - .010 * np.sin(a * 26)) / .0016) ** 2))
+    mix(pal * line * (b > 0), gc, .55); hgt -= pal * line * .5
+    mix(pal * fingers * ss(.0095, .0115, near), gc, .85)                                                         # refuerzo lateral de los dedos
+    mix(dor, gc); body = dor & (b > .0) & ~fingers; mix(body, gc * .82); hgt += dor * .08 * fine
+    roll = .5 + .5 * np.cos(b * 2 * math.pi / .0135); mix(dor * fingers * ss(.0105, .0085, near), gw, .95); hgt += dor * fingers * roll * .55; col *= (1 - .16 * dor * fingers * (1 - roll))[..., None]
+    chev = np.abs(((b - np.abs(a - .008) * .55) / .021) % 1 - .5) * 2; mix(body * ss(.42, .34, chev) * ss(.048, .044, np.abs(a - .008)) * (b > .015), gw, .95); hgt += body * ss(.5, .3, chev) * .6
+    sm = G * np.exp(-(d2 / .0014) ** 2) * fingers; col *= (1 - .45 * sm)[..., None]; hgt -= sm * .7
+    wr = G & (b < -.010); mix(wr, (24, 26, 30)); st = ss(-.013, -.016, b) * ss(-.060, -.057, b) * G; mix(st, gc * .55); mix(st * ss(.0022, .0012, np.abs(b + .020)), gw); mix(st * ss(.0022, .0012, np.abs(b + .053)), gw); hgt += st * .5; hgt += wr * (1 - st) * .25 * np.sin(a * 2600)
+    # botín: v 0 = centro de la suela, .25 y .75 = costados, .5 = empeine
+    B = ~G; l = np.clip((U - .005) / .99, 0, 1); v = np.clip((Vv - .005) / .485, 0, 1); e = np.abs(v - .5); sole = e > .345
+    mix(B, bc); hgt += B * .05 * fine; mix(B * ss(.30, .42, l + (.5 - e) * .10) * ss(.02, -.02, e - .30), bc, 1)
+    sw = np.abs(((l * 7.5 + e * 5.2) % 1) - .5) * 2; mix(B * ss(.52, .44, sw) * ss(.26, .30, l) * ss(.60, .54, l) * (e > .13) * (e < .315), bd, .95)              # trazos laterales
+    mix(B * ss(.185, .175, l + e * .10), bd, .92); mix(B * ss(.006, .003, np.abs(l + e * .10 - .192)), acc)                                                        # talonera
+    tng = B * ss(.052, .046, e) * ss(.28, .30, l) * ss(.60, .58, l); mix(tng, bd * .8 + 12); lc = np.abs(((l * 34) % 1) - .5) * 2; lace = tng * ss(.55, .42, np.abs(lc - .1 + 4 * e)); mix(lace, (240, 242, 240)); hgt += lace * 1.0
+    eye = B * np.exp(-((e - .062) / .0035) ** 2) * ss(.28, .30, l) * ss(.60, .58, l); col *= (1 - .4 * eye)[..., None]; hgt -= eye * .6
+    grip = np.sin(l * 330) * np.sin(v * 160); hgt += B * (l > .62) * (e < .30) * ss(.1, .5, grip) * .55; col *= (1 - .07 * B * (l > .62) * (e < .30) * (grip > .3))[..., None]                 # relieve de golpeo
+    mix(B * sole, bd * .85 + 8); mix(B * ss(.008, .004, np.abs(e - .345)), (235, 236, 234)); hgt += B * ss(.02, .0, np.abs(e - .352)) * .7
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(path, quality=92)
+    if not normal: return
+    from scipy.ndimage import gaussian_filter; hs = gaussian_filter(hgt, .9); dx = (np.roll(hs, -1, 1) - np.roll(hs, 1, 1)) * 2.0; dy = (np.roll(hs, -1, 0) - np.roll(hs, 1, 0)) * 2.0; q = np.sqrt(dx ** 2 + dy ** 2 + 1)
+    Image.fromarray((np.stack([-dx / q, dy / q, 1 / q], -1) * 127.5 + 127.5).astype(np.uint8)).save(npath, quality=92)
 
 def fold_normal(path, N=512):
-    """Mapa normal repetible: pliegues suaves + tejido fino."""
+    """Mapa normal repetible de tela deportiva: malla fina con arrugas suaves y largas (las grandes ya están en la geometría simulada)."""
     r = np.random.default_rng(9); h = np.zeros((N, N)); X, Y = np.meshgrid(np.arange(N) / N, np.arange(N) / N); tp = 2 * math.pi
-    for k in range(26):
-        a, b = r.integers(-3, 4), r.integers(1, 6); p, q = r.random(2) * tp; w = np.sin(tp * (a * X + b * Y) + p + 1.6 * np.sin(tp * (r.integers(1, 3) * X + r.integers(0, 2) * Y) + q)); h += (1 - np.abs(w)) ** 2 / (abs(a) + b) * 1.1
-    h = h * 1.8 + .012 * np.sin(tp * X * 128) * np.sin(tp * Y * 128); k = N / 60
+    for k in range(14):
+        a, b = r.integers(-2, 3), r.integers(1, 4); p, q = r.random(2) * tp; w = np.sin(tp * (a * X + b * Y) + p + 1.2 * np.sin(tp * (X + r.integers(0, 2) * Y) + q)); h += w / (abs(a) + b) * .5
+    h = h * .9 + .010 * np.sin(tp * X * 64) * np.sin(tp * Y * 64) + .005 * np.sin(tp * (X + Y) * 128); k = N / 60
     dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; l = np.sqrt(dx ** 2 + dy ** 2 + 1)
     Image.fromarray((np.stack([-dx / l, dy / l, 1 / l], -1) * 127.5 + 127.5).astype(np.uint8)).save(path, quality=92)

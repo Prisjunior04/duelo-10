@@ -32,7 +32,7 @@ export function blend(a, b, t, mask) {   // a <- mezcla(a, b)
 export class Rig {
   constructor(skin) {
     this.s = skin; this.n = skin.names.length; this.ix = {}; skin.names.forEach((n, i) => this.ix[n] = i); this.G = Array.from({ length: this.n }, () => [0, 0, 0, 1]); this.X = Array.from({ length: this.n }, () => [0, 0, 0]); this.B = new Float32Array(159); this.B = new Float32Array(53 * 12);
-    this.pose = new Pose(this.n); const ch = i => skin.names.map((_, k) => k).filter(k => { for (let p = k; p >= 0; p = skin.par[p]) if (p === i) return true; return false; }); this.desc = {}; for (const n of ['neck_01', 'head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'spine_02']) this.desc[n] = ch(this.ix[n]).sort((a, b) => skin.order.indexOf(a) - skin.order.indexOf(b));
+    this.pose = new Pose(this.n); const ch = i => skin.names.map((_, k) => k).filter(k => { for (let p = k; p >= 0; p = skin.par[p]) if (p === i) return true; return false; }); this.desc = {}; for (const n of ['neck_01', 'head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'spine_01', 'spine_02', 'thigh_r', 'calf_r', 'foot_r', 'thigh_l', 'calf_l', 'foot_l']) this.desc[n] = ch(this.ix[n]).sort((a, b) => skin.order.indexOf(a) - skin.order.indexOf(b));
     this.upper = new Float32Array(this.n); for (const k of this.desc.spine_02) this.upper[k] = 1; this.upper[this.ix.spine_01] = .4; this.arms = new Float32Array(this.n); for (const s of 'lr') for (const k of this.desc['upperarm_' + s]) this.arms[k] = 1;
     // eje de la palma en el espacio del hueso de la mano (de la pose de reposo)
     for (let i = 0; i < this.n; i++) this.pose.q.set(skin.r[i], i * 4); this.pose.p = skin.t[this.ix.pelvis]; this.fk([0, 0, 0], 0); this.palm = {};
@@ -52,7 +52,17 @@ export class Rig {
     const ca = clamp((cl * cl + Lm * Lm - cf * cf) / (2 * cl * Lm), -1, 1), e = V.add(S, V.add(V.mul(d, cl * ca), V.mul(pole, cl * Math.sqrt(1 - ca * ca)))), hn = V.add(S, V.mul(d, Lm)), gh = this.G[H].slice();
     this.turn('upperarm_' + s, Q.arc(V.norm(V.sub(E, S)), V.norm(V.sub(e, S)))); this.turn('lowerarm_' + s, Q.arc(V.norm(V.sub(this.X[H], this.X[L])), V.norm(V.sub(hn, this.X[L])))); this.turn('hand_' + s, Q.mul(gh, Q.conj(this.G[H]))); return Math.max(0, l - Lm);
   }
-  /** cierra los dedos alrededor del balón */
+  /** lleva el empeine derecho al punto `P` (contacto exacto del pie con el balón), sin cambiar la orientación del pie */
+  kick(P, w) {
+    if (w <= .001) return; const X = this.X, ix = this.ix, cur = V.lerp(X[ix.foot_r], X[ix.ball_r], .55); let dl = V.mul(V.sub(P, cur), w); const n = V.len(dl); if (n > .24) dl = V.mul(dl, .24 / n); this.leg('r', dl);
+  }
+  /** desplaza un pie (IK de dos huesos) conservando su orientación */
+  leg(s, dl) {
+    const ix = this.ix, U = ix['thigh_' + s], L = ix['calf_' + s], F = ix['foot_' + s], f0 = this.X[F];
+    const T = V.add(f0, dl), S = this.X[U], E = this.X[L], a = V.dist(S, E), b = V.dist(E, f0); let d = V.sub(T, S); const l = clamp(V.len(d), .2, (a + b) * .998); d = V.norm(d); let pole = V.sub(E, V.lerp(S, f0, .5)); pole = V.sub(pole, V.mul(d, V.dot(pole, d))); pole = V.len(pole) < .01 ? [0, 0, 1] : V.norm(pole);
+    const c = clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1), e = V.add(S, V.add(V.mul(d, a * c), V.mul(pole, a * Math.sqrt(1 - c * c)))), h = V.add(S, V.mul(d, l)), g = this.G[F].slice();
+    this.turn('thigh_' + s, Q.arc(V.norm(V.sub(E, S)), V.norm(V.sub(e, S)))); this.turn('calf_' + s, Q.arc(V.norm(V.sub(this.X[F], this.X[L])), V.norm(V.sub(h, this.X[L])))); this.turn('foot_' + s, Q.mul(g, Q.conj(this.G[F])));
+  }
   matrices() { const m = this._m || (this._m = new Float32Array(16)), I = this.s.ibm, B = this.B; for (let i = 0; i < this.n; i++) { M.tq(this.X[i], this.G[i], 1, m); const o = i * 16, k = i * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B[k + r * 4 + c] = m[r] * I[o + c * 4] + m[4 + r] * I[o + c * 4 + 1] + m[8 + r] * I[o + c * 4 + 2] + m[12 + r] * I[o + c * 4 + 3]; } return B; }
 }
 /** datos medidos en los clips: dónde quedan las palmas en el instante clave (para sincronizar estiradas y tiros) */

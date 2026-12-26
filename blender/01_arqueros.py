@@ -7,7 +7,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils import noise as mn
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mhbase import Human, HERE
-from pinturas import eye_texture, skin_texture, kit_texture, fold_normal, KX, KZ
+from pinturas import eye_texture, skin_texture, kit_texture, fold_normal, gear_texture, KX, KZ
 OUT = os.path.join(HERE, '..', 'assets'); os.makedirs(os.path.join(HERE, 'blend'), exist_ok=True)
 
 KEEPERS = {
@@ -51,6 +51,18 @@ def hem(bm, dirf, depth=.012):
     r = bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary])
     for v in [g for g in r['geom'] if isinstance(g, bmesh.types.BMVert)]: v.co += dirf(v) * depth
     for f in bm.faces: f.smooth = True
+def ribete(bm, c, n, r=.13):
+    """escote limpio: el borde vuelve a su plano y se suaviza a lo largo de la costura; los dos anillos vecinos lo acompañan"""
+    lazo = [v for v in bm.verts if v.is_boundary and abs((v.co - c).dot(n)) < .06 and (v.co - c).length < r]; en = set(lazo); vec = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary and e.other_vert(v) in en] for v in lazo}
+    for v in lazo: v.co -= n * (v.co - c).dot(n)
+    for _ in range(14):
+        nuevo = {v: v.co * .5 + sum((q.co for q in vec[v]), Vector()) * (.5 / len(vec[v])) for v in lazo if vec[v]}
+        for v, p in nuevo.items(): v.co = p - n * (p - c).dot(n)
+    eje = sum((v.co for v in lazo), Vector()) / len(lazo)
+    for v in lazo: v.co += (v.co - eje).normalized() * .004          # compensa lo que encoge el suavizado
+    ring = {e.other_vert(v) for v in lazo for e in v.link_edges} - en; ring2 = {e.other_vert(v) for v in ring for e in v.link_edges} - en
+    for _ in range(4): bmesh.ops.smooth_vert(bm, verts=list(ring | ring2), factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    print('escote', len(lazo))
 def closest_axis(p, a, b):
     a, b = Vector(a), Vector(b); d = b - a; t = max(-.3, min(1.3, (p - a).dot(d) / d.length_squared)); return a + d * t, t
 
@@ -83,6 +95,24 @@ def paint(ob, fn):
     ca = ob.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
     for v in ob.data.vertices: ca.data[v.index].color = (*fn(v), 1)
 
+def drape(bm, H, faces, pin, grow=.05, frames=36, gap=.004):
+    """Simulación de tela de Blender: la prenda cae sobre el cuerpo y se arruga de verdad.
+       Devuelve con los mismos vértices (y pesos) la forma ya asentada."""
+    bm.verts.ensure_lookup_table(); me = bpy.data.meshes.new('_tela'); bm.to_mesh(me); ob = bpy.data.objects.new('_tela', me); bpy.context.collection.objects.link(ob)
+    idx = {}; fs = [[idx.setdefault(i, len(idx)) for i in f] for f, _ in faces]; cm = bpy.data.meshes.new('_cuerpo'); cm.from_pydata([tuple(H.V[i]) for i in idx], [], fs); co = bpy.data.objects.new('_cuerpo', cm); bpy.context.collection.objects.link(co)
+    m = co.modifiers.new('c', 'COLLISION'); co.collision.thickness_outer = gap; co.collision.cloth_friction = 12
+    g = ob.vertex_groups.new(name='pin')
+    for v in bm.verts:
+        w = pin(v)
+        if w > 0: g.add([v.index], w, 'REPLACE')
+    c = ob.modifiers.new('tela', 'CLOTH'); q = c.settings; q.quality = 7; q.mass = .18; q.tension_stiffness = q.compression_stiffness = 22; q.shear_stiffness = 6; q.bending_stiffness = .02; q.air_damping = 2.5; q.vertex_group_mass = 'pin'; q.pin_stiffness = 1.; q.shrink_min = -grow
+    c.collision_settings.collision_quality = 4; c.collision_settings.distance_min = gap; c.collision_settings.use_self_collision = True; c.collision_settings.self_distance_min = .003; c.point_cache.frame_end = frames
+    sc = bpy.context.scene; sc.frame_end = frames
+    for f in range(1, frames + 1): sc.frame_set(f)
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); P = [v.co.copy() for v in ev.vertices]; sc.frame_set(1)
+    for v, p in zip(bm.verts, P): v.co = p
+    bpy.data.objects.remove(ob); bpy.data.objects.remove(co)
+
 def make(name, C):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     H = Human(C['african'], .5, C['extra']); J = {b: Vector(H.j(b)) for b in H.names}; T = {b: Vector(H.j(b, 'tail')) for b in H.names}
@@ -107,24 +137,15 @@ def make(name, C):
         a, w = J[f'lowerarm_{s}'], J[f'hand_{s}']; d = (w - a).normalized(); S = side(s)
         cut(bm, w - d * .015, d, lambda f: sum(wt(v, dl, S) for v in f.verts) / len(f.verts) > .5)
     subdivide(bm); lap(bm, 6, .5); bm.normal_update()
-    nrm = {v: v.normal.copy() for v in bm.verts}
+    nrm = {v: v.normal.copy() for v in bm.verts}; cuff = {}
     for v in bm.verts:
-        p = v.co; arm = wt(v, dl, ARM); n = nrm[v]
-        off = .011 + .012 * float(smooth(hemz + .35, hemz, p.z)) * (1 - arm)
-        # pliegues: ruido estirado a lo largo de la tela, más fuerte en codos, axilas y cintura
-        q = Vector((p.x * 9, p.y * 9, p.z * 22)) if arm < .5 else Vector((p.x * 30, p.y * 12, p.z * 12))
-        k = .35 + .65 * float(smooth(hemz + .3, hemz + .05, p.z)) if arm < .5 else .6
-        if arm >= .5:
-            for s in 'lr': k += .8 * math.exp(-((p - J[f'lowerarm_{s}']).length / .07) ** 2)
-            off += .006
-        f = 1 - abs(mn.noise(q)) * 2
-        v.co = p + n * (off + .0105 * k * f + .005 * k * mn.noise(q * 2.3))
-        if arm > .5:   # puño ajustado
-            for s in 'lr':
-                dd = (p - J[f'hand_{s}']).length
-                if dd < .09: v.co = v.co.lerp(p + n * .006, 1 - dd / .09)
-        if p.z > collar.z - .03 and arm < .3: v.co = v.co.lerp(p + n * .005, float(smooth(collar.z - .03, collar.z + .03, p.z)))
-    lap(bm, 1, .4); kit_uv(bm, ul)
+        p = v.co; arm = wt(v, dl, ARM); dd = min((p - J[f'hand_{s}']).length for s in 'lr'); k = float(smooth(.07, .13, dd)); up_ = float(smooth(collar.z - .05, collar.z + .01, p.z)) * (1 - arm)
+        waist = float(smooth(hemz + .34, hemz + .02, p.z)) * (1 - arm); cuff[v] = max(1 - k if arm > .5 else 0, up_)
+        v.co = p + nrm[v] * ((.007 + .009 * k * min(1, arm) + .006 * (1 - arm) + .017 * waist) * (1 - up_) + .006 * up_)
+    drape(bm, H, tights, lambda v: cuff[v] ** .5 if cuff[v] > .02 else 0, .10)
+    for v in bm.verts: v.co.z = max(v.co.z, hemz - .03)
+    lap(bm, 1, .4); ribete(bm, collar + Vector((0, 0, .030)), up)
+    kit_uv(bm, ul)
     cen = Vector((0, .02, 0))
     def inward(v):
         if v.co.z < hemz + .05 and wt(v, dl, ARM) < .5: return Vector((-v.co.x, -(v.co.y - .02), 0)).normalized() + Vector((0, 0, .2))
@@ -142,14 +163,13 @@ def make(name, C):
         cut(bm, a + d * (b - a).length * hl, d, lambda f: f.calc_center_median().x * sg > 0)
     subdivide(bm); lap(bm, 5, .5)
     zc = min(v.co.z for v in bm.verts if abs(v.co.x) < .008)          # altura de la entrepierna
+    bm.normal_update(); belt = {}
     for v in bm.verts:
         p = v.co; s = 'l' if p.x > 0 else 'r'; c, t = closest_axis(p, J[f'thigh_{s}'], J[f'calf_{s}'])
         n = v.normal.copy(); rad = (p - c); rad.z *= .2; rad.normalize()
         g = float(smooth(hip + .06, zc - .02, p.z)); inner = max(0, -(p.x - c.x) * (1 if s == 'l' else -1)) / .09
-        off = .008 + g * .028 * (1 - .72 * min(1, inner))
-        dr = n.lerp(rad, g).normalized(); ang = math.atan2(p.y - c.y, p.x - c.x)
-        fold = math.sin(ang * 5 + 2.2 * mn.noise(Vector((p.x * 4, p.y * 4, p.z * 3)))) * .0055 * g
-        v.co = p + dr * (off + fold + .003 * mn.noise(p * 26))
+        belt[v] = float(smooth(hip + .0, hip + .06, p.z)); v.co = p + n.lerp(rad, g).normalized() * (.007 + g * .026 * (1 - .72 * min(1, inner)))
+    drape(bm, H, tights, lambda v: belt[v], .08, 30)
     lap(bm, 1, .4); kit_uv(bm, ul)
     def inw(v):
         if v.co.z > hip: return Vector((-v.co.x, -v.co.y, 0)).normalized()
@@ -201,82 +221,98 @@ def make(name, C):
     ears = lambda p: abs(p[0]) > .071 and p[2] < top - .085
     fs = [f for f in fs if not any(ears(V[i]) for i in f[0])]
     bm, dl, ul = sub_bm(H, fs); subdivide(bm, 1); lap(bm, 3, .5); bm.normal_update()
-    corto = C['pelo'] == 'corto'
+    corto = C['pelo'] == 'corto'; hc = {}
     for v in bm.verts:
-        p = v.co.copy(); s = scalp(p); tp = float(smooth(top - .1, top - .015, p.z)); fr = p.y - head_c.y
-        L = (.004 + .012 * tp + .005 * float(smooth(-.01, -.08, fr)) * tp) if corto else .0045
-        str_ = mn.noise(Vector((p.x * 120, p.y * 30, p.z * 60))) * .35 + mn.noise(Vector((p.x * 40, p.y * 14, p.z * 20))) * .45
-        v.co = p + v.normal * (-.004 + (L + .004) * s) * 1 + (v.normal * str_ * (.013 if corto else .0012) + Vector((0, -.004, .003)) * tp * (1 if corto else 0)) * s
+        p = v.co.copy(); s = scalp(p); tp = float(smooth(top - .11, top - .02, p.z)); fr = p.y - head_c.y; fringe = float(smooth(-.03, -.085, fr)) * tp
+        L = (.0045 + .016 * tp + .010 * fringe) if corto else .0042          # largo del pelo: degradado en los lados, más arriba
+        v.co = p + v.normal * (.0012 + (.004 * tp if corto else 0)) * s
+        hc[v.index] = (.80 + .4 * mn.noise(p * 30), min(1, L / .032), s); an = math.atan2(p.x, -(p.y - .02))
         for l in v.link_loops: l[ul].uv = (p.x * 9 + .5, (p.y + p.z * .7) * 5)
+    bm.verts.index_update(); HC = [hc[v.index] for v in bm.verts]
     ob = finish(bm, 'pelo', material('pelo', tuple((c / 255) ** 2.2 for c in C['hair']), .62), H)
-    paint(ob, lambda v: (lambda k: (k, k, k))(.62 + .75 * (mn.noise(Vector((v.co.x * 110, v.co.y * 22, v.co.z * 36))) * .5 + .5)))
+    paint(ob, lambda v: HC[v.index])          # R = tono, G = largo, B = densidad: el juego dibuja las hebras por capas
     objs.append(ob)
 
     # ---------- guantes ----------
     HAND = {s: ix(*[f'{b}_{q}_{s}' if b != 'hand' else f'hand_{s}' for b in ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky') for q in ('01', '02', '03')]) for s in 'lr'}
-    g_w, g_c = C['glove']; Mg = material('guantes', rough=.6)
+    g_w, g_c = C['glove']; gear = os.path.join(tx, name + '_equipo.webp'); Mg = material('guantes', rough=.6); GINFO = None
     for s in 'lr':
         w, e = J[f'hand_{s}'], J[f'lowerarm_{s}']; d = (w - e).normalized()
         arm_i = HAND[s] + ix(f'lowerarm_{s}')
-        fs = [f for f in body if H.W[f[0]][:, arm_i].sum(1).mean() > .9 and (Vector(V[f[0]].mean(0)) - w).dot(d) > -.085]
-        bm, dl, ul = sub_bm(H, fs); cut(bm, w - d * .065, -d); lap(bm, 2, .4); bm.normal_update()
+        fs = [f for f in body if H.W[f[0]][:, arm_i].sum(1).mean() > .9 and (Vector(V[f[0]].mean(0)) - w).dot(d) > -.10]
+        bm, dl, ul = sub_bm(H, fs); cut(bm, w - d * .082, -d); lap(bm, 3, .45); bm.normal_update()
         k1, k5, m1 = J[f'index_01_{s}'], J[f'pinky_01_{s}'], J[f'middle_01_{s}']
-        pn = (k1 - w).cross(k5 - w).normalized() * (1 if s == 'l' else -1)            # normal del dorso/palma
-        thumb = J[f'thumb_02_{s}'];
+        pn = (k1 - w).cross(k5 - w).normalized()
+        thumb = J[f'thumb_02_{s}']
         if pn.dot(thumb - (k1 + w) / 2) < 0: pn = -pn                                  # apunta hacia la palma
-        palm = {}
+        fd = (m1 - w); fd = (fd - pn * fd.dot(pn)).normalized(); sdv = fd.cross(pn) * (1 if s == 'l' else -1)       # hacia el pulgar en ambas manos
+        fing = [i for i in HAND[s] if '_0' in H.names[i]]; segs = []
+        for fi in ('thumb', 'index', 'middle', 'ring', 'pinky'):
+            pts = [J[f'{fi}_0{k}_{s}'] for k in (1, 2, 3)] + [T[f'{fi}_03_{s}']]; segs.append([((q - w).dot(sdv), (q - w).dot(fd)) for q in pts])
+        if GINFO is None: GINFO = segs
         for v in bm.verts:
-            t = (v.co - w).dot(d); finger = wt(v, dl, [i for i in HAND[s] if '_0' in H.names[i]]); pal = v.normal.dot(pn)
-            off = .0046 + .0022 * finger + .003 * max(0, pal) + (.0045 if t < -.004 else 0)
-            v.co += v.normal * off; palm[v] = (t, pal, finger)
-        lap(bm, 1, .35); hem(bm, lambda v: (closest_axis(v.co, e, w)[0] - v.co).normalized(), .009)
-        ob = finish(bm, f'guante_{s}', Mg, H); decimate(ob, .42)
-        def col(v, w=w, d=d, pn=pn):
-            t = (v.co - w).dot(d); pal = v.normal.dot(pn)
-            if t < -.006: return (.03, .035, .04) if -.05 < t < -.02 else g_c           # correa de la muñeca
-            if pal > .15: return g_w                                                    # látex de la palma
-            return g_c if (.03 < t < .085) else tuple(.35 * a + .65 * b for a, b in zip(g_c, g_w))
-        paint(ob, col); objs.append(ob)
+            t = (v.co - w).dot(d); finger = min(1, wt(v, dl, fing)); pal = v.normal.dot(pn); hand = float(smooth(-.012, .012, t))
+            strap = float(smooth(-.012, -.018, t) * smooth(-.062, -.054, t)); cu_ = float(smooth(-.058, -.075, t))
+            off = .0055 + hand * (.0030 + .0030 * max(0, pal) + .0026 * max(0, -pal) * (1 - finger) + .0012 * finger) + .0062 * strap + .0050 * cu_
+            v.co += v.normal * off
+        lap(bm, 1, .3); subdivide(bm); bm.normal_update()
+        # acolchado: rollos en los dedos por el dorso y costuras hundidas entre palma y dorso
+        for v in bm.verts:
+            t = (v.co - w).dot(d); pal = v.normal.dot(pn); q = v.co - w; a_, b_ = q.dot(sdv), q.dot(fd); finger = min(1, wt(v, dl, fing))
+            if t > .0: v.co -= v.normal * .0016 * math.exp(-(pal / .16) ** 2)
+            if pal < -.2 and finger > .4: v.co += v.normal * .0013 * math.cos(b_ * 2 * math.pi / .0135)
+        for f in bm.faces:
+            back = f.normal.dot(pn) < 0
+            for l in f.loops:
+                q = l.vert.co - w; uu = (q.dot(sdv) + .115) / .25; vv = (q.dot(fd) + .09) / .32; l[ul].uv = ((.5 if back else 0) + .5 * min(.995, max(.005, uu)), .5 + .5 * min(.995, max(.005, vv)))
+        hem(bm, lambda v: (closest_axis(v.co, e, w)[0] - v.co).normalized(), .009)
+        ob = finish(bm, f'guante_{s}', Mg, H); decimate(ob, .22); paint(ob, lambda v: (1, 1, 1)); objs.append(ob)
+    gear_texture(gear, os.path.join(tx, 'equipo_normal.webp'), GINFO, C, name == 'arquero_a')
 
-    # ---------- botas: secciones convexas alrededor del pie real, suela y tacos ----------
-    b_c, b_d = C['boot']; Mb = material('botas', rough=.34)
+    # ---------- botines: secciones convexas alrededor del pie real, empeine, lengüeta, suela y tacos ----------
+    Mb = material('botas', rough=.34, tex=gear); t_ = Mg.node_tree.nodes.new('ShaderNodeTexImage'); t_.image = bpy.data.images.load(os.path.abspath(gear)); Mg.node_tree.links.new(t_.outputs[0], Mg.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
     for s in 'lr':
         fi = ix(f'foot_{s}', f'ball_{s}', f'calf_{s}'); P = np.array([V[i] for i in np.unique([i for f, _ in body for i in f]) if H.W[i, fi].sum() > .6 and V[i][2] < ankle + .05])
-        a = np.array(J[f'foot_{s}']); b = np.array(J[f'ball_{s}']); ax = b - a; ax[2] = 0; ax /= np.linalg.norm(ax); sd = np.array([-ax[1], ax[0], 0])
-        L = (P - a) @ ax; l0, l1 = L.min() - .008, L.max() + .012; S = (P - a) @ sd; Z = P[:, 2]
-        bm = bmesh.new(); dl = bm.verts.layers.deform.new(); ul = bm.loops.layers.uv.new('UV'); NS, NR = 26, 24; rings = []
+        a = np.array(J[f'foot_{s}']); b = np.array(J[f'ball_{s}']); ax = b - a; ax[2] = 0; ax /= np.linalg.norm(ax); sd = np.array([-ax[1], ax[0], 0]); sg = 1 if s == 'l' else -1
+        L = (P - a) @ ax; l0, l1 = L.min() - .009, L.max() + .013; S = (P - a) @ sd; Z = P[:, 2]; LL = l1 - l0
+        bm = bmesh.new(); dl = bm.verts.layers.deform.new(); ul = bm.loops.layers.uv.new('UV'); NS, NR = 34, 28; prof = []
         for k in range(NS):
-            u = k / (NS - 1); u2 = .5 - .5 * math.cos(math.pi * u); l = l0 + (l1 - l0) * u2
-            m = np.abs(L - np.clip(l, l0 + .02, l1 - .024)) < .017; lim = ankle + .045 if l < .04 else 9; m &= Z < lim
-            q0, q1, zt = S[m].min(), S[m].max(), Z[m].max(); cap = math.sqrt(max(0, 1 - (max(0, l0 + .035 - l) / .035) ** 2)) if l < l0 + .035 else math.sqrt(max(.0, 1 - (max(0, l - l1 + .055) / .055) ** 2))
-            c, hw = (q0 + q1) / 2, ((q1 - q0) / 2 + .0055) * (.35 + .65 * cap); toe = float(smooth(l1 - .07, l1, l))
-            z0 = .012 + .016 * toe ** 2; ht = (zt + .006 - .012) * (.55 + .45 * cap) + .012
-            if l < .052: ht = max(ht, ankle + .034 * float(smooth(l0, l0 + .03, l)))
+            u = k / (NS - 1); u2 = .5 - .5 * math.cos(math.pi * u); l = l0 + LL * u2; m = np.abs(L - np.clip(l, l0 + .02, l1 - .028)) < .017; lim = ankle + .045 if l < .04 else 9; m &= Z < lim
+            prof.append([l, S[m].min(), S[m].max(), Z[m].max()])
+        prof = np.array(prof)
+        for _ in range(3): prof[1:-1, 1:] = .25 * prof[:-2, 1:] + .5 * prof[1:-1, 1:] + .25 * prof[2:, 1:]
+        rings = []
+        for k in range(NS):
+            l, q0, q1, zt = prof[k]; hc_ = min(1, (l - l0) / .042); tc = min(1, (l1 - l) / .092)
+            cap = math.sqrt(max(0, 1 - (1 - hc_) ** 2)) * max(0, 1 - (1 - tc) ** 2.3) ** (1 / 2.0)
+            c, hw = (q0 + q1) / 2, ((q1 - q0) / 2 + .0035); toe = float(smooth(l1 - .085, l1, l)); waist = 1 - .10 * math.exp(-((l - (l0 + .42 * LL)) / .035) ** 2)
+            c += -sg * .006 * toe * (1 if sd[0] > 0 else -1); hw *= (.10 + .90 * cap) * waist * .95
+            z0 = .013 + .013 * toe ** 2 + .006 * math.exp(-((l - (l0 + .40 * LL)) / .03) ** 2); ht = .016 + (zt - .010) * (.42 + .58 * min(1, cap * 1.15))
+            if l < .05: ht = max(ht, ankle + .030 * float(smooth(l0, l0 + .03, l)))
             ring = []
             for r in range(NR):
-                t = 2 * math.pi * r / NR; cx, cz = math.cos(t), math.sin(t)
-                e = .62 if cz < 0 else .86; x = math.copysign(abs(cx) ** e, cx); zz = math.copysign(abs(cz) ** (.5 if cz < 0 else 1.0), cz)
-                mid = z0 + (ht - z0) * .34; z = mid + zz * ((ht - mid) if zz > 0 else (mid - z0)); taper = 1 - .30 * max(0, zz) ** 1.5
-                pos = a + ax * l + sd * (c + hw * x * taper); v = bm.verts.new((pos[0], pos[1], z)); ring.append(v)
+                t = 2 * math.pi * r / NR - math.pi / 2; cx, cz = math.cos(t), math.sin(t)
+                e_ = .58 if cz < 0 else .92; x = math.copysign(abs(cx) ** e_, cx); zz = math.copysign(abs(cz) ** (.42 if cz < 0 else 1.0), cz)
+                mid = z0 + (ht - z0) * .30; z = mid + zz * ((ht - mid) if zz > 0 else (mid - z0)); taper = 1 - .34 * max(0, zz) ** 1.4 * (1 - .4 * toe); wel = 1 + .035 * math.exp(-((z - z0 - .008) / .005) ** 2)
+                pos = a + ax * l + sd * (c + hw * x * taper * wel); v = bm.verts.new((pos[0], pos[1], z)); ring.append(v)
                 bw = float(smooth(np.dot(b - a, ax) - .02, np.dot(b - a, ax) + .03, l)); cw = .55 * float(smooth(ankle - .01, ankle + .05, z))
                 v[dl][H.names.index(f'ball_{s}')] = bw * (1 - cw); v[dl][H.names.index(f'foot_{s}')] = (1 - bw) * (1 - cw); v[dl][H.names.index(f'calf_{s}')] = cw
             rings.append(ring)
+        def uvb(k, r): return (.005 + .99 * (prof[k, 0] - l0) / LL, .005 + .485 * (r / NR if sg * sd[0] > 0 else 1 - r / NR))
         for k in range(NS - 1):
-            for r in range(NR): bm.faces.new([rings[k][r], rings[k][(r + 1) % NR], rings[k + 1][(r + 1) % NR], rings[k + 1][r]])
-        bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
-        for l, x in ((-.035, -.02), (-.035, .02), (.10, -.03), (.10, .028), (.145, -.028), (.145, .024), (.18, 0)):    # tacos
-            pos = a + ax * l + sd * (x + (S[np.abs(L - l) < .03].mean() if (np.abs(L - l) < .03).any() else 0))
-            r = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=.0045, radius2=.007, depth=.013, matrix=Matrix.Translation((pos[0], pos[1], .0075)))
-            for v in r['verts']: v[dl][H.names.index((f'ball_{s}' if l > .13 else f'foot_{s}'))] = 1
+            for r in range(NR):
+                f = bm.faces.new([rings[k][r], rings[k][(r + 1) % NR], rings[k + 1][(r + 1) % NR], rings[k + 1][r]])
+                for l_, (kk, rr) in zip(f.loops, ((k, r), (k, r + 1), (k + 1, r + 1), (k + 1, r))): l_[ul].uv = uvb(kk, rr)
+        for f, kk in ((bm.faces.new(rings[0][::-1]), 0), (bm.faces.new(rings[-1]), NS - 1)):
+            for l_ in f.loops: l_[ul].uv = uvb(kk, NR * .25)
+        for l, x in ((l0 + .03, -.020), (l0 + .03, .020), (l0 + .055, -.022), (l0 + .055, .022), (l0 + .62 * LL, -.032), (l0 + .62 * LL, .030), (l0 + .76 * LL, -.030), (l0 + .76 * LL, .026), (l0 + .88 * LL, 0)):    # tacos
+            k = int(np.abs(prof[:, 0] - l).argmin()); pos = a + ax * l + sd * (x + (prof[k, 1] + prof[k, 2]) / 2)
+            r = bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=.0048, radius2=.0078, depth=.015, matrix=Matrix.Translation((pos[0], pos[1], .0080)))
+            for v in r['verts']:
+                v[dl][H.names.index((f'ball_{s}' if l > l0 + .6 * LL else f'foot_{s}'))] = 1
+                for l_ in v.link_loops: l_[ul].uv = (.5, .012)
         for f in bm.faces: f.smooth = True
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); ob = finish(bm, f'bota_{s}', Mb, H)
-        def bc(v, a=a, ax=ax, sd=sd):
-            q = np.array(v.co) - a; l, x, z = q @ ax, q @ sd, v.co.z
-            if z < .017: return b_d
-            if abs(((l * 1.0 + z * .8) * 26) % 1.6 - .5) < .22 and abs(x) > .018 and .0 < l < .1: return b_d
-            if abs(x) < .012 and .04 < l < .13 and z > .05: return tuple(.6 * c for c in b_c)
-            return b_c
-        paint(ob, bc); objs.append(ob)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); ob = finish(bm, f'bota_{s}', Mb, H); paint(ob, lambda v: (1, 1, 1)); objs.append(ob)
 
     # ---------- oclusión ambiental horneada por vértice (canal alfa del color) ----------
     allv, allf, o = [], [], 0
@@ -293,6 +329,11 @@ def make(name, C):
                 t += k; hit = bvh.ray_cast(v.co + n * .004, d, .30)
                 if hit[0] is not None: h += k * (1 - hit[3] / .30) ** .5
             ao = 1 - .8 * h / max(t, 1e-6); c = (1, 1, 1) if new else ca.data[v.index].color[:3]
+            if ob.name in ('camiseta', 'pantaloneta'):          # R = cuánto puede ondear la tela en ese punto
+                p = v.co; arm_ = sum(g.weight for g in v.groups if g.group in ARM); s_ = 'l' if p.x > 0 else 'r'
+                fl = (float(smooth(hemz + .30, hemz, p.z)) * (1 - arm_) + .45 * arm_ * float(smooth(.10, .2, (p - J[f'hand_{s_}']).length))) if ob.name == 'camiseta' else float(smooth(hip, zc - .06, p.z))
+                c = (fl, 1, 1)
+            elif ob.name == 'medias': c = (0, 1, 1)
             ca.data[v.index].color = (*c, ao)
         ob.data.color_attributes.active_color = ca
 
@@ -319,6 +360,9 @@ def make(name, C):
         bpy.context.view_layer.objects.active = l[0]
         if len(l) > 1: bpy.ops.object.join()
         l[0].name = m
+    # niveles de detalle: copia ligera para la sombra y para el arquero lejano
+    for m, k in (('kit', .26), ('piel', .30), ('guantes', .30), ('botas', .34)):
+        o = bpy.data.objects[m]; q = o.copy(); q.data = o.data.copy(); q.name = m + '_lod'; bpy.context.collection.objects.link(q); arm_m = q.modifiers['rig']; q.modifiers.remove(arm_m); decimate(q, k); q.modifiers.new('rig', 'ARMATURE').object = rig
     tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'); print('TRIS', name, tris, {o.name: len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'})
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'blend', name + '.blend'), compress=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'models', name + '.glb'), export_format='GLB', export_yup=True, export_apply=False, export_skins=True,
