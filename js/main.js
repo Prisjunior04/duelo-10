@@ -15,6 +15,7 @@ import { Cinta } from './repeticion.js';
 import { Red, Hexagonos } from './red.js';
 import { arquero, fisico, manos, perfil } from './rivales.js';
 import * as T from './torneo.js';
+import * as K from './carrera.js';
 import { ESCENAS, encuadra } from './escenas.js';
 import { Menus } from './menus.js';
 import { Reto } from './retos.js';
@@ -23,6 +24,8 @@ let RX, st, clips, mdl = new Map(), tex = {}, campoM = {}, goalFrame, ballM, gra
 const LV = [{ dpr: 1, sh: 1024, grass: 0, pelo: 3, lod: 4 }, { dpr: 1.5, sh: 2048, grass: 20000, pelo: 5, lod: 7 }, { dpr: 2, sh: 2048, grass: 46000, pelo: 8, lod: 9.5 }];
 /** partido en curso: { modo, ronda, fase, yo, rival, regla, meta, dur, dist, d } */
 let P = null, torneo = null;
+/** carrera guardada (carrera.js) y premio del último partido */
+let carrera = null, premio = null;
 /** desafío o entrenamiento en marcha (retos.js); null en duelos y torneos */
 let reto = null;
 const esReto = p => !!p && (p.modo === 'desafio' || p.modo === 'precision');
@@ -103,22 +106,29 @@ let turno = 0;
 async function start(p, parcial) {
   const n = ++turno; audio.start(); G.espera = true; document.body.classList.add('espera'); quieren = [p.yo, p.rival]; let a, b;
   try { [a, b] = await Promise.all([pideArquero(p.yo), pideArquero(p.rival)]); } catch (e) { if (n === turno) { G.espera = false; document.body.classList.remove('espera'); ui.aviso('No se pudo cargar al arquero. Revisa la conexión e inténtalo otra vez.'); } return false; }
-  if (n !== turno) return false; G.espera = false; document.body.classList.remove('espera'); P = p; A.viste(a); B.viste(b); medidas(p.dist); limpia(); const ya = arquero(p.yo), el = arquero(p.rival); Object.assign(A, fisico(ya), manos(ya)); Object.assign(B, fisico(el)); ia.set(perfil(el, p.d)); ia.olvida(parcial && parcial.mem); ia.solo = ia.quieto = false; G.piloto && G.pilotoN && G.piloto.set(G.pilotoN);
+  if (n !== turno) return false; G.espera = false; document.body.classList.remove('espera'); P = p; premio = null; A.viste(a); B.viste(b); medidas(p.dist); limpia(); const ya = arquero(p.yo), el = arquero(p.rival); A.neutro(); B.neutro();
+  if (p.modo === 'carrera') { Object.assign(A, K.cuerpo(p.st)); Object.assign(B, K.cuerpo(p.ficha.st)); ia.set(K.mente(p.ficha.st, p.ficha.estilo)); } else { Object.assign(A, fisico(ya), manos(ya)); Object.assign(B, fisico(el)); ia.set(perfil(el, p.d)); }
+  ia.olvida(parcial && parcial.mem); ia.solo = ia.quieto = false; G.piloto && G.pilotoN && G.piloto.set(G.pilotoN);
   cinta.borra(); cintaGol.borra(); G.ultimo = null; G.clips = []; G.tRep = -99; G.tShot = -9; simT = 0; G.S = { a: nuevaSuma(), b: nuevaSuma() }; Object.assign(G, { score: [0, 0], clock: p.regla === 'goles' ? Infinity : p.dur, gold: false }); RX.F.noche = p.ronda === 2 ? 1 : 0;
-  if (parcial) { G.S = { a: { ...nuevaSuma(), ...parcial.a }, b: { ...nuevaSuma(), ...parcial.b } }; G.score = [parcial.a.goles, parcial.b.goles]; if (p.regla === 'tiempo') G.clock = clamp(parcial.clock, 0, p.dur); G.gold = !!parcial.gold; }
+  if (parcial) { G.S = { a: { ...nuevaSuma(), ...parcial.a }, b: { ...nuevaSuma(), ...parcial.b } }; G.score = [parcial.a.goles, parcial.b.goles]; if (p.regla === 'tiempo') G.clock = clamp(parcial.clock, 0, p.dur); G.gold = !!parcial.gold; if (parcial.en) [A, B].forEach((k, i) => k.energia = clamp(+parcial.en[i] || 0, .2, 1)); }
   reto = null; document.body.dataset.modo = p.modo; ui.marcador(p); hud(); if (esReto(p)) { G.mode = 'intro'; saque(); return true; } G.esc = ESCENAS[p.ronda === 2 ? 'final' : 'previa']; G.escT = 0; enEscena = [A, B]; G.esc.arma(enEscena, G.X, st.linea); ball.p = G.X.balon.slice(); G.mode = 'intro'; document.body.className = 'intro'; ui.presenta(p, G.esc.dur); if (p.ronda === 2) sfx.fanfarria(); return true;
 }
 /** fin de la presentación (sola o porque el jugador la salta) */
 function saque() { if (G.mode !== 'intro') return; const s = G.score, c = G.clock, g = G.gold; limpia(); G.score = s; G.clock = c; G.gold = g; G.mode = 'juego'; document.body.className = 'juego'; hud(); if (G.gold) toast('Gol de oro: el próximo gana'); sfx.silbato(1); serve(A); if (esReto(P)) { reto = new Reto(P.modo, piezas); return; } guardaParcial(); if (G.score[0] !== G.score[1] && (G.gold || P.regla === 'goles' && Math.max(...G.score) >= P.meta)) finish(); }          // un partido guardado justo en el gol decisivo ya está terminado
 /** el torneo se guarda durante el partido: cerrar el juego no borra el marcador */
-function guardaParcial() { if (!P || P.modo !== 'torneo' || !torneo || torneo.estado !== 'curso' || !['juego', 'gol'].includes(G.mode)) return; torneo.parcial = { a: { ...G.S.a }, b: { ...G.S.b }, clock: Number.isFinite(G.clock) ? Math.max(0, G.clock) : 0, gold: G.gold, mem: ia.mem.slice() }; guardaTorneo(); }
+function guardaParcial() {
+  if (!P || !['juego', 'gol'].includes(G.mode)) return;
+  if (P.modo === 'carrera') { if (carrera && K.actual(carrera).clave === P.clave) { carrera.parcial = { clave: P.clave, a: { ...G.S.a }, b: { ...G.S.b }, clock: 0, gold: false, mem: ia.mem.slice(), en: [A.energia, B.energia] }; guardaCarrera(); } return; }
+  if (P.modo !== 'torneo' || !torneo || torneo.estado !== 'curso') return; torneo.parcial = { a: { ...G.S.a }, b: { ...G.S.b }, clock: Number.isFinite(G.clock) ? Math.max(0, G.clock) : 0, gold: G.gold, mem: ia.mem.slice() }; guardaTorneo();
+}
+const guardaCarrera = () => store.set('carrera', carrera ? K.guarda(carrera) : '');
 const guardaTorneo = () => store.set('torneo', torneo ? T.guarda(torneo) : '');
 /** escena de fondo de cada pantalla del menú; los arqueros aparecen cuando terminan de cargar */
 let pedidoEsc = 0;
 async function escena(nombre, ids = [], noche = 0) {
   reto = null; delete document.body.dataset.modo;
   const n = ++pedidoEsc; turno++; G.espera = false; document.body.classList.remove('espera'); quieren = ids; const pone = l => { if (G.mode !== 'menu') { limpia(); G.mode = 'menu'; } if (st.linea !== 12.5) medidas(25); RX.F.noche = noche; G.X = {}; G.cam = null; G.esc = ESCENAS[nombre]; G.escT = 0; enEscena = l.map((m, i) => { const k = [A, B, ...extras][i]; k.viste(m); return k; }); ball.free = false; G.esc.arma(enEscena, G.X, st.linea); ball.p = (G.X.balon || [0, R, 0]).slice(); ball.v = [0, 0, 0]; };
-  if (ids.every(i => mdl.has(i))) { ids.forEach(i => pideArquero(i)); pone(ids.map(i => mdl.get(i))); return; } const ya = ids.filter(i => mdl.has(i)); if (G.mode !== 'menu' || nombre !== 'elegir' && ya.length) pone(ya.map(i => mdl.get(i)));
+  if (ids.every(i => mdl.has(i))) { ids.forEach(i => pideArquero(i)); pone(ids.map(i => mdl.get(i))); return; } const ya = ids.filter(i => mdl.has(i)); if (G.mode !== 'menu' || nombre === 'ficha' || nombre !== 'elegir' && ya.length) pone(ya.map(i => mdl.get(i)));
   for (const i of ids) { try { await pideArquero(i); } catch (_) {} if (n !== pedidoEsc || G.mode !== 'menu') return; } const l = ids.filter(i => mdl.has(i)); if (l.length) { const t = G.escT, igual = G.esc === ESCENAS[nombre]; pone(l.map(i => mdl.get(i))); if (igual && nombre === 'inicio') G.escT = t; }
 }
 function goal(who) { if (reto) { G.live = false; reto.gol(); return; } const i = who === A ? 0 : 1, o = who === A ? B : A; G.score[i]++; suma(who).goles++; if (G.tiro && G.tiro.salvo === o) { suma(o).atajadas--; G.tiro.salvo = null; } G.live = false; G.mode = 'gol'; G.wait = 2; G.rep = null; G.goal = { who, o, side: o.side, t: 0, en: simT }; tiro.cancela(); A.carga = null; hud(); sfx.gol(); sfx.silbato(1); G.hype = 1; G.flash = .35; vib([40, 40, 90]); $('toast').className = ''; ctl.reset(); guardaParcial(); }
@@ -141,28 +151,37 @@ function golden() { G.gold = true; toast('Gol de oro: el próximo gana'); hud();
 function finish() {
   const w = G.score[0] > G.score[1], oro = G.gold; G.mode = 'fin'; sfx.silbato(3); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = A.pies = B.pies = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; tiro.cancela();
   if (P.modo === 'torneo' && torneo) { T.registra(torneo, { yo: { ...G.S.a }, el: { ...G.S.b }, oro }); guardaTorneo(); if (torneo.estado === 'campeon') return premia(); }
-  const acta = () => { document.body.className = 'fin'; ui.final(P, G.S, oro, torneo); (w ? A : B).play('celebrar', { fade: .2 }); (w ? B : A).play('lamento', { fade: .3 }); };
+  if (P.modo === 'carrera' && carrera) { premio = K.registra(carrera, P.clave, { yo: G.S.a, el: G.S.b, oro }); guardaCarrera(); if (premio && premio.trofeo) return premia(); }
+  const acta = () => { document.body.className = 'fin'; if (P.modo === 'carrera') ui.car.final(P, G.S, premio); else ui.final(P, G.S, oro, torneo); (w ? A : B).play('celebrar', { fade: .2 }); (w ? B : A).play('lamento', { fade: .3 }); };
   document.body.className = ''; if (!montaje(acta)) acta();
 }
 /** ceremonia: copa y confeti, repetición del último gol y estadísticas del campeonato */
-function premia() { limpia(); G.mode = 'campeon'; G.panel = false; G.esc = ESCENAS.copa; G.escT = 0; enEscena = [A]; G.esc.arma(enEscena, G.X, st.linea); ball.p = G.X.balon.slice(); document.body.className = 'campeon'; ui.campeon(torneo, false); sfx.fanfarria(); vib([60, 60, 60, 60, 160]); }
+function premia() { limpia(); G.mode = 'campeon'; G.panel = false; G.esc = ESCENAS.copa; G.escT = 0; enEscena = [A]; G.esc.arma(enEscena, G.X, st.linea); ball.p = G.X.balon.slice(); document.body.className = 'campeon'; fiesta(false); sfx.fanfarria(); vib([60, 60, 60, 60, 160]); }
+const fiesta = (panel, gol) => P && P.modo === 'carrera' ? ui.car.campeon(P, G.S, premio, panel, gol) : ui.campeon(torneo, panel, gol);
 /** pasa a la siguiente parte de la ceremonia */
 function sigueCopa() { if (G.mode !== 'campeon' || G.repe || G.panel) return; const x = G.X; enEscena = [A, B]; G.X = {}; G.xCopa = x; if (montaje(panelCampeon, true)) return; G.X = x; G.xCopa = null; enEscena = [A]; if (!verGol()) panelCampeon(); }
 function verGol() { const u = G.ultimo; if (!u) return false; enEscena = [A, B]; const x = G.X; G.X = {}; if (!lanzaRep(tomasGol(u.t, u.en), u.lado, 'final', cintaGol)) { G.X = x; enEscena = [A]; return false; } G.xCopa = x; document.body.classList.remove('panel'); return true; }
-function panelCampeon() { if (G.xCopa) { G.X = G.xCopa; G.xCopa = null; } enEscena = [A]; G.panel = true; G.cam = null; ball.p = G.X.balon.slice(); ball.q = [0, 0, 0, 1]; ui.campeon(torneo, true, !!G.ultimo); document.body.classList.add('panel'); }
+function panelCampeon() { if (G.xCopa) { G.X = G.xCopa; G.xCopa = null; } enEscena = [A]; G.panel = true; G.cam = null; ball.p = G.X.balon.slice(); ball.q = [0, 0, 0, 1]; fiesta(true, !!G.ultimo); document.body.classList.add('panel'); }
 let tT; function toast(s, ms = 1300) { const e = $('toast'); e.textContent = s; e.className = 'on'; clearTimeout(tT); tT = setTimeout(() => e.className = '', ms); } function big(s, ok) { const e = $('big'); e.textContent = s; e.className = s ? 'on ' + (ok ? 'ok' : 'no') : ''; }
 function hud() { $('sa').textContent = G.score[0]; $('sb').textContent = G.score[1]; $('clk').textContent = clkS = clockTxt(); }
+/** en la carrera, los reflejos deciden cuándo se distingue el tiro rival; en los demás modos, al instante */
+const ve = () => A.reflejo === undefined || !G.live || (A.awareT || 0) >= A.reflejo;
 const lado = d => Math.abs(G.der[0]) > .5 ? d * Math.sign(G.der[0]) : d;          // izquierda y derecha según lo que muestra la cámara
 const api = {
-  start, toast, pausa, finRep: () => finRep(true), dive(d, high) { if (!enJuego() || A.has) return; d = lado(d); const inc = ball.free && ball.v[2] > 2, i = inc ? A.read(ball, path) : null; A.dive(d, i && i.t < 1 && Math.sign(i.x - A.p[0]) === d ? i : null, high); },
-  jump() { if (!enJuego() || A.busy || A.has) return; const i = ball.free && ball.v[2] > 2 ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
-  hasBall: () => A && A.has, contra: () => A.has && !A.pies && !A.shot && G.gesto === 'mano' && G.hold < 1.9 && G.tuvo, tecla: (k, d) => { if (!d || enJuego() && A.has) tiro.tecla(k, d); },
+  start, toast, pausa, finRep: () => finRep(true), dive(d, high) { if (!enJuego() || A.has) return; d = lado(d); const inc = ball.free && ball.v[2] > 2, i = inc && ve() ? A.read(ball, path) : null; A.dive(d, i && i.t < 1 && Math.sign(i.x - A.p[0]) === d ? i : null, high); },
+  jump() { if (!enJuego() || A.busy || A.has) return; const i = ball.free && ball.v[2] > 2 && ve() ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
+  hasBall: () => A && A.has, contra: () => A.has && !A.pies && !A.shot && G.gesto === 'mano' && G.hold < (A.tContra || 1.9) && G.tuvo, tecla: (k, d) => { if (!d || enJuego() && A.has) tiro.tecla(k, d); },
   /** con qué se pega: 'mano' o 'volea' con el balón en las manos, 'suelo' con el balón a los pies */
   gesto(k) { if (!enJuego() || G.prep || A.shot) return; if (k === 'suelo') { if (A.has) A.baja(); return; } G.gesto = k; store.set('gesto', k); if (A.pies) A.sube(); }, gestoAct: () => A.pies || A.state === 'bajar' ? 'suelo' : G.gesto, sound: () => audio.toggle(), saque, sigueCopa, verGol, escena, store, sonido: () => audio.start(),
   get torneo() { return torneo; }, get partido() { return P; },
   /** crea, abandona o continúa el torneo guardado */
   creaTorneo(c) { torneo = T.nuevo(c); guardaTorneo(); return torneo; }, dejaTorneo() { torneo = null; guardaTorneo(); }, juegaTorneo() { const c = T.actual(torneo); return start({ modo: 'torneo', ronda: c.ronda, fase: c.fase, yo: torneo.yo, rival: c.rival, regla: torneo.regla, meta: torneo.meta, dur: torneo.dur, dist: 25, d: T.dificultad(torneo.nivel, c.ronda) }, torneo.parcial); },
-  sal() { guardaParcial(); const m = P && P.modo; P = null; ui.ve(m === 'torneo' ? 'cuadro' : 'inicio'); },
+  // ---------- carrera ----------
+  get carrera() { return carrera; },
+  creaCarrera(yo) { if (carrera) carrera.yo = yo; else carrera = K.nueva(yo); guardaCarrera(); }, borraCarrera() { carrera = null; guardaCarrera(); },
+  eligeTorneo(t) { const ok = K.elige(carrera, t); if (ok) guardaCarrera(); return ok; }, mejora(k, visto) { const r = K.mejora(carrera, k, visto); if (r) guardaCarrera(); return r; },
+  juegaCarrera() { const q = K.actual(carrera); return start({ modo: 'carrera', ronda: q.rival.final ? 2 : q.i ? 1 : 0, fase: `${q.torneo.n}, partido ${q.i + 1} de ${K.PARTIDOS}`, yo: carrera.yo, rival: q.rival.id, ficha: q.rival, st: { ...carrera.st }, clave: q.clave, t: q.t, i: q.i, regla: 'goles', meta: q.rival.meta, dur: 0, dist: 25, d: 0 }, q.parcial); },
+  sal() { guardaParcial(); const m = P && P.modo; P = null; ui.ve(m === 'torneo' ? 'cuadro' : m === 'carrera' ? 'carrera' : 'inicio'); },
   camara(id) { if (!id) id = CAMS[(CAMS.findIndex(c => c.id === G.vista) + 1) % CAMS.length].id; camaraA(id); }, reps(v) { G.reps = v; store.set('reps', v); },
   calidad(v) { store.set('calidadFija', v); if (v === 'auto') { gq.manual = undefined; gq.fijo = false; gq.ref = null; gq.bad = gq.good = gq.warm = 0; } else { gq.manual = +v; gq.lvl = +v; gq.scale = 1; applyLevel(); } }, calidadAct: () => gq.manual === undefined ? 'auto' : String(gq.manual)
 };
@@ -188,23 +207,24 @@ function fotoBalon() {
 }
 /** por qué falló el último tiro del jugador, a partir de su propia trayectoria */
 function motivo(x, y) {
-  const o = G.tiro.o, X = st.arco.X, fuera = Math.abs(x) >= X; if (!fuera) return y >= st.arco.Y ? o.toque[1] < -.12 ? o.power > .75 ? 'Alto: muy fuerte para pegarle tan abajo' : 'Alto: le pegaste muy abajo' : 'Alto' : '';
+  const o = G.tiro.o, X = st.arco.X; if (o.tuerce && Math.abs(x) >= X && Math.abs(x - Math.tan(o.tuerce) * (o.P[2] + st.linea)) < X - .15) return 'Se te desvió: mejora la precisión'; const fuera = Math.abs(x) >= X; if (!fuera) return y >= st.arco.Y ? o.toque[1] < -.12 ? o.power > .75 ? 'Alto: muy fuerte para pegarle tan abajo' : 'Alto: le pegaste muy abajo' : 'Alto' : '';
   const s = cruza(o.P, { v: o.v, w: [o.w[0], 0, o.w[2]] }, -st.linea)[0]; return Math.abs(s) < X ? 'Se fue por el efecto' : Math.abs(o.toque[0]) > .2 && Math.sign(o.toque[0]) === Math.sign(x) ? 'Afuera: le faltó curva' : 'Afuera: apuntaste muy abierto';
 }
 // ---------- simulación ----------
 function sim(dt) {
   simT += dt; if (G.mode === 'menu' || G.mode === 'intro' || G.mode === 'campeon') { // escenas: los arqueros actúan y el balón espera quieto
     G.escT += dt; path = []; if (G.esc.paso) G.esc.paso(G.escT, dt, enEscena); for (const k of enEscena) k.update(dt, ball, path); if (G.mode === 'intro' && G.escT >= G.esc.dur) saque(); else if (G.mode === 'campeon' && !G.panel && G.escT > 7.5) sigueCopa(); updateNets(dt); return; }
-  if (G.mode === 'juego' && P.modo === 'torneo' && (G.tGuarda = (G.tGuarda || 0) + dt) > 5) { G.tGuarda = 0; guardaParcial(); }
+  if (G.mode === 'juego' && (P.modo === 'torneo' || P.modo === 'carrera') && (G.tGuarda = (G.tGuarda || 0) + dt) > 5) { G.tGuarda = 0; guardaParcial(); }
   if (ball.servicio > 0) { ball.servicio -= dt; }
   path = ball.free ? predict(ball, ball.p, ball.v, ball.w) : [];
   if (G.mode === 'juego') {
     if (!(ball.free && ball.lastBy === null && ball.servicio > 0)) G.clock -= dt; if (G.clock <= 0 && !G.gold) { if (G.score[0] === G.score[1]) golden(); else if (!ball.free || V.len(ball.v) < 3 || ball.v[2] === 0) return finish(); }
     A.awareT = (A.awareT || 0) + dt; const m0 = ctl.move(), D = G.der, mv = [D[0] * m0[0] - D[1] * -m0[1], D[1] * m0[0] + D[0] * m0[1]]; A.move = mv; { const p = G.prep, d = p ? p.dir : A.shot && A.shot.dir; if (!G.piloto) A.aimX = !A.has && !A.shot ? undefined : d === undefined || d === null ? 0 : A.p[0] + Math.tan(d) * (A.p[2] + st.linea); } A.alerta = ball.free && ball.lastBy === B && ball.v[2] > 3;
     if (!A.busy && !A.has && ball.free && Math.hypot(...mv) < .1 && ball.p[2] > .15 && !(ball.servicio > 0) && V.len(ball.v) < (G.live ? 3.2 : 7) && Math.abs(ball.p[2]) < st.linea) { const q = A.cruce(ball), dx = q[0] - A.p[0], dz = q[2] - A.p[2], l = Math.hypot(dx, dz); if (l > .55) A.move = [dx / l, dz / l]; }
-    if (G.piloto) G.piloto.update(dt, ball, path, B); else if (A.awareT > .16) A.auto(ball, path);
+    if (A.coloca) { G.quieto = B.has && !A.busy && !A.has && Math.hypot(...mv) < .1 ? (G.quieto || 0) + dt : 0; if (G.quieto > .6) { const dx = clamp(B.p[0] * .22, -.9, .9) - A.p[0]; if (Math.abs(dx) > .1) A.move = [clamp(dx * 2, -1, 1) * A.coloca, 0]; } }          // carrera: con buena colocación, si no lo mueves se centra solo mientras el rival prepara
+    if (G.piloto) G.piloto.update(dt, ball, path, B); else if (A.awareT > Math.min(.3, A.reflejo ?? .16)) A.auto(ball, path);
     ia.update(dt, ball, path, A);
-    if (G.prep) A.pw = damp(A.pw, G.prep.pow, 9, dt); if (A.has) { G.hold += dt; if (!A.shot && !G.piloto) tiro.paso(dt, TENENCIA - G.hold); else if (tiro.hecho > 0) tiro.paso(dt, 9); } else { if (!A.shot && G.prep) tiro.cancela(); if (tiro.hecho > 0) tiro.paso(dt, 9); }
+    if (G.prep) A.pw = damp(A.pw, G.prep.pow, 9, dt); if (A.has) { G.hold += dt; if (!A.shot && !G.piloto) tiro.paso(dt, (A.tenencia || TENENCIA) - G.hold); else if (tiro.hecho > 0) tiro.paso(dt, 9); } else { if (!A.shot && G.prep) tiro.cancela(); if (tiro.hecho > 0) tiro.paso(dt, 9); }
     if (G.rep && (G.rep.en -= dt) < 0) { const q = G.rep; G.rep = null; G.tRep = q.t; guarda('atajada', [{ t0: Math.max(q.tiro - .25, q.t - 1.3), t1: q.t + .6, cam: Math.random() < .5 ? 'diagonal' : 'bajo', vel: .7, lento: .24, golpe: q.t }], q.k.side); }
   } else { A.move = B.move = [0, 0]; }
   if (G.mode === 'gol') { const g = G.goal; g.t += dt; for (const k of [A, B]) if (g.t > .35 && !k.busy) { if (!k.celebro) { k.celebro = 1; k.play(k === g.who ? 'celebrar' : 'lamento', { fade: .25 }); } } G.wait -= dt; if (g.t > 1.0) G.corta = true; if (G.wait <= 0) { A.celebro = B.celebro = 0; endGoal(); return; } }
@@ -295,7 +315,7 @@ function render() {
   // flecha de orientación: solo dirección y potencia desde el balón. No enseña altura, curva ni destino
   if (G.mode === 'juego' && G.prep && G.prep.vale) { const p = G.prep; const o = pieFlecha(); o[1] = .035; RX.flecha(o, p.dir, p.pow, p.fase === 'elige' ? .75 : 1, clamp(V.dist(G.cam.eye, o) / 9, 1, 1.9)); }
   // aviso de llegada del balón rival
-  if (G.mode === 'juego' && ball.free && ball.lastBy === B && G.live && A.awareT > .12) { const q = A.read(ball, path); if (q && q.t > .05 && Math.abs(q.x) < 3 && q.y < 2.7) RX.reticle([q.x, q.y, A.p[2] - .32], .16 + Math.min(1, q.t) * .35, [1, .42, .14, .75], 1 - q.t); }
+  if (G.mode === 'juego' && ball.free && ball.lastBy === B && G.live && A.awareT > (A.reflejo ?? .12)) { const q = A.read(ball, path); if (q && q.t > .05 && Math.abs(q.x) < 3 && q.y < 2.7) RX.reticle([q.x, q.y, A.p[2] - .32], .16 + Math.min(1, q.t) * .35, [1, .42, .14, .75], 1 - q.t); }
 }
 /** matriz del trofeo: sobre el pedestal o en las manos del campeón */
 function copaM() { if (G.X.trofeo) return M.tq(G.X.trofeo, [0, Math.sin(.35), 0, Math.cos(.35)]); if (G.mode !== 'campeon' || G.repe || !A.copa) return null; const { o, x, y, z } = A.copa; return new Float32Array([...x, 0, ...y, 0, ...z, 0, ...o, 1]); }
@@ -306,9 +326,11 @@ function frame(now) { requestAnimationFrame(frame); const ms = now - last; last 
 function step(dt) {
   time += dt; if (G.pausa) { camera(0); render(); return; }
   if (G.repe) { G.hype = damp(G.hype, G.repe.tipo !== 'atajada' ? .6 : .3, 1.4, dt); if (G.repe.c.avanza(dt, VW)) { camera(dt); render(); } else { finRep(); } return; }
-   G.hype = damp(G.hype, G.mode === 'gol' ? 1 : G.mode === 'fin' ? .7 : 0, 1.4, dt); G.flash = damp(G.flash, 0, 5, dt); sim(dt); if (G.repe) return; captura(); rastro(); if (G.mode === 'juego' || G.mode === 'gol' && G.goal.t < 1.1) cinta.graba(simT, VW, nets.map(o => o.copia)); if (G.mode === 'juego') { const s = clockTxt(); if (s !== clkS) { clkS = s; $('clk').textContent = s; } } if (G.mode === 'juego' || G.mode === 'gol') ctl.ui(A.has || !!(A.shot && !A.shot.done), api.gestoAct()); camera(dt); tiro.dibuja(G.mode === 'juego' && A.has && !A.shot, !G.prep && api.contra(), TENENCIA - G.hold); render(); }
+   G.hype = damp(G.hype, G.mode === 'gol' ? 1 : G.mode === 'fin' ? .7 : 0, 1.4, dt); G.flash = damp(G.flash, 0, 5, dt); sim(dt); if (G.repe) return; captura(); rastro(); if (G.mode === 'juego' || G.mode === 'gol' && G.goal.t < 1.1) cinta.graba(simT, VW, nets.map(o => o.copia)); if (G.mode === 'juego') { const s = clockTxt(); if (s !== clkS) { clkS = s; $('clk').textContent = s; } if (A.gasto) energias(); } if (G.mode === 'juego' || G.mode === 'gol') ctl.ui(A.has || !!(A.shot && !A.shot.done), api.gestoAct()); camera(dt); tiro.dibuja(G.mode === 'juego' && A.has && !A.shot, !G.prep && api.contra(), (A.tenencia || TENENCIA) - G.hold); render(); }
+/** carrera: raya de energía bajo cada nombre del marcador */
+function energias() { for (const [k, i] of [[A, 'na'], [B, 'nb']]) { const v = Math.round(k.energia * 50) * 2; if (k.vE !== v) { k.vE = v; $(i).style.setProperty('--e', v + '%'); } } }
 /** estela corta detrás del balón rápido: ayuda a seguirlo cuando está a 25 metros */
 function rastro() { const p = ball.p, u = estela[0]; if (!ball.free || V.len(ball.v) < 9 || u && V.dist(u, p) > 3) { if (estela.length) estela.length = Math.max(0, estela.length - 3); return; } if (u && V.dist(u, p) < .02) return; estela.unshift(p.slice()); let l = 0; for (let i = 1; i < estela.length; i++) if ((l += V.dist(estela[i], estela[i - 1])) > 2.4) { estela.length = i; break; } if (estela.length > 24) estela.length = 24; }
 addEventListener('resize', () => RX && resize()); G.depura = /depura/.test(location.hash + location.search); addEventListener('keydown', e => { if (e.key === 'F9') G.depura = !G.depura; });          // vista de depuración: apagada salvo que se pida con ?depura o F9
  document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); if (document.hidden) { guardaParcial(); if (G.mode === 'juego') pausa(true); } }); addEventListener('pagehide', guardaParcial);
-load().then(() => { torneo = T.lee(store.get('torneo')); ui = new Menus(api, G); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, get reto() { return reto; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, golpea, cruza, predict, mando, pantalla, get tiro() { return tiro; }, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });
+load().then(() => { torneo = T.lee(store.get('torneo')); carrera = K.lee(store.get('carrera')); addEventListener('storage', e => { if (e.key === 'duelo10-carrera') carrera = K.lee(e.newValue); }); ui = new Menus(api, G); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, K, get carrera() { return carrera; }, get reto() { return reto; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, golpea, cruza, predict, mando, pantalla, get tiro() { return tiro; }, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });

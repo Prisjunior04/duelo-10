@@ -2,9 +2,26 @@
 
 Juega: https://prisjunior04.github.io/duelo-10/
 
-Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
 
 ## Modos
+
+**Carrera.** Veinte torneos de cinco partidos (principiantes, amateur, semiprofesional, profesional y élite) contra cien rivales. Se empieza con 20 de 100 en diez atributos. Cada victoria da experiencia y 3 puntos de mejora; ganar un torneo da 5 más, el trofeo y abre el siguiente. Perder no quita nada: se reintenta el mismo partido. Las victorias en torneos ya ganados dan 1 punto. Los cuatro primeros partidos se juegan a 3 goles y la final a 5, de noche y con la copa en el campo. Todo se guarda solo, también a mitad de partido.
+
+| Atributo | Qué cambia (js/carrera.js, `cuerpo`) |
+|---|---|
+| Potencia | velocidad de salida del balón |
+| Precisión | desvío del tiro, mayor cuanto más fuerte |
+| Efecto | giro lateral y curva |
+| Control | tiempo de posesión y de contraataque, alcance al recoger, rapidez con el balón |
+| Velocidad | carrera sin balón |
+| Agilidad | alcance de la estirada, arranque y rapidez al levantarse |
+| Reflejos | cuándo aparecen el aro de aviso y la estirada guiada |
+| Atajada | fuerza de los tiros que las manos retienen |
+| Colocación | lo que cubre de pie y centrarse solo si no se mueve |
+| Resistencia | cansancio de cada esfuerzo; cansado rinde hasta un 20 % menos |
+
+Una mejora sube 2 y cuesta 1 punto hasta 40, 2 hasta 60, 3 hasta 75, 4 hasta 90 y 5 después. Los rivales usan los mismos atributos y fórmulas, más uno de ocho estilos (`ESTILOS`) que cambia sus gestos, su puntería, cuándo se lanzan y cuánto salen. En los demás modos estos atributos no se aplican.
 
 **Torneo.** Ocho arqueros: cuartos, semifinal y final. Se elige arquero, regla (el primero en 5 goles, o más goles al terminar 2:00) y dificultad; los rivales mejoran en cada ronda. Los otros partidos se simulan después de cada encuentro. El progreso se guarda en el navegador, también a mitad de partido (marcador, reloj y estadísticas), y se retoma con "Continuar". Al ganar la final: premiación, repetición del último gol y estadísticas del campeonato.
 
@@ -70,6 +87,8 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/main.js        ciclo, reglas, dibujo y calidad automática
     js/menus.js       pantallas: menú, elección, cuadro, presentación, estadísticas
     js/escenas.js     puesta en escena y cámaras del menú, la presentación y la premiación
+    js/carrera.js     carrera: atributos, costos, torneos, rivales, premios y guardado
+    js/carreraUI.js   pantallas de la carrera
     js/torneo.js      cuadro, simulación de partidos, estadísticas y guardado
     js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
@@ -113,8 +132,10 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/clips.mjs`: recorre todas las animaciones y cuenta articulaciones fuera de tope, giros imposibles y partes bajo el césped. No necesita navegador.
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
+- `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
+- `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.
 
-Las dos últimas usan Playwright.
+Las `.cjs` usan Playwright.
 
 **Vista de depuración**: apagada siempre. Se abre añadiendo `?depura` a la dirección o con F9. Dibuja huesos (en rojo si pasan de su tope), volúmenes de colisión, palmas, pies apoyados, centro de gravedad y trayectoria prevista del balón.
 

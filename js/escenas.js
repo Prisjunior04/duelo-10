@@ -22,7 +22,7 @@ export const ESCENAS = {
   },
   // un arquero solo: se elige viéndolo en 3D
   elegir: {
-    arma(K, X) { const k = K[0]; k.reset(true); k.p = [0, 0, 1]; k.yaw = 0; k.actua('saludo', { yaw: 0, fade: 0, luego: 'desafio' }); X.balon = [.62, .11, 1.25]; },
+    arma(K, X) { const k = K[0]; X.balon = [.62, .11, 1.25]; if (!k) return; k.reset(true); k.p = [0, 0, 1]; k.yaw = 0; k.actua('saludo', { yaw: 0, fade: 0, luego: 'desafio' }); },
     cam(t, asp, por) { const a = Math.sin(t * .30) * .26 + .16; return { key: 'el', ...encuadra([Math.sin(a) * 4.5, 1.02, 1 + Math.cos(a) * 4.5], [0, por ? this.alto || .55 : .96, 1], por ? .86 : .52, por ? 0 : (this.off || .28) + corto(asp) * (this.off ? .08 : -.11), asp) }; }
   },
   // los dos frente a frente
@@ -65,4 +65,6 @@ export const ESCENAS = {
     }
   }
 };
+/** ficha del rival en la carrera: el personaje entero, a un lado de sus datos */
+ESCENAS.ficha = { ...ESCENAS.elegir, off: .50, alto: .28 };
 ESCENAS.reglas = { ...ESCENAS.elegir, off: .56, alto: 1.35 };          // el mismo plano, con más sitio para las opciones

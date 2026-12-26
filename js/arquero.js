@@ -18,9 +18,15 @@ const VMANO = 12, ROCE = 1.15, EMPUJE = 34;
 export class Arquero {
   constructor(id, model, clips, side, st) {
     this.id = id; this.model = model; this.C = clips; this.side = side; this.st = st;      // side: +1 = defiende z positivo (jugador), -1 = rival
-    this.fuerza = this.giro = this.agil = 1; this.rig = new Rig(model.skin); this.out = new Pose(this.rig.n); this.tmp = new Pose(this.rig.n); this.mix = new Pose(this.rig.n); this.outA = new Pose(this.rig.n); this.hold = new Pose(this.rig.n); this.cu = new Cuerpo(this.rig.n); this.yaw0 = side > 0 ? Math.PI : 0; this.reset(true);
+    this.neutro(); this.rig = new Rig(model.skin); this.out = new Pose(this.rig.n); this.tmp = new Pose(this.rig.n); this.mix = new Pose(this.rig.n); this.outA = new Pose(this.rig.n); this.hold = new Pose(this.rig.n); this.cu = new Cuerpo(this.rig.n); this.yaw0 = side > 0 ? Math.PI : 0; this.reset(true);
     const f = n => this.rig.ix[n]; this.bodies = [['pelvis', 'spine_03', .155], ['spine_03', 'neck_01', .16], ['neck_01', 'head', .09], ['thigh_l', 'calf_l', .085], ['thigh_r', 'calf_r', .085], ['calf_l', 'foot_l', .06], ['calf_r', 'foot_r', .06], ['foot_l', 'ball_l', .05], ['foot_r', 'ball_r', .05], ['upperarm_l', 'lowerarm_l', .055], ['upperarm_r', 'lowerarm_r', .055], ['lowerarm_l', 'hand_l', .05], ['lowerarm_r', 'hand_r', .05]].map(([a, b, r], i) => ({ a: f(a), b: f(b), r, e: i < 2 ? .26 : i === 2 ? .45 : i < 5 ? .36 : i < 9 ? .52 : .42, pa: [0, 0, 0], pb: [0, 0, 0], va: [0, 0, 0], vb: [0, 0, 0] })); this.hands = { l: { p: [0, 0, 0], v: [0, 0, 0], f: [0, 1, 0], n: [0, 0, 1] }, r: { p: [0, 0, 0], v: [0, 0, 0], f: [0, 1, 0], n: [0, 0, 1] } };
   }
+  /** Atributos que solo cambian en la carrera (carrera.js los calcula). Con estos valores todo queda como en los modos rápidos.
+      disp: desvío del tiro del jugador (rad) · llevo: rapidez con el balón · toma: alcance al recoger · salto: rapidez y alcance de la estirada · pronto: cuánto antes arma la atajada de pie · alcance: lo que cubre de pie · gasto: cansancio por esfuerzo */
+  neutro() { this.fuerza = this.giro = this.agil = this.ritmo = 1; this.disp = 0; this.llevo = this.toma = this.salto = this.pronto = this.alcance = 1; this.coloca = 0; this.gasto = 0; this.energia = 1; this.reflejo = this.tenencia = this.tContra = undefined; }
+  cansa(x) { if (this.gasto) this.energia = clamp(this.energia - x * this.gasto, 0, 1); }
+  /** 1 descansado, .8 agotado: afecta a la carrera, a la estirada y al golpeo */
+  get brio() { return 1 - .2 * (1 - smooth(0, .75, this.energia)); }
   /** cambia de arquero: mismo esqueleto y animaciones, otro cuerpo y uniforme */
   viste(model) { if (this.model === model) return; this.model = model; this.rig = new Rig(model.skin); this.cu.reinicia(); this.first = true; }
   // ---------- escenas (menú, presentación y trofeo) ----------
@@ -50,27 +56,27 @@ export class Arquero {
       n: manos · s: cuál si es una ('l' o 'r') · atrapa: intención · dir: hacia qué lado está el balón */
   decide(i, vuela) {
     const dx = i.x - this.p[0], ax = Math.abs(dx), dir = Math.sign(dx) || 1, y = i.y, sp = i.sp || 15, abre = (i.vx || 0) * dir, cerca = dir * this.side > 0 ? 'r' : 'l', lejos = cerca === 'l' ? 'r' : 'l'; let n = 2, s = cerca, est = 0;          // abre: el balón se aleja del cuerpo; est: cuánto se estira, 0..1
-    if (vuela) { const c = this.C[(y > .92 ? 'estirada_alta_izq' : 'estirada_baja_izq')], T = Math.min(i.t, c.pico / .85), rx = Math.abs(c.m.root[0]), llega = Math.abs(c.m.hx) - rx + Math.min(rx * 1.5, VUELO * T); est = clamp(ax / llega, 0, 1.3) + clamp(abre, 0, 6) * .015 + smooth(1.75, 2.2, y) * .3 + smooth(22, 32, sp) * .12 + smooth(.36, .26, i.t) * .15; if (est > .84) n = 1; s = y > 1.6 || y > .42 && y < .92 ? lejos : cerca; }          // arriba llega mejor la mano de encima; abajo, la que va pegada al césped
+    if (vuela) { const c = this.C[(y > .92 ? 'estirada_alta_izq' : 'estirada_baja_izq')], T = Math.min(i.t, c.pico / .85), rx = Math.abs(c.m.root[0]), llega = Math.abs(c.m.hx) - rx + Math.min(rx * 1.5, VUELO * this.salto * T); est = clamp(ax / llega, 0, 1.3) + clamp(abre, 0, 6) * .015 + smooth(1.75, 2.2, y) * .3 + smooth(22, 32, sp) * .12 + smooth(.36, .26, i.t) * .15; if (est > .84) n = 1; s = y > 1.6 || y > .42 && y < .92 ? lejos : cerca; }          // arriba llega mejor la mano de encima; abajo, la que va pegada al césped
     else if (y > 1.72) { est = ax / .75 + smooth(2.05, 2.4, y) * .7; if (est > .75) n = 1; }
     else { est = ax / .95 + smooth(17, 27, sp) * .22 + clamp(abre, 0, 6) * .03; if (ax > .42 && est > .8) n = 1; }
     const lim = (vuela ? 18 : 23) * this.skill, firme = 1.25 - sp / lim * .62 - Math.max(0, est - .7) * .35, seguro = (n === 2 ? firme : (firme - .35) * .5) - .5; return { n, s, dir, est, y, atrapa: seguro + clamp(gauss() * .22, -.45, .45) > 0, t: 0 };          // lo último: su lectura del tiro no es perfecta
   }
   dive(dir, info, high) {
-    if (this.busy || this.has) return false; const wL = dir * this.side > 0 ? 'izq' : 'der';       // dir en x del mundo; la izquierda del jugador es -x
+    if (this.busy || this.has) return false; const vs = this.salto * this.brio, wL = dir * this.side > 0 ? 'izq' : 'der';       // dir en x del mundo; la izquierda del jugador es -x
     const side = dir * (this.side > 0 ? -1 : 1) > 0 ? 'izq' : 'der'; let y = info ? info.y : .8, dx = info ? (info.x - this.p[0]) * dir : 1.9; if (high !== undefined) y = high ? 1.6 : .3; const n = (y > .92 ? 'estirada_alta_' : 'estirada_baja_') + side, c = this.C[n], hx = Math.abs(c.m.hx - c.m.root[0]), rx = Math.abs(c.m.root[0]);
-    const rate = info && info.t < 1.1 ? clamp(c.pico / Math.max(info.t, .05), .85, 1.55) : 1.12, k = Math.min(info && dx > .2 ? clamp((dx - hx) / rx, .30, 1.36) : 1, VUELO * c.pico / rate / rx); this.manos = info && info.sp ? this.decide(info, true) : null; this.play(n, { fade: .09, rate, state: 'estirada', rootK: k }); if (info || high !== undefined) this.sube_ = clamp(y - c.m.hy, y > .92 ? -.34 : -.10, y > .92 ? .03 : .30) * .8; this.diveDir = dir; this.tried = 0; return true;
+    const rate = info && info.t < 1.1 ? clamp(c.pico / Math.max(info.t, .05), .85, 1.55 * Math.min(1.12, vs)) : 1.12, k = Math.min(info && dx > .2 ? clamp((dx - hx) / rx, .30, 1.36) : 1, VUELO * vs * c.pico / rate / rx); this.manos = info && info.sp ? this.decide(info, true) : null; this.play(n, { fade: .09, rate, state: 'estirada', rootK: k }); if (info || high !== undefined) this.sube_ = clamp(y - c.m.hy, y > .92 ? -.34 : -.10, y > .92 ? .03 : .30) * .8; this.diveDir = dir; this.tried = 0; this.cansa(.10); return true;
   }
   /** atajada de pie elegida según la altura y el lado reales del balón */
   save(info, slow) { const dx = (info.x - this.p[0]) * (this.side > 0 ? -1 : 1), y = info.y; let n; if (y < .62) n = 'atajada_baja'; else if (y > 1.72) n = 'atajada_alta'; else if (Math.abs(dx) < .42) n = 'atajada_pecho'; else n = 'desvio_' + (dx > 0 ? 'izq' : 'der'); const c = this.C[n]; this.manos = slow ? { n: 2, s: 'r', dir: Math.sign(info.x - this.p[0]) || 1, est: 0, y, atrapa: true, t: 0 } : info.sp ? this.decide(info, false) : null; this.play(n, { fade: .08, rate: slow ? 1.15 : clamp(c.pico / Math.max(info.t, .06), .8, 1.7), state: 'atajada' }); this.tried = 0; }
   auto(ball, path) {
     if (this.busy || this.has || !ball.free || this.cool > 0) return; const d = V.sub(ball.p, this.p), dist = Math.hypot(d[0], d[2]), sp = V.len(ball.v);
     if (sp < 4.5 && dist < .85 && ball.p[1] < 1.3) { this.save({ x: ball.p[0], y: ball.p[1], t: .2 }, true); return; }
-    const i = this.read(ball, path); if (!i || i.t > .5 || i.t < .02) return; const ax = Math.abs(i.x - this.p[0]); if (ax > (i.y > 1.72 ? .7 : 1.12) || i.y > 2.62) return; const need = i.y > 1.72 ? .31 : i.y < .62 ? .25 : .21; if (i.t <= need * 1.05) this.save(i);
+    const i = this.read(ball, path); if (!i || i.t > .5 || i.t < .02) return; const ax = Math.abs(i.x - this.p[0]); if (ax > (i.y > 1.72 ? .7 : 1.12) * this.alcance || i.y > 2.62) return; const need = i.y > 1.72 ? .31 : i.y < .62 ? .25 : .21; if (i.t <= need * 1.05 * this.pronto) { this.save(i); this.cansa(.03); }
   }
   /** balón suelto al alcance: lento, o cualquier saque de banda. `vivo`: hay un tiro en juego y solo cuenta si ya casi está parado */
   alcanza(ball, vivo) {
     if (!ball.free || this.has || this.shot || this.cool > 0 || !['mover', 'atajada', 'levantarse'].includes(this.state)) return false; const saque = ball.lastBy === null, sp = V.len(ball.v), y = ball.p[1];
-    return Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) < (saque ? .8 : .9) && y < (saque ? 1.9 : 1.3) && (saque || sp < (vivo ? 4.5 : 7));
+    return Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) < (saque ? .8 : .9) * this.toma && y < (saque ? 1.9 : 1.3) && (saque || sp < (vivo ? 4.5 : 7));
   }
   /** lo recoge en cuanto el gesto de agacharse llega abajo: las manos no tienen que acertar justo encima del balón */
   recoge(dt, ball, vivo) {
@@ -95,6 +101,7 @@ export class Arquero {
   /** tiro del jugador: dirección, potencia y punto de contacto elegidos por separado. Nada los corrige */
   golpe(kind, dir, power, toque) { if (!this.has || this.shot) return; this.lanza(kind, { dir, power, toque }); if (!this.shot.c.contacto) this.aimY = .95 - toque[1] * 1.3; }
   lanza(kind, s) {
+    this.cansa(.03 + .06 * s.power);
     const T = TIROS[kind], c = this.C[T.clip]; if (this.carga && this.carga.kind === kind && this.state === 'carga') this.rate = T.rate; else { this.play(T.clip, { fade: .13, rate: T.rate }); this.pw = s.power; this.puesto = null; this.vr = 0; this.tPrep = 0; }
     this.carga = null; this.state = 'tiro'; this.toque = s.toque; this.shot = { kind, c, key: c.contacto || c.suelta, rel: false, hit: false, ...s }; if (this.puesto) this.apoya(c);
   }
@@ -106,19 +113,20 @@ export class Arquero {
   /** lo que un rival puede ver de la preparación: posición, gesto, amplitud aproximada del armado y tiempo. Ni la dirección ni el punto de contacto salen de aquí; la posición es la de antes de prepararse, porque el cuerpo se acomoda según la mira */
   get visible() { const c = this.carga || this.shot && !this.shot.done && this.shot; if (!c) this.xPrep = this.p[0]; return { x: this.xPrep, tiene: this.has, pies: this.pies, gesto: c ? c.kind : null, fuerza: c ? Math.round(this.pw * 2) : 0, t: c ? this.tPrep : 0 }; }
   fire(ball, from) {
-    const s = this.shot; let dir = s.dir, toque = s.toque;
+    const s = this.shot; let dir = s.dir, toque = s.toque, alza = 0, tuerce = 0;
     if (s.aim) { const e = (s.power > .97 ? .20 : .05 + .07 * s.power) * TIROS[s.kind].err * (this.err || 1), T = [s.aim[0] + gauss() * e * 1.7, Math.max(R, s.aim[1] + gauss() * e * 1.35), -this.side * this.st.linea]; ({ dir, toque } = calcula(s.kind, from, T, s.power, s.lado, this.side, this)); }
     else dir += clamp(gauss(), -2, 2) * .0025 * (this.err || 1);          // pulso del arquero: unos centímetros en el arco rival
-    const o = golpea(s.kind, dir, s.power, toque, this.side, this); ball.shoot(from, o.v, o.w); ball.lastBy = this; ball.free = true; this.has = this.pies = false; this.puesto = null; this.cool = .5; this.tried = 0; this.onShot && this.onShot(s.kind, V.len(o.v), s.power, { P: from.slice(), v: o.v, w: o.w, toque, power: s.power });
+    if (this.disp && !s.aim) { const e = this.disp * (.55 + .65 * s.power); dir += tuerce = clamp(gauss(), -2, 2) * e; alza = clamp(gauss(), -2, 2) * e * .5; }          // en la carrera manda la precisión, y pegarle fuerte la empeora
+    const o = golpea(s.kind, dir, s.power, toque, this.side, this); if (alza) o.v[1] += V.len(o.v) * alza; ball.shoot(from, o.v, o.w); ball.lastBy = this; ball.free = true; this.has = this.pies = false; this.puesto = null; this.cool = .5; this.tried = 0; this.onShot && this.onShot(s.kind, V.len(o.v), s.power, { P: from.slice(), v: o.v, w: o.w, toque, power: s.power, tuerce });
   }
   // ---------- ciclo ----------
   update(dt, ball, path) {
     if (this.guion) return this.escena(dt);
-    this.cool -= dt; const c0 = this.C, side = this.side; let look = this.has ? [this.aimX || 0, 1.1, -side * this.st.linea] : ball.p;
+    this.cool -= dt; if (this.gasto) { const v = Math.hypot(this.vel[0], this.vel[1]); this.energia = clamp(this.energia + (this.busy ? 0 : .020 * dt) - .0035 * v * this.gasto * dt, 0, 1); } const c0 = this.C, side = this.side; let look = this.has ? [this.aimX || 0, 1.1, -side * this.st.linea] : ball.p;
     const de = this.clip; if (!de) {
       // locomoción: mezcla continua de espera, pasos laterales, trote y retroceso según la velocidad real
       const lejos = ball.free && V.len(ball.v) < 7 && ball.p[2] * side > 0 && Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) > 2.2; this.vuelve = this.has && !this.shot && this.p[2] * side < this.zona - .02; if (this.vuelve) this.move = [this.move[0] * .4, side];          // con el balón se saca desde el área: si lo tomó más adelante, regresa trotando
-      const sp = (this.vuelve ? 4.4 : this.has ? 2.8 : lejos ? 5.4 : 4.7) * this.agil * (this.ritmo || 1), m = Math.hypot(this.move[0], this.move[1]), k = m > 1 ? 1 / m : 1; for (let i = 0; i < 2; i++) { const q = damp(this.vel[i], this.move[i] * k * sp, 11, dt) - this.vel[i]; this.vel[i] += clamp(q, -EMPUJE * dt, EMPUJE * dt); } this.p[0] += this.vel[0] * dt; this.p[2] += this.vel[1] * dt; this.limits();
+      const sp = (this.vuelve ? 4.4 * this.llevo : this.has ? 2.8 * this.llevo : lejos ? 5.4 : 4.7) * this.agil * (this.ritmo || 1) * this.brio, m = Math.hypot(this.move[0], this.move[1]), k = m > 1 ? 1 / m : 1; for (let i = 0; i < 2; i++) { const q = damp(this.vel[i], this.move[i] * k * sp, 11, dt) - this.vel[i]; this.vel[i] += clamp(q, -EMPUJE * this.salto * dt, EMPUJE * this.salto * dt); } this.p[0] += this.vel[0] * dt; this.p[2] += this.vel[1] * dt; this.limits();
       let ty = this.yaw0; const bx = ball.p[0] - this.p[0], bz = ball.p[2] - this.p[2]; if (!this.has && ball.free) { const a = Math.atan2(bx, bz); let da = ((a - this.yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI; const mine = ball.p[2] * side > .3 && V.len(ball.v) < 5; ty = this.yaw0 + (mine ? da : clamp(da, -.5, .5)); } else if (this.aimX !== undefined) ty = this.yawAim(.8);
       let d = ((ty - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; this.yaw += clamp(d, -7 * dt, 7 * dt);
       this.marcha(dt);
@@ -177,7 +185,7 @@ export class Arquero {
   turnTo(ty, w, dt) { let d = ((ty - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; this.yaw += clamp(d * Math.min(1, dt * 9), -w * dt, w * dt); if (this.puesto) { const q = this.puesto; if (q.meta) q.loc = V.lerp(q.loc, q.meta, 1 - Math.exp(-11 * dt)); const o = this.L(q.loc); this.p[0] = this.puesto.w[0] - o[0]; this.p[2] = this.puesto.w[2] - o[2]; } }
   finish() {
     const c = this.clip; if (!c) return; if (this.t < c.dur) { if (this.state === 'atajada' && !this.has && this.t > c.pico + .22) this.toMove(.24); else if (this.state === 'tiro' && this.shot && this.shot.done) { const go = Math.hypot(this.move[0], this.move[1]) > .2 || this.alerta; if (this.t > this.shot.key + (go ? .32 : .62)) { this.shot = null; this.settle(); this.toMove(go ? .24 : .34); } } return; }
-    if (this.state === 'estirada') { this.state = 'suelo'; this.lie = this.has ? .12 : .05; if (this.vd) this.lie += Math.hypot(...this.vd) / (ROCE * G); } else if (this.state === 'suelo') { if (this.t > c.dur + this.lie) this.play('levantarse_' + c.name.slice(-3), { fade: .12, rate: 1.35, state: 'levantarse' }); } else { if (this.state === 'tiro') { this.shot = null; this.settle(); } if (this.state !== 'carga') this.toMove(this.state === 'celebrar' ? .3 : .18); }
+    if (this.state === 'estirada') { this.state = 'suelo'; this.lie = this.has ? .12 : .05; if (this.vd) this.lie += Math.hypot(...this.vd) / (ROCE * G); } else if (this.state === 'suelo') { if (this.t > c.dur + this.lie) this.play('levantarse_' + c.name.slice(-3), { fade: .12, rate: 1.35 * this.salto, state: 'levantarse' }); } else { if (this.state === 'tiro') { this.shot = null; this.settle(); } if (this.state !== 'carga') this.toMove(this.state === 'celebrar' ? .3 : .18); }
   }
   /** los clips de tiro avanzan con la pelvis: se traslada ese avance al arquero para que no "salte" al volver */
   settle() { const x = this.out.p[0], z = this.out.p[2], o = this.L([x, 0, z]); this.p[0] += o[0]; this.p[2] += o[2]; for (const q of [this.outA, this.out]) { q.p[0] -= x; q.p[2] -= z; } this.limits(); }

@@ -1,7 +1,8 @@
 // Rival: solo mira el balón y al jugador (Arquero.visible). No recibe la dirección a la que apunta ni el punto del balón que va a tocar.
 // Durante el duelo recuerda por dónde llegaron los tiros anteriores: si se repite un lado lo anticipa, y si el jugador cambia lo toma a contrapié.
 import { V, clamp, rnd, gauss, smooth } from './mates.js';
-/** mu: segundos de reacción · noise: error al calcular el punto de llegada (m) · vel: rapidez de desplazamiento · apr: cuánto se fía de lo que recuerda · skill: manos · err, pow, miss, wait: su ataque */
+/** mu: segundos de reacción · noise: error al calcular el punto de llegada (m) · vel: rapidez de desplazamiento · apr: cuánto se fía de lo que recuerda · skill: manos · err, pow, miss, wait: su ataque.
+    Costumbres opcionales de los rivales de la carrera (carrera.js): apuesta: probabilidad de lanzarse a un lado sin haberlo visto · tarda: < 1 aguanta más antes de estirarse, > 1 se lanza antes · amaga: tamaño de sus pasos mientras el jugador prepara · achica: metros que sale del arco · curva, curvaPie: cuánto efecto busca */
 export const NIVEL = { facil: { mu: .42, noise: .42, vel: .92, apr: .4, skill: .82, err: 1.55, pow: [.25, .7], miss: .16, wait: [1.1, 2.2] }, normal: { mu: .30, noise: .26, vel: 1, apr: .7, skill: 1, err: 1.15, pow: [.4, .88], miss: .08, wait: [.7, 1.7] }, dificil: { mu: .21, noise: .18, vel: 1.05, apr: 1, skill: 1.12, err: .8, pow: [.6, .96], miss: .03, wait: [.4, 1.2] } };
 /** un tiro cuenta como de un lado si llega a más de esto del centro (m); solo recuerda los últimos `CUANTOS` y cada uno pesa menos que el siguiente */
 const LADO = 1, CUANTOS = 8, OLVIDO = .74;
@@ -19,7 +20,8 @@ export class IA {
   get patron() { const c = [.6, .6, .6]; let w = 1; for (let i = this.mem.length; i--; w *= OLVIDO) c[this.mem[i] + 1] += w; const j = c[2] >= c[0] ? c[2] > c[1] ? 2 : 1 : c[0] > c[1] ? 0 : 1; return { lado: j - 1, conf: this.mem.length < 2 ? 0 : clamp((c[j] / (c[0] + c[1] + c[2]) - .46) / .32, 0, 1) }; }
   /** el jugador acaba de soltar el balón: empieza a contar el tiempo de reacción */
   seen() { const n = this.n; this.react = Math.max(.11, n.mu + gauss() * .055 + (Math.random() < n.miss ? .16 : 0)); this.nx = gauss() * n.noise; this.ny = gauss() * n.noise * .7; this.plan = true; this.sigue = { x: 0, z: -99 };
-    const p = this.patron; this.espero = p.lado && Math.random() < p.conf * n.apr ? p.lado : 0; this.fe = p.conf * n.apr; }          // se la juega al lado que espera, antes de ver nada
+    const p = this.patron; this.espero = p.lado && Math.random() < p.conf * n.apr ? p.lado : 0; this.fe = p.conf * n.apr;
+    if (n.apuesta && !this.espero && Math.random() < n.apuesta) { this.espero = p.lado || Math.sign(rnd(-1, 1)); this.fe = Math.max(this.fe, .6); } }          // se la juega al lado que espera, antes de ver nada
   /** apuesta en marcha: arranca hacia el lado esperado y, al distinguir el balón, acierta (reacciona antes) o queda a contrapié (pierde tiempo y calcula peor) */
   anticipa(ball, path) {
     const k = this.k, e = this.espero; if (ball.age < .07) return; if (ball.age >= this.react * .72) { const i = k.read(ball, path); if (i) { this.espero = 0; if ((i.x - k.p[0]) * e > .25) this.react = ball.age; else { this.react += .06 + .13 * this.fe; this.nx += e * .3 * this.fe; } return; } } k.move = [e * .85, 0];
@@ -30,7 +32,7 @@ export class IA {
       if (this.espero) this.anticipa(ball, path); if (ball.age < this.react) return; k.awareT = ball.age - this.react + .05; const i = k.read(ball, path); if (!i) return;
       const conf = clamp(i.t / .5, .15, 1), x = i.x + this.nx * conf, y = i.y + this.ny * conf, dx = x - k.p[0], X = 3.95; if (Math.abs(x) > X || y > 2.78) return;       // cree que va fuera
       if (Math.abs(dx) < .82) { k.move = [clamp(dx * 5, -1, 1), 0]; k.auto(ball, path); return; }
-      const lead = (y > .92 ? .45 : .40) / 1.2 + .06; if (i.t <= lead || Math.abs(dx) - (i.t - lead) * 3.2 * this.n.vel < 1.2 && i.t < lead + .12) { k.dive(Math.sign(dx), { ...i, x, y }); this.plan = false; } else k.move = [Math.sign(dx), 0]; return;
+      const lead = ((y > .92 ? .45 : .40) / 1.2 + .06) * (this.n.tarda ?? 1); if (i.t <= lead || Math.abs(dx) - (i.t - lead) * 3.2 * this.n.vel < 1.2 && i.t < lead + .12) { k.dive(Math.sign(dx), { ...i, x, y }); this.plan = false; } else k.move = [Math.sign(dx), 0]; return;
     }
     if (ball.lastBy === null && ball.servicio > 0) { if (ball.para && ball.para.k === k) this.goTo(ball.para.p, .1); else this.vigila(foe.visible, ball, dt); return; }          // el saque es para mí: lo espero donde cae, sin irme a cubrir el arco
     k.awareT = 1; k.auto(ball, path); if (k.busy) return; const mine = ball.p[2] * s > .1 || (Math.abs(ball.p[2]) < .5 && sp < 1.2);
@@ -42,7 +44,7 @@ export class IA {
     if (!v.gesto) { this.prep = null; this.guard(v.tiene ? v.x : ball.p[0]); return; }
     const n = this.n, m = this.patron, fe = m.lado && Math.random() < m.conf * n.apr, q = this.prep || (this.prep = fe ? { t: 0, cuando: rnd(.3, .9), lado: m.lado, cuanto: .25 + .6 * m.conf * n.apr, vuelve: 9 } : { t: 0, cuando: rnd(.35, 1.2), lado: Math.random() < .5 ? Math.sign(rnd(-1, 1)) : 0, cuanto: rnd(.35, .95) * clamp(n.mu * 3, .55, 1.1), vuelve: rnd(.5, 1.2) }); q.t += dt;
     if (q.lado && q.t > q.cuando + q.vuelve) { q.lado = Math.random() < .5 ? 0 : -q.lado; q.cuando = q.t; q.vuelve = rnd(.4, 1); }
-    this.guard(v.x, q.t > q.cuando ? q.lado * q.cuanto : 0, (v.gesto === 'suelo' || v.gesto === 'volea' ? .35 : .2) * v.fuerza);
+    this.guard(v.x, q.t > q.cuando ? q.lado * q.cuanto * (n.amaga ?? 1) : 0, (v.gesto === 'suelo' || v.gesto === 'volea' ? .35 : .2) * v.fuerza + (n.achica || 0));
   }
   guard(x, paso = 0, sale = 0) { const k = this.k, tx = clamp(x * .22, -1.1, 1.1) + Math.sin(this.t * .9) * .18 + paso, tz = k.side * (k.st.linea - .75 - sale), dx = tx - k.p[0], dz = tz - k.p[2]; k.move = [Math.abs(dx) > .12 ? clamp(dx * 2, -.75, .75) : 0, Math.abs(dz) > .12 ? clamp(dz * 2, -.8, .8) : 0]; }
   attack(dt, ball, foe) {
@@ -52,7 +54,7 @@ export class IA {
     if (this.wait <= 0) { // elige zona: suele buscar el lado que el jugador deja libre, pero no siempre
       const side = Math.random() < .68 ? (foe.p[0] > .15 ? -1 : foe.p[0] < -.15 ? 1 : Math.sign(rnd(-1, 1))) : Math.sign(rnd(-1, 1)), hi = Math.random(), aim = [side * rnd(...(n.esquina || [.9, 3.35])), hi < .42 ? rnd(.14, .5) : hi < .72 ? rnd(.7, 1.3) : rnd(1.4, 2.25)]; // varía el gesto y no repite siempre el mismo; a veces se precipita y falla la puntería
       const op = this.rapido ? ['contra', 'contra', 'mano', 'raso'] : n.tiros ? Object.keys(n.tiros).flatMap(k => Array(n.tiros[k]).fill(k)) : ['mano', 'efecto', 'raso', 'volea', 'volea', 'suelo', 'suelo'], pool = op.filter(q => q !== this.last), kind = pool[Math.random() * pool.length | 0]; this.last = kind; if (kind === 'raso') aim[1] = .15; if (Math.random() < n.miss * 1.4) { aim[0] *= rnd(1.15, 1.45); if (kind !== 'raso') aim[1] += rnd(0, .7); }
-      k.aimX = aim[0]; k.aimY = aim[1]; k.startShot(kind, aim, .39 + .61 * rnd(...n.pow), kind === 'efecto' ? (Math.random() < .75 ? 1 : -1) * rnd(.45, .95) : kind === 'volea' ? clamp(gauss() * .18, -.4, .4) : kind === 'suelo' ? clamp(.15 + gauss() * .2, -.4, .6) : 0); this.init = false;
+      k.aimX = aim[0]; k.aimY = aim[1]; k.startShot(kind, aim, .39 + .61 * rnd(...n.pow), kind === 'efecto' || kind === 'suelo' && n.curvaPie ? (Math.random() < .75 ? 1 : -1) * rnd(...(n.curva || [.45, .95])) : kind === 'volea' ? clamp(gauss() * .18, -.4, .4) : kind === 'suelo' ? clamp(.15 + gauss() * .2, -.4, .6) : 0); this.init = false;
     }
   }
 }

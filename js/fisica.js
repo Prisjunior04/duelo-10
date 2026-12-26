@@ -15,7 +15,7 @@ const ALZA = 16, BAJA = 5, GRADO = Math.PI / 180;
     dir: ángulo respecto al frente del arquero (+ = su derecha) · pow: 0..1 · toque [x, y]: punto del balón que se golpea, -1..1 (x + = lado derecho, y + = arriba)
     centro = recto · abajo = se eleva con retroceso · arriba = sale a ras · un lado = se curva hacia el contrario. m: arquero que tira (fuerza y giro propios) */
 export function golpea(kind, dir, pow, [x, y], side, m = {}) {
-  const c = TIROS[kind], e = Math.min(1, Math.hypot(x, y)), sp = (c.v[0] + (c.v[1] - c.v[0]) * pow) * (m.fuerza || 1) * (1 - .14 * e * e);          // pegarle lejos del centro da giro a cambio de velocidad
+  const c = TIROS[kind], e = Math.min(1, Math.hypot(x, y)), sp = (c.v[0] + (c.v[1] - c.v[0]) * pow) * (m.fuerza || 1) * (m.brio || 1) * (1 - .14 * e * e);          // pegarle lejos del centro da giro a cambio de velocidad
   const el = (c.sube + (y < 0 ? ALZA * Math.pow(-y, 1.3) : -BAJA * y)) * GRADO, s = -side, ce = Math.cos(el), f = [-s * Math.sin(dir), 0, s * Math.cos(dir)], r = [-f[2], 0, f[0]];          // f: hacia dónde sale; r: su derecha
   const atras = y < 0 ? 4 - 24 * y : 4 - 38 * y, lado = 64 * Math.sign(x) * Math.pow(Math.abs(x), 1.15) * (m.giro || 1) * (.72 + .28 * pow);
   return { v: [f[0] * sp * ce, sp * Math.sin(el), f[2] * sp * ce], w: [r[0] * atras, lado, r[2] * atras], sp };
