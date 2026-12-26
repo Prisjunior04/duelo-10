@@ -76,5 +76,5 @@ function monta() {
   master.gain.value = P.mudo ? 0 : curva(P.g) * SALIDA; bus.e.gain.value = curva(P.e); bus.a.gain.value = curva(P.a);
 }
 function volumen() { if (!A) return; va(master.gain, P.mudo ? 0 : curva(P.g) * SALIDA, .03); va(bus.e.gain, curva(P.e), .03); va(bus.a.gain, curva(P.a) * bus.v, .03); }
-// Safari y Chrome móvil solo dejan sonar después de un toque real. Se queda escuchando: tras una llamada, iOS también espera un toque
-for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!A || A.state !== 'running') audio.start(); }, { capture: true, passive: true });
+// Safari y Chrome móvil solo dejan sonar después de un toque real (al levantar el dedo, no al apoyarlo). Se queda escuchando: tras una llamada, iOS también espera un toque
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!A || A.state !== 'running') audio.start(); }, { capture: true, passive: true });
