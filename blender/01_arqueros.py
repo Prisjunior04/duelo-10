@@ -85,6 +85,15 @@ def pasa_peso(bm, dl, H, reglas):
             for i, n in enumerate(H.names):
                 if n.startswith(de) and i in w: q = w[i] * k; w[i] -= q; t += q
             if t > 0: j = H.names.index(a if a in H.names else f'{a}_{lado_}'); w[j] = w.get(j, 0) + t
+def solo_muslo(bm, dl, H, J, rodilla=True):
+    """de medio muslo hacia abajo, piel y pantaloneta siguen al fémur por igual: si una se quedara con parte de la pelvis, el muslo asomaría a través de la tela al levantar la pierna"""
+    for v in bm.verts:
+        s = 'l' if v.co.x > 0 else 'r'; c, t = closest_axis(v.co, J[f'thigh_{s}'], J[f'calf_{s}']); k = float(smooth(.16, .38, t)) * (float(smooth(.0, .07, abs(v.co.x))) if rodilla else 1)          # en la entrepierna la tela se reparte entre los dos lados
+        if t < 0 or k <= 0 or (v.co - c).length > .2: continue
+        w = v[dl]; j = H.names.index(f'thigh_{s}'); q = 0
+        for i, x in list(w.items()):
+            if i != j and (rodilla or not H.names[i].startswith(('calf', 'foot'))): q += x * k; w[i] = x * (1 - k)
+        if q: w[j] = w.get(j, 0) + q
 def suaviza_peso(bm, dl, n=3):
     """reparte los pesos entre vecinos: la tela se dobla en una zona ancha, no en una arista"""
     for _ in range(n):
@@ -209,7 +218,7 @@ def make(name, C):
     def inw(v):
         if v.co.z > hip: return Vector((-v.co.x, -v.co.y, 0)).normalized()
         s = 'l' if v.co.x > 0 else 'r'; return (closest_axis(v.co, J[f'thigh_{s}'], J[f'calf_{s}'])[0] - v.co).normalized() + Vector((0, 0, .5))
-    pasa_peso(bm, dl, H, [(('calf', 'foot'), 'thigh', 1), ('spine', 'pelvis', 1)]); suaviza_peso(bm, dl, 4); hem(bm, inw, .014); objs.append(finish(bm, 'pantaloneta', Mk, H))
+    pasa_peso(bm, dl, H, [(('calf', 'foot'), 'thigh', 1), ('spine', 'pelvis', 1)]); suaviza_peso(bm, dl, 4); solo_muslo(bm, dl, H, J); suaviza_peso(bm, dl, 2); hem(bm, inw, .014); objs.append(finish(bm, 'pantaloneta', Mk, H))
 
     # ---------- medias ----------
     fs = [f for f in tights if ankle - .03 < V[f[0]].mean(0)[2] < knee + .02 and H.W[f[0]][:, ARM].sum(1).mean() < .1]
@@ -227,7 +236,10 @@ def make(name, C):
         c = V[f[0]].mean(0); w = H.W[f[0]].mean(0)
         if w[ARM].sum() > .15: continue
         if c[2] > collar.z - .075 or (knee - .085 < c[2] < hip - .12 and w[LEG].sum() > .6): skf.append(f)
-    bm, dl, ul = sub_bm(H, skf)
+    bm, dl, ul = sub_bm(H, skf); solo_muslo(bm, dl, H, J, False); bm.normal_update()
+    for v in bm.verts:          # bajo la pantaloneta la piel se mete unos milímetros: la tela siempre queda por fuera
+        s = 'l' if v.co.x > 0 else 'r'; c, t = closest_axis(v.co, J[f'thigh_{s}'], J[f'calf_{s}'])
+        if t > -.2 and v.co.z < hip + .05: v.co = v.co - v.normal * .014 * float(smooth(hl + .02, hl - .07, t))
     # borra el interior de la boca y las cuencas (no se ven)
     bm.normal_update()
     head_c = (J['head'] + T['head']) / 2

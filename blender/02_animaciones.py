@@ -46,6 +46,7 @@ def mir(d):
     return o
 
 # ---------- anatomía: los mismos topes que js/anatomia.js ----------
+CADERA = (90, .36)          # flexión máxima de cadera con la rodilla recta, y cuánto gana por cada grado que se dobla la rodilla
 LIM = dict(prono=(-95, 95), muneca=(-70, 72), desvio=(-38, 26), planta=(-30, 58), giro=(-28, 28), lado=(-24, 24)); EJ = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 def tope(x, l, sg=1):
     """blando: los últimos 12 grados frenan poco a poco"""
@@ -122,6 +123,13 @@ def solve(p):
         a = W(p[fw]); b = X['pelvis'] + D['pelvis'] @ (hipc - P0['pelvis'] + W(p[fp])); T = a.lerp(b, w_)
         qa = rot(p[fa][0], 0, p[fa][1]).to_quaternion(); qb = (D['pelvis'] @ rot(p[lo][0], 0, p[lo][1])).to_quaternion(); FR = qa.slerp(qb, w_).to_matrix(); sg = 1 if s == 'l' else -1; kf = min(1, max(0, p['kf' + s])); bo = P0[bb] - P0[fb]
         la, lc = (P0[cb] - P0[tb]).length, (P0[fb] - P0[cb]).length; fwd = Vector((0, -1, 0)); kp = (rot(0, 0, p['pr'][2]) @ W(p[kn])).lerp(D['pelvis'] @ W(p[kn]), w_); punta = T + FR @ bo; punta.z = max(punta.z, P0[bb].z)
+        for it in range(3):          # con la rodilla estirada los isquiotibiales frenan la cadera antes: la pierna entera baja
+            v = T - X[tb]; L = min(max(v.length, .22), (la + lc) * .996); u = v.normalized(); po = kp - u * kp.dot(u)
+            if T.z < .25 or po.length < .05: break
+            ca = max(-1, min(1, (la * la + L * L - lc * lc) / (2 * la * L))); t = D['pelvis'].transposed() @ (u * ca + po.normalized() * math.sqrt(1 - ca * ca)); rod = math.pi - math.acos(max(-1, min(1, (la * la + lc * lc - L * L) / (2 * la * lc))))
+            ex = math.atan2(-t.y, -t.z) - math.radians(CADERA[0] + CADERA[1] * math.degrees(rod))
+            if abs(t.x) > .85 or ex < .002: break
+            Rb = Matrix.Rotation(ex * min(1, (T.z - .25) / .2), 3, D['pelvis'].col[0]); T = X[tb] + Rb @ v; FR = Rb @ FR; kp = Rb @ kp; punta = T + FR @ bo
         for it in range(4):
             d = T - X[tb]; L = min(max(d.length, .22), (la + lc) * .996); d.normalize(); pole = frena('p' + s, (kp - d * kp.dot(d)).normalized(), d, D['pelvis'], 11); ca = (la * la + L * L - lc * lc) / (2 * la * L); kj = X[tb] + d * la * ca + pole * la * math.sqrt(max(0, 1 - ca * ca)); fj = X[tb] + d * L
             if kj.z < .058: kp = kp + Vector((0, 0, .8))

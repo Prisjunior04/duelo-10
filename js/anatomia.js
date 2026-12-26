@@ -5,7 +5,8 @@ const GR = 180 / Math.PI;
 export const LIM = {
   codo: [0, 148], codoLado: 6, prono: [-95, 95], muneca: [-70, 72], desvio: [-38, 26],
   rodilla: [0, 146], rodillaLado: 5, planta: [-30, 58], pieGiro: [-28, 28], pieLado: [-24, 24],
-  cadera: [-38, 128], caderaAbre: [-32, 72], cabeza: 82
+  /** la cadera llega a 128 solo con la rodilla doblada: estirada la frenan los isquiotibiales. [recta, ganancia por grado de rodilla] */
+  isquios: [92, .36], cadera: [-38, 128], caderaAbre: [-32, 72], cabeza: 82
 };
 /** cuaternión a partir de tres ejes ortonormales (columnas) */
 export const deEjes = (x, y, z) => {
@@ -74,6 +75,7 @@ export class Anatomia {
   faltas(o, tol = 1.5) {
     const l = [], e = (n, v, [a, b]) => { const x = v < a ? a - v : v > b ? v - b : 0; if (x > tol) l.push([n, x, v]); };
     for (const s of 'lr') { for (const k of ['codo', 'prono', 'muneca', 'desvio', 'rodilla', 'planta', 'pieGiro', 'pieLado', 'cadera', 'caderaAbre']) e(k + '_' + s, o[k + '_' + s], LIM[k]); for (const k of ['codoLado', 'rodillaLado']) e(k + '_' + s, o[k + '_' + s], [-LIM[k], LIM[k]]); }
+    for (const s of 'lr') if (o['cadera_' + s] > 60) e('isquios_' + s, o['cadera_' + s], [-99, LIM.isquios[0] + LIM.isquios[1] * o['rodilla_' + s]]);
     e('cabeza', o.cabeza, [0, LIM.cabeza]); return l;
   }
 }

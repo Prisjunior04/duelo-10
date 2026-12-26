@@ -1,6 +1,6 @@
 // Esqueleto, clips de Blender, mezclas y cinemática inversa de brazos y cabeza.
 import { V, Q, M, clamp, lerp, smooth } from './mates.js';
-import { Anatomia, marco, perp, giroEn } from './anatomia.js';
+import { Anatomia, LIM, marco, perp, giroEn } from './anatomia.js';
 const FPS0 = 30;          // los clips de tiro traen su propio ritmo (60 fps) en los metadatos
 export function buildClips(glb, meta, skin) {
   const nj = skin.names.length, ix = new Map(skin.names.map((n, i) => [n, i])), C = {}, iR = ix.get('Root'), iP = ix.get('pelvis');
@@ -120,7 +120,11 @@ export class Rig {
   /** Pierna completa: tobillo en `F`, rodilla hacia `pole`, pie con la orientación `g`. Rodilla de bisagra; si al tobillo le falta giro, lo pone la cadera */
   pierna(s, F, pole, g) {
     const an = this.an, a = an['p' + s], ix = this.ix, iT = ix['thigh_' + s], iC = ix['calf_' + s], iF = ix['foot_' + s], S = this.X[iT], max = a.l1 + a.l2, bl = .02, tope = max * .999; let d = V.sub(F, S), l = Math.max(V.len(d), .24); const L = l > tope - bl ? tope - bl * Math.exp(-(l - tope + bl) / bl) : l; d = V.norm(d);
-    const ca = clamp((a.l1 * a.l1 + L * L - a.l2 * a.l2) / (2 * a.l1 * L), -1, 1), h = a.l1 * Math.sqrt(1 - ca * ca), P = this.D('pelvis'), fr = Q.rot(P, [a.sg * .15, .12, 1]); let p = perp(pole, d, fr), N = perp(fr, d, p), t = Math.acos(clamp(V.dot(p, N), -1, 1)), r, D1, D2;
+    const ca = clamp((a.l1 * a.l1 + L * L - a.l2 * a.l2) / (2 * a.l1 * L), -1, 1), h = a.l1 * Math.sqrt(1 - ca * ca), P = this.D('pelvis'), alto = smooth(.25, .45, F[1]);
+    if (alto > 0) { // pierna en el aire: con la rodilla estirada los isquiotibiales no dejan subirla más, y baja entera
+      const p0 = perp(pole, d, Q.rot(P, [0, .12, 1])), t = Q.rot(Q.conj(P), V.add(V.mul(d, ca), V.mul(p0, h / a.l1))), rod = Math.PI - Math.acos(clamp((a.l1 * a.l1 + a.l2 * a.l2 - L * L) / (2 * a.l1 * a.l2), -1, 1)), ex = Math.atan2(t[2], -t[1]) - LIM.isquios[0] * Math.PI / 180 - LIM.isquios[1] * rod;
+      if (ex > 0 && Math.abs(t[0]) < .85) { const q = Q.axis(Q.rot(P, [1, 0, 0]), ex * alto); d = Q.rot(q, d); pole = Q.rot(q, pole); g = Q.mul(q, g); } }
+    const fr = Q.rot(P, [a.sg * .15, .12, 1]); let p = perp(pole, d, fr), N = perp(fr, d, p), t = Math.acos(clamp(V.dot(p, N), -1, 1)), r, D1, D2;
     const eje = V.dot(V.cross(N, p), d) > 0 ? 1 : -1, tp = eje * a.sg > 0 ? .50 : .95; if (t > tp) p = Q.rot(Q.axis(d, eje * (tp + .2 * (1 - Math.exp(-(t - tp) / .2)))), N);          // la rodilla mira hacia delante de la pelvis: se abre hasta 65 grados y se cierra hasta 40
     const kp = 'p' + s, ant = this.ant && this.ant[kp], frena = p => { if (!ant) return p; const q = perp(Q.rot(P, ant.p), d, p), u = Math.acos(clamp(V.dot(q, p), -1, 1)), m = GIRO_RODILLA * this.dt; return u > m ? Q.rot(Q.axis(d, V.dot(V.cross(q, p), d) > 0 ? m : -m), q) : p; }; p = frena(p);
     for (let k = 0; k < 2; k++) {
