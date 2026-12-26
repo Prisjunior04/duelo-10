@@ -4,9 +4,9 @@ const n = (a, k) => Array.from({ length: k }, (_, i) => `${a}_${i + 1}`);
 const BANCO = {
   // balón
   patada_suave: { f: n('patada_suave', 2), v: .62 }, patada: { f: n('patada', 3), v: .85 }, patada_fuerte: { f: n('patada_fuerte', 2), v: 1 }, bote: { f: n('bote', 3), v: .6 }, roce: { f: n('roce', 2), v: .12 }, rueda: { v: .07, P: 3.4 },
-  poste_izq: { f: ['poste_1'], v: .95 }, poste_der: { f: ['poste_2'], v: .95 }, travesano: { v: .95 }, red: { f: n('red', 2), v: .9 }, red_tensa: { v: .5 }, red_vuelve: { v: .18 }, pasa: { f: n('pasa', 3), v: .25 },
+  poste_izq: { f: ['poste_1'], v: .95 }, poste_der: { f: ['poste_2'], v: .95 }, travesano: { v: .95 }, red: { f: n('red', 3), v: .9 }, red_tensa: { v: .3 }, pasa: { f: n('pasa', 3), v: .25 },
   // arquero
-  paso: { f: n('paso', 6), v: .26 }, desliza: { f: n('desliza', 2), v: .34 }, salto: { v: .5 }, caida: { f: n('caida', 2), v: .7 }, guante: { f: n('guante', 3), v: .85 }, blocaje: { f: n('blocaje', 2), v: .85 }, despeje: { f: n('despeje', 2), v: .85 }, roza: { f: n('roza', 2), v: .4 }, cuerpo: { v: .6 }, toma: { v: .4 }, respira: { f: n('respira', 3), v: .16 },
+  paso: { f: n('paso', 6), v: .05 }, desliza: { f: n('desliza', 2), v: .34 }, salto: { v: .5 }, caida: { f: n('caida', 2), v: .7 }, guante: { f: n('guante', 3), v: .85 }, blocaje: { f: n('blocaje', 2), v: .85 }, despeje: { f: n('despeje', 2), v: .85 }, roza: { f: n('roza', 2), v: .4 }, cuerpo: { v: .6 }, toma: { v: .4 }, respira: { f: n('respira', 3), v: .16 },
   // árbitro
   silbato: { v: .30 }, silbato_corto: { v: .26 }, silbato_final: { v: .30 },
   // interfaz

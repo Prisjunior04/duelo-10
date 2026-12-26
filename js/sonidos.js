@@ -35,7 +35,7 @@ export class Sonidos {
       if (f > 3 && this.G.mode === 'juego') { this.reaccion(true); this.luego(.09, 'uy', .55 + .45 * x); } return; }
     if (t === 'red') { const u = this.ultRed, q = ball.impacto, n = q.n; if (T - u.t < .45 && f < u.f * 1.3) return; this.ultRed = { t: T, f }; const x = cl(f / 26), dentro = q.pano === 'fondo' ? n[2] < 0 : q.pano === 'techo' ? n[1] > 0 : n[0] * q.p[0] > 0;          // el balón empuja la malla hacia fuera: está dentro del arco
       if (!dentro) { this.en('red', p, { v: .15 + .3 * x, opaco: 3200 }); return; }          // por fuera solo la roza: nada que parezca un gol
-      audio.aparta(.4, .4); this.en('red', p, { v: .32 + .68 * x, tono: 1.06 - .12 * x }); if (f > 7) this.en('red_tensa', p, { v: .25 + .75 * x, tono: .92 + .12 * x, en: .02 }); if (f > 4) this.en('red_vuelve', p, { v: .3 + .7 * x, en: .24 + .12 * x }); return; }
+      audio.aparta(.4, .4); this.en('red', p, { v: .32 + .68 * x, tono: 1.06 - .12 * x }); if (f > 7) this.en('red_tensa', p, { v: .25 + .75 * x, tono: .92 + .12 * x, en: .02 }); return; }
     if (t === 'guante') { const k = ball.lastBy, m = k && k.manos; this.esfuerzo(k, .12); audio.aparta(.5, .25); if (f < 6.5) this.en('roza', p, { v: .45 + f / 13, cada: .09 }); else this.en('despeje', p, { v: cl(.35 + f / 26), tono: m && m.n === 1 ? 1.04 : .9, cada: .09 }); return; }          // apenas lo toca con los dedos, lo despeja con una mano o con las dos
     if (t === 'cuerpo') this.en('cuerpo', p, { v: cl(.25 + f / 20), tono: 1.05 - cl(f / 25) * .12, cada: .1 });
   }
@@ -58,7 +58,7 @@ export class Sonidos {
     if (!e.cae && (k.state === 'estirada' && k.t >= c.cae || k.state === 'suelo')) { e.cae = true; const r = k.vd ? Math.hypot(...k.vd) : 0; this.en('caida', k.p, { v: cl(.55 + r * .09), tono: c.name.includes('alta') ? .93 : 1.04 }); if (r > 1.2) this.en('desliza', k.p, { v: cl(r / 5), en: .05 }); }
     const tumbado = k.state === 'estirada' || k.state === 'suelo'; for (const s of 'lr') { const q = k.cu.pie[s], on = !!q && q.fijo && !q.paso; if (on && !e[s] && !tumbado && e.t <= 0) { e.t = .09; this.en('paso', k.p, { v: cl(.2 + sp / 5.2), tono: 1.04 - sp * .012, vario: .07 }); } e[s] = on; }
     // botines que resbalan: frena en seco o cambia de sentido
-    if (k.state === 'mover' && e.q <= 0) { const a = Math.hypot(...e.v), giro = v[0] * e.v[0] + v[1] * e.v[1]; if (a > 3 && (sp < a * .42 || giro < 0)) { e.q = .9; this.en('desliza', k.p, { v: .35 + .1 * a, tono: 1.1 }); e.v = v.slice(); } } const u = Math.min(1, dt * 7); e.v = [lerp(e.v[0], v[0], u), lerp(e.v[1], v[1], u)];
+    if (k.state === 'mover' && e.q <= 0) { const a = Math.hypot(...e.v), giro = v[0] * e.v[0] + v[1] * e.v[1]; if (a > 3 && (sp < a * .42 || giro < 0)) { e.q = .9; this.en('desliza', k.p, { v: .07 + .02 * a, tono: 1.1 }); e.v = v.slice(); } } const u = Math.min(1, dt * 7); e.v = [lerp(e.v[0], v[0], u), lerp(e.v[1], v[1], u)];
   }
   // ---------- cada fotograma ----------
   paso(dt, quienes) {
