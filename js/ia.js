@@ -15,10 +15,11 @@ export class IA {
       if (Math.abs(dx) < .82) { k.move = [clamp(dx * 5, -1, 1), 0]; k.auto(ball, path); return; }
       const lead = (y > .92 ? .45 : .40) / 1.2 + .06; if (i.t <= lead || Math.abs(dx) - (i.t - lead) * 3.2 < 1.2 && i.t < lead + .12) { k.dive(Math.sign(dx), { x, y, t: i.t }); this.plan = false; } else k.move = [Math.sign(dx), 0]; return;
     }
+    if (ball.lastBy === null && ball.servicio > 0) { if (ball.para && ball.para.k === k) this.goTo(ball.para.p, .1); else this.vigila(foe.visible, ball, dt); return; }          // el saque es para mí: lo espero donde cae, sin irme a cubrir el arco
     k.awareT = 1; k.auto(ball, path); if (k.busy) return; const mine = ball.p[2] * s > .1 || (Math.abs(ball.p[2]) < .5 && sp < 1.2);
-    if (mine && sp < 7) this.goTo(ball.p, dt); else this.vigila(foe.visible, ball, dt);
+    if (mine && sp < 7) this.goTo(k.cruce(ball)); else this.vigila(foe.visible, ball, dt);
   }
-  goTo(p) { const k = this.k, dx = p[0] - k.p[0], dz = p[2] - k.p[2], l = Math.hypot(dx, dz); if (l > .5) k.move = [dx / l, dz / l]; }
+  goTo(p, cerca = .5) { const k = this.k, dx = p[0] - k.p[0], dz = p[2] - k.p[2], l = Math.hypot(dx, dz); if (l > cerca) k.move = [dx / l, dz / l]; }
   /** mientras el jugador prepara el tiro: se centra con él, sale a achicar si ve un armado fuerte y a veces se la juega a un lado (al azar, sin saber adónde irá) */
   vigila(v, ball, dt) {
     if (!v.gesto) { this.prep = null; this.guard(v.tiene ? v.x : ball.p[0]); return; }

@@ -81,7 +81,7 @@ function caught(k) { const vuela = k.state === 'estirada', fuerte = V.len(ball.v
 /** cuenta la atajada una sola vez por tiro; si el desvío acaba entrando, goal() la descuenta */
 function salva(k) { const q = G.tiro; if (!q || q.k === k || q.salvo) return; q.salvo = k; suma(k).atajadas++; }
 const vib = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (_) {} };
-function serve(k) { ball.free = true; A.has = B.has = false; const s = k.p[0] > 0 ? 1 : -1, P = [k.p[0] + s * 10.5, 1.5, k.side * (st.linea - 3.4)], T = V.add(k.p, [0, 1.12, -k.side * .3]); estela.length = 0; ball.shoot(P, solveServe(P, T, 1.1)); ball.servicio = 1.2; ball.lastBy = null; G.dead = 0; G.live = false; k.cool = 0; }
+function serve(k) { ball.free = true; A.has = B.has = false; const s = k.p[0] > 0 ? 1 : -1, P = [k.p[0] + s * 10.5, 1.5, k.side * (st.linea - 3.4)], T = V.add(k.p, [0, 1.12, -k.side * .3]); estela.length = 0; ball.shoot(P, solveServe(P, T, 1.1)); ball.servicio = 1.2; ball.lastBy = null; ball.para = { k, p: k.p.slice() }; G.dead = 0; G.live = false; k.cool = 0; }
 const solveServe = (P, T, t) => { const d = V.sub(T, P); return [d[0] / t * 1.09, d[1] / t + .5 * 9.81 * t * 1.04, d[2] / t * 1.09]; };
 /** deja el campo limpio: nada pendiente del partido anterior */
 function limpia() { G.pausa = false; G.repe = null; G.cola = null; G.rep = null; G.goal = null; G.prep = null; tiro.cancela(); G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
@@ -187,7 +187,7 @@ function sim(dt) {
   if (G.mode === 'juego') {
     if (!(ball.free && ball.lastBy === null && ball.servicio > 0)) G.clock -= dt; if (G.clock <= 0 && !G.gold) { if (G.score[0] === G.score[1]) golden(); else if (!ball.free || V.len(ball.v) < 3 || ball.v[2] === 0) return finish(); }
     A.awareT = (A.awareT || 0) + dt; const m0 = ctl.move(), D = G.der, mv = [D[0] * m0[0] - D[1] * -m0[1], D[1] * m0[0] + D[0] * m0[1]]; A.move = mv; { const p = G.prep, d = p ? p.dir : A.shot && A.shot.dir; if (!G.piloto) A.aimX = !A.has && !A.shot ? undefined : d === undefined || d === null ? 0 : A.p[0] + Math.tan(d) * (A.p[2] + st.linea); } A.alerta = ball.free && ball.lastBy === B && ball.v[2] > 3;
-    if (!A.busy && !A.has && ball.free && Math.hypot(...mv) < .1 && ball.p[2] > .15 && V.len(ball.v) < 3.2 && Math.abs(ball.p[2]) < st.linea) { const dx = ball.p[0] - A.p[0], dz = ball.p[2] - A.p[2], l = Math.hypot(dx, dz); if (l > .55) A.move = [dx / l, dz / l]; }
+    if (!A.busy && !A.has && ball.free && Math.hypot(...mv) < .1 && ball.p[2] > .15 && !(ball.servicio > 0) && V.len(ball.v) < (G.live ? 3.2 : 7) && Math.abs(ball.p[2]) < st.linea) { const q = A.cruce(ball), dx = q[0] - A.p[0], dz = q[2] - A.p[2], l = Math.hypot(dx, dz); if (l > .55) A.move = [dx / l, dz / l]; }
     if (G.piloto) G.piloto.update(dt, ball, path, B); else if (A.awareT > .16) A.auto(ball, path);
     ia.update(dt, ball, path, A);
     if (G.prep) A.pw = damp(A.pw, G.prep.pow, 9, dt); if (A.has) { G.hold += dt; if (!A.shot && !G.piloto) tiro.paso(dt, TENENCIA - G.hold); else if (tiro.hecho > 0) tiro.paso(dt, 9); } else { if (!A.shot && G.prep) tiro.cancela(); if (tiro.hecho > 0) tiro.paso(dt, 9); }
@@ -205,8 +205,9 @@ function sim(dt) {
       const p = ball.p, off = Math.abs(p[2]) > st.linea + .35 || ball.fuera || Math.abs(p[0]) > st.banda + .2; if (off && ball.servicio <= 0) G.dead += dt * (ball.fuera ? 2 : 1); else G.dead = Math.max(0, G.dead - dt); if (G.dead > (Math.abs(p[0]) < st.arco.X + .6 && Math.abs(p[2]) < st.linea + 3.2 ? 1.1 : .6)) { if (G.live) { G.live = false; } const to = ball.lastBy ? (Math.abs(p[2]) > st.linea ? (p[2] > 0 ? A : B) : ball.lastBy === A ? B : A) : p[2] < 0 ? B : A; if (!to.busy) serve(to); }
     }
   }
+  if (G.mode === 'juego' && ball.free) for (const k of [A, B]) if (k.recoge(dt, ball, G.live)) { caught(k); break; }
   // vigilante: un balón quieto que nadie alcanza vuelve a jugarse siempre
-  if (G.mode === 'juego' && ball.free && V.len(ball.v) < .5) { G.idle += dt; if (G.idle > 1.4) { G.idle = 0; A.shot = B.shot = A.carga = B.carga = null; tiro.cancela(); const to = ball.p[2] > 0 ? A : B; to.reset(true); serve(to); } } else G.idle = 0;
+  if (G.mode === 'juego' && ball.free && V.len(ball.v) < .5) { G.idle += dt; if (G.idle > 2.6) { G.idle = 0; A.shot = B.shot = A.carga = B.carga = null; tiro.cancela(); const to = ball.p[2] > 0 ? A : B; to.reset(true); serve(to); } } else G.idle = 0;
   updateNets(dt); for (let i = parts.length; i--;) { const q = parts[i]; q.t -= dt; q.v[1] -= 6 * dt; q.p = V.mad(q.p, q.v, dt); if (q.t < 0) parts.splice(i, 1); }
 }
 // ---------- cámara ----------

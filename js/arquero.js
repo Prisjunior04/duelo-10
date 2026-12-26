@@ -49,6 +49,18 @@ export class Arquero {
     if (sp < 4.5 && dist < .85 && ball.p[1] < 1.3) { this.save({ x: ball.p[0], y: ball.p[1], t: .2 }, true); return; }
     const i = this.read(ball, path); if (!i || i.t > .5 || i.t < .02) return; const ax = Math.abs(i.x - this.p[0]); if (ax > (i.y > 1.72 ? .7 : 1.12) || i.y > 2.62) return; const need = i.y > 1.72 ? .31 : i.y < .62 ? .25 : .21; if (i.t <= need * 1.05) this.save(i);
   }
+  /** balón suelto al alcance: lento, o cualquier saque de banda. `vivo`: hay un tiro en juego y solo cuenta si ya casi está parado */
+  alcanza(ball, vivo) {
+    if (!ball.free || this.has || this.shot || this.cool > 0 || !['mover', 'atajada', 'levantarse'].includes(this.state)) return false; const saque = ball.lastBy === null, sp = V.len(ball.v), y = ball.p[1];
+    return Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) < (saque ? .8 : .9) && y < (saque ? 1.9 : 1.3) && (saque || sp < (vivo ? 4.5 : 7));
+  }
+  /** lo recoge en cuanto el gesto de agacharse llega abajo: las manos no tienen que acertar justo encima del balón */
+  recoge(dt, ball, vivo) {
+    if (!this.alcanza(ball, vivo)) { this.cerca = 0; return false; } this.cerca = (this.cerca || 0) + dt; if (this.state === 'mover' && ball.p[1] < .62) this.save({ x: ball.p[0], y: ball.p[1], t: .2 }, true);
+    return this.cerca > (ball.p[1] < .62 ? .2 : .06);
+  }
+  /** adónde correr para encontrarse con un balón que rueda */
+  cruce(ball) { const t = Math.min(.8, Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) / 5), f = t * (1 - .1 * t); return [ball.p[0] + ball.v[0] * f, 0, ball.p[2] + ball.v[2] * f]; }
   // ---------- ataque ----------
   /** empieza la preparación y se queda en la pose de carga hasta que se suelta el tiro. Con el balón a los pies ya está colocado: solo retrocede */
   startCharge(kind, ball) {

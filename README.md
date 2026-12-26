@@ -37,9 +37,9 @@ Abre `http://localhost:8000`. Para probarlo en el teléfono, conéctalo a la mis
 | Pausa | botón de pausa | P o Esc |
 | Saltar una repetición | tocar la pantalla | cualquier tecla |
 
-Siete cámaras: tercera persona, detrás del tiro, lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente",. En la pausa se eligen también las repeticiones y la calidad gráfica.
+Ocho cámaras: tercera persona, detrás del tiro, sobre mi arco (2 m por encima del travesaño y 3 m por detrás), lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente",. En la pausa se eligen también las repeticiones y la calidad gráfica.
 
-El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú.
+El arquero ataja solo lo que le llega al cuerpo y recoge los balones sueltos que tiene cerca. Las estiradas las decides tú.
 
 ## Tiros
 
