@@ -40,15 +40,17 @@ def guarda(n, x, pico=.89, kb=96):
 def efectos():
     G = guarda
     # ---- balón
-    G('patada_suave_1', c(261267, .04, .22, lp=5000)); G('patada_suave_2', c(418552, .82, .26, tono=.95, lp=3500))
-    G('patada_1', suma(c(816823, .56, .34), c(418552, .82, .3, .35))); G('patada_2', suma(c(418552, .82, .34), c(261267, .04, .2, .5))); G('patada_3', suma(c(816823, .56, .34, tono=.92), c(555042, .055, .12, .35)))
-    G('patada_fuerte_1', suma(c(816823, .56, .36, .9, .86), c(555042, .055, .15, .55), c(348243, 0, .16, .4, .9, lp=900))); G('patada_fuerte_2', suma(c(555042, .055, .2, .9, .9), c(418552, .82, .36, .7, .85), c(348243, 0, .16, .45, .85, lp=900)))
-    G('bote_1', c(650976, .84, .30, lp=6000)); G('bote_2', suma(c(873899, 2.12, .30, lp=2600), c(396012, .2, .16, .22, hp=900))); G('bote_3', suma(c(873899, 3.41, .30, lp=2600, tono=1.06), c(396012, .04, .16, .18, hp=900)))
-    G('roce_1', c(364712, 1.55, .34, hp=500, ataque=.03, cola=.7, ini=False)); G('roce_2', c(364712, 3.6, .36, hp=500, ataque=.03, cola=.7, ini=False))
+    # una sola grabación real por golpe, sin mezclas: al sumar varias suena a doble golpe
+    G('patada_suave_1', c(418552, .82, .24, lp=4500)); G('patada_suave_2', c(261267, .04, .2, lp=4500))
+    G('patada_1', c(261267, .04, .3)); G('patada_2', c(418552, .82, .34)); G('patada_3', c(816823, .56, .34))
+    G('patada_fuerte_1', c(816823, .56, .4, tono=.92)); G('patada_fuerte_2', c(555042, .045, .4, tono=.92))
+    G('bote_1', c(543179, 4.03, .24, lp=5000)); G('bote_2', c(543179, .55, .28, lp=5000)); G('bote_3', c(154786, 3.27, .2, lp=5000))
+    G('roce_1', c(364712, 1.55, .34, hp=500, lp=6000, ataque=.03, cola=.7, ini=False)); G('roce_2', c(364712, 3.6, .36, hp=500, lp=6000, ataque=.03, cola=.7, ini=False))
     G('poste_1', suma(resuena(c(734237, 0, 1.5, cola=.8)) * 1.6, c(418552, .82, .2, .4, lp=2500))); G('poste_2', suma(resuena(c(734237, 0, 1.5, tono=1.12, cola=.8)) * 1.6, c(336000, .02, .4, .18, cola=.9), c(418552, .82, .2, .4, lp=2500)))
     G('travesano', suma(resuena(c(435223, 0, 2.0, .9, tono=.8, cola=.85, lp=6500), .3) * 1.2, resuena(c(734237, 0, 1.2, .5, tono=.8, cola=.8)), c(418552, .82, .24, .4, .9, lp=2200)))
-    G('red_1', suma(c(813410, 1.36, .5, hp=90), c(658410, 1.0, .55, .35, hp=400, ataque=.03, cola=.7, ini=False))); G('red_2', suma(c(813410, 1.36, .5, tono=.95, hp=90), c(658410, 5.6, .6, .40, hp=400, ataque=.03, cola=.7, ini=False)))
-    G('red_tensa', suma(c(658410, 5.55, .95, .7, hp=350, ataque=.05, cola=.75, ini=False), c(813410, 1.36, .5, .8, .85, hp=60))); G('red_vuelve', c(658410, 7.1, .8, hp=500, ataque=.15, cola=.7, ini=False))
+    # solo la grabación de la red: la tela de nailon que se le sumaba sonaba a chaqueta
+    G('red_1', c(813410, 1.36, .6, hp=90, lp=8000, cola=.55)); G('red_2', c(813410, 1.36, .6, tono=.92, hp=90, lp=8000, cola=.55))
+    G('red_tensa', c(813410, 1.36, .6, tono=.72, hp=60, lp=4000, ataque=.01, cola=.7)); G('red_vuelve', c(813410, 1.5, .4, tono=.85, hp=200, lp=5000, ataque=.06, cola=.75, ini=False))
     for k, (a, t) in enumerate([(.0, .9), (2.9, .85), (4.0, .8)], 1): G(f'pasa_{k}', c(181263, a, .42, tono=t, hp=150, ataque=.04, cola=.6, ini=False))
     # ---- arquero
     for k, a in enumerate([.27, .57, 1.12, 1.41, 1.68, 2.22], 1): G(f'paso_{k}', c(781080, a, .20, hp=70, lp=7000, ataque=.008, cola=.5, ini=False))

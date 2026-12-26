@@ -23,7 +23,7 @@ export class Sonidos {
   /** el balón sale: del pie, suave, normal o potente según su rapidez real; de la mano, un silbido de aire */
   tiro(k, pie, v, p) {
     const x = cl((v - 12) / 29); this.tiroV = { k, v, linea: false, pasa: false, reac: false }; this.pend = null; audio.aparta(.45, .3);
-    if (pie) this.en(x < .3 ? 'patada_suave' : x < .66 ? 'patada' : 'patada_fuerte', p, { v: lerp(.62, 1, x), tono: 1.05 - .11 * x, eco: x > .5 ? .22 : 0 }); else { this.en('toma', p, { v: .55 + .45 * x, tono: 1.15 }); this.en('pasa', p, { v: .45 + .5 * x, tono: .82 + .25 * x }); }
+    if (pie) this.en(x < .3 ? 'patada_suave' : x < .66 ? 'patada' : 'patada_fuerte', p, { v: lerp(.62, 1, x), tono: 1.02 - .05 * x, vario: .012 }); else { this.en('toma', p, { v: .55 + .45 * x, tono: 1.15 }); this.en('pasa', p, { v: .45 + .5 * x, tono: .82 + .25 * x }); }
     if (k === this.j.A) this.esf = cl(this.esf + .05 + .1 * x);
   }
   /** contactos que emite la física del balón. f: rapidez del impacto (m/s) */
