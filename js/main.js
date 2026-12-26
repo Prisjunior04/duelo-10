@@ -1,4 +1,4 @@
-// Duelo 10: ciclo de juego, cámara, partido y dibujo.
+// Keeper Rush: ciclo de juego, cámara, partido y dibujo.
 import { M, V, Q, clamp, lerp, damp, smooth, rnd } from './mates.js';
 import { parseGLB } from './glb.js';
 import { createRenderer, SEGS } from './render.js';
@@ -77,7 +77,7 @@ const deco = { quien: null, pinta: null, valla: null };
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, letra = (x, px) => { x.font = `900 ${px}px Archivo, "Arial Black", sans-serif`; try { x.fontStretch = 'expanded'; } catch (_) {} };
 function decora(txt) {
   if (deco.quien === txt) return; deco.quien = txt; const s = txt.toUpperCase(), old = [deco.pinta, deco.valla].filter(Boolean); { const [c, x] = lienzo(1024, 384); letra(x, 300); x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; const m = x.measureText(s), k = 1000 / m.width, sube = (m.actualBoundingBoxAscent || 215), y = 372 / sube; x.setTransform(k, 0, 0, y, 12, 378); x.fillText(s, 0, 0); deco.pinta = RX.texture(c); }
-  { const [c, x] = lienzo(2048, 128); x.fillStyle = '#06140c'; x.fillRect(0, 0, 2048, 128); let p = 0; for (const [w, t, f, l] of [[1024, 'DUELO 10', '#0f56c4', '#d5ddd7'], [1024, s, '#0f56c4', '#7fa38d']]) { x.fillStyle = f; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(p + 34 + i * 34, 0); x.lineTo(p + 54 + i * 34, 0); x.lineTo(p + 20 + i * 34, 128); x.lineTo(p + i * 34, 128); x.fill(); } letra(x, 84); x.fillStyle = l; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, p + w / 2 + 90, 70, w - 260); p += w; } deco.valla = RX.texture(c, { repeat: true }); } RX.suelta([], old);
+  { const [c, x] = lienzo(2048, 128); x.fillStyle = '#06140c'; x.fillRect(0, 0, 2048, 128); let p = 0; for (const [w, t, f, l] of [[1024, 'KEEPER RUSH', '#0f56c4', '#d5ddd7'], [1024, s, '#0f56c4', '#7fa38d']]) { x.fillStyle = f; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(p + 34 + i * 34, 0); x.lineTo(p + 54 + i * 34, 0); x.lineTo(p + 20 + i * 34, 128); x.lineTo(p + i * 34, 128); x.fill(); } letra(x, 84); x.fillStyle = l; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, p + w / 2 + 90, 70, w - 260); p += w; } deco.valla = RX.texture(c, { repeat: true }); } RX.suelta([], old);
 }
 const VALLAS = [[-24, -16.4, 24, -16.4], [-16.6, 16, -16.6, -16.4], [16.6, -16.4, 16.6, 16]];
 function pintaDeco() { if (!deco.valla || G.repe || G.mode !== 'menu' && G.mode !== 'campeon') return; RX.valla(deco.valla, VALLAS); if (G.mode === 'menu' && G.esc.dorsal) RX.pintura(deco.pinta, [-3.4, -8.2, 2.45, -1.2]); }

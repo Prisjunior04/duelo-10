@@ -1,4 +1,4 @@
-# Duelo 10
+# Keeper Rush
 
 Juega: https://prisjunior04.github.io/duelo-10/
 

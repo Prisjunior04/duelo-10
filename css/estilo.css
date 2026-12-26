@@ -1,4 +1,4 @@
-/* Duelo 10. Todo se diseña en horizontal: 1rem crece con el alto (y se frena con el ancho), así cada pantalla conserva sus proporciones desde un teléfono corto hasta un monitor. */
+/* Keeper Rush. Todo se diseña en horizontal: 1rem crece con el alto (y se frena con el ancho), así cada pantalla conserva sus proporciones desde un teléfono corto hasta un monitor. */
 @font-face{font-family:Archivo;src:url(../assets/fuentes/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(../assets/fuentes/barlow-condensed-500.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(../assets/fuentes/barlow-condensed-600.woff2) format("woff2");font-weight:600;font-display:swap}
