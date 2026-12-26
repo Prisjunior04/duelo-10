@@ -49,7 +49,7 @@ export class Menus {
   /** el arquero actual: el de la carrera o, si no hay, el del último duelo */
   get yo() { return (this.api.carrera || this.cd).yo; }
   portada() {
-    const D = this.desc; D.carrera = this.car.sub(); D.ajustes = 'Cámara, repeticiones, gráficos y sonido.'; D.ayuda = 'Moverte, atajar, apuntar y golpear el balón.';
+    const D = this.desc; D.carrera = this.car.sub(); D.ajustes = 'Cámara, repeticiones, gráficos y sonido.'; D.tienda = 'Balones, guantes, uniformes y más con tus monedas.'; D.ayuda = 'Moverte, atajar, apuntar y golpear el balón.';
     const t = this.api.torneo, a = t && T.actual(t), q = t && t.parcial; D.torneo = !t ? 'Ocho arqueros, tres rondas y una copa.' : a ? `Continúa: ${a.fase.toLowerCase()} contra ${arquero(a.rival).n}${q ? `, ${q.a.goles}–${q.b.goles}` : ''}` : t.estado === 'campeon' ? 'Eres el campeón. Mira el cuadro' : `Ganó ${arquero(t.campeon).n}. Mira el cuadro`;
     const de = Reto.mejor('desafio', this.api.store), pr = Reto.mejor('precision', this.api.store); D.desafio = `Tiro raso, con efecto y libre. ${de.racha ? `Mejor racha: ${de.racha}.` : 'El primer fallo termina la racha.'}`; D.precision = `Cinco tiros a las zonas del arco. ${pr.pts ? `Mejor ronda: ${pr.pts} puntos.` : 'Más al centro, más puntos.'}`;
     D.duelo = `Un partido suelto: ${arquero(this.cd.yo).n} contra ${arquero(this.cd.rival).n}.`; this.car.carta('inC'); this.chapa(); this.ti.saldo(); this.mIn();

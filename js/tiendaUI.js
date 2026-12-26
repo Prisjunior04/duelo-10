@@ -22,7 +22,7 @@ export class MenuTienda {
   }
   entra() { this.m.en = 'tienda'; this.saldo(); this.rejilla(true); this.mira(this.id); this.api.anuncios.prepara(); this.anuncio(); }
   /** saldo en la portada y en la cabecera */
-  saldo() { const s = n(this.t.saldo); for (const i of ['tiB', 'inT']) $(i).querySelector('b').textContent = s; }
+  saldo() { const s = n(this.t.saldo); $('tiB').querySelector('b').textContent = s; $('inT').querySelector('em b').textContent = s; }
   rejilla(arriba) {
     const E = $('tiE').value, R = $('tiR').value, mio = this.cat === 'mio', L = PRODUCTOS.filter(p => (mio ? !p.piezas && this.t.tiene(p.id) : p.cat === this.cat) && (!E || (E === 'comprado' ? this.t.tiene(p.id) : this.t.estado(p.id) === E)) && (R === '' || p.rareza === +R)); if (mio) L.sort((a, b) => this.t.equipado(b.id) - this.t.equipado(a.id));
     for (const b of $('tiC').children) b.setAttribute('aria-selected', b.dataset.cat === this.cat);
