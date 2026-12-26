@@ -2,6 +2,7 @@
 import { ARQUEROS, ATRIBUTOS, arquero } from './rivales.js';
 import * as T from './torneo.js';
 import { pantalla } from './controles.js';
+import { Reto, ZONAS, TIROS_RONDA, nombre, pista } from './retos.js';
 const $ = i => document.getElementById(i), color = a => `--k:${a.c[0]};--k2:${a.c[1]}`, foto = id => `assets/retratos/${id}.webp`;
 const NIVELES = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']], REGLAS = [['goles', 'Por goles'], ['tiempo', 'Por tiempo']], TIEMPOS = [[60, '1:00'], [120, '2:00'], [180, '3:00']], DIFICULTAD = { facil: 0, normal: 1, dificil: 2 };
 const lee = (s, k, base, val) => { try { const o = { ...base, ...JSON.parse(s.get(k) || '{}') }; for (const q in val) if (!val[q].includes(o[q])) o[q] = base[q]; return o; } catch (_) { return { ...base }; } };
@@ -11,9 +12,11 @@ export class Menus {
     this.api = api; this.G = G; const s = api.store, com = { nivel: ['facil', 'normal', 'dificil'], regla: ['goles', 'tiempo'], dur: [60, 120, 180] };
     this.cd = lee(s, 'duelo', { yo: 'condor', rival: 'jaguar', dist: 25, regla: 'tiempo', meta: 5, dur: 120, nivel: 'normal' }, { ...com, yo: IDS, rival: IDS, dist: [25, 30, 35], meta: [3, 5, 10] }); if (this.cd.yo === this.cd.rival) this.cd.rival = IDS.find(i => i !== this.cd.yo);
     this.ct = lee(s, 'torneoCfg', { yo: 'condor', regla: 'goles', dur: 120, nivel: 'normal' }, { ...com, yo: IDS });
+    this.cr = lee(s, 'retoCfg', { arquero: 'ataja' }, { arquero: ['ataja', 'quieto'] }); this.tipo = 'desafio';
     const clic = (i, f) => $(i).addEventListener('click', f); document.addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (b) this.va(b.dataset.va); });
     $('elG').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && !b.disabled) this.marca(b.dataset.id); }); clic('elOk', () => this.elegido());
     for (const [i, c, k] of [['reO', this.ct, 'torneoCfg'], ['duO', this.cd, 'duelo']]) $(i).addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; const v = b.dataset.v; c[b.dataset.op] = isNaN(v) ? v : +v; s.set(k, JSON.stringify(c)); this.opciones(); });
+    $('enO').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; this.cr[b.dataset.op] = b.dataset.v; s.set('retoCfg', JSON.stringify(this.cr)); this.antesala(); }); clic('enOk', () => { pantalla(); this.juegaReto(); }); clic('enK', () => this.elige('reto'));
     $('duK').addEventListener('click', e => { const b = e.target.closest('[data-quien]'); if (b) this.elige(b.dataset.quien); });
     clic('reOk', () => { api.creaTorneo(this.ct); this.ve('cuadro'); }); clic('duOk', () => { pantalla(); this.juegaDuelo(); });
     clic('cuOk', () => { const t = api.torneo; if (t && t.estado === 'curso') { pantalla(); api.juegaTorneo(); } else { api.dejaTorneo(); this.va('torneo'); } });
@@ -23,25 +26,26 @@ export class Menus {
     $('pres').addEventListener('pointerdown', e => { e.preventDefault(); api.saque(); }); $('campeon').addEventListener('pointerdown', e => { if (!e.target.closest('.acta')) api.sigueCopa(); });
   }
   va(d) {
-    this.api.sonido(); if (d === 'atras') d = this.p === 'reglas' ? 'elegir-t' : this.p === 'elegir' && this.para !== 'torneo' ? 'duelo' : 'inicio';
+    this.api.sonido(); if (d === 'atras') d = this.p === 'reglas' ? 'elegir-t' : this.p === 'elegir' && this.para === 'reto' ? this.tipo : this.p === 'elegir' && this.para !== 'torneo' ? 'duelo' : 'inicio';
     if (d === 'torneo') return this.api.torneo ? this.ve('cuadro') : this.elige('torneo'); if (d === 'elegir-t') return this.elige('torneo'); this.ve(d);
   }
   ve(p) {
-    this.p = p; document.body.dataset.p = p; document.body.className = 'menu'; const e = this.api.escena;
+    if (p === 'desafio' || p === 'precision') { this.tipo = p; p = 'reto'; } this.p = p; document.body.dataset.p = p; document.body.className = 'menu'; const e = this.api.escena;
     if (p === 'inicio') { this.portada(); if (!this.en || this.en !== 'inicio') e('inicio', [...new Set([this.ct.yo, 'halcon', 'jaguar', 'lince', 'condor'])].slice(0, 4)); this.en = 'inicio'; return; }
     if (p === 'ajustes') { $('pzT').textContent = 'Ajustes'; return; } if (p === 'ayuda') return; this.en = p;
-    if (p === 'reglas') { this.opciones(); e('reglas', [this.ct.yo]); } if (p === 'duelo') { this.opciones(); e('duelo', [this.cd.yo, this.cd.rival]); } if (p === 'cuadro') { this.cuadro(); e('cuadro', [], 1); }
+    if (p === 'reglas') { this.opciones(); e('reglas', [this.ct.yo]); } if (p === 'reto') { this.antesala(); e('reglas', [this.cd.yo]); } if (p === 'duelo') { this.opciones(); e('duelo', [this.cd.yo, this.cd.rival]); } if (p === 'cuadro') { this.cuadro(); e('cuadro', [], 1); }
   }
   portada() {
     const t = this.api.torneo, a = t && T.actual(t), q = t && t.parcial; $('subTorneo').textContent = !t ? 'Ocho arqueros, una copa' : a ? `Continúa: ${a.fase.toLowerCase()} contra ${arquero(a.rival).n}${q ? `, ${q.a.goles}–${q.b.goles}` : ''}` : t.estado === 'campeon' ? 'Eres el campeón. Mira el cuadro' : `Ganó ${arquero(t.campeon).n}. Mira el cuadro`;
+    const de = Reto.mejor('desafio', this.api.store), pr = Reto.mejor('precision', this.api.store); $('subDesafio').textContent = de.racha ? `Mejor racha: ${de.racha}` : 'Raso, con efecto y libre'; $('subPrecision').textContent = pr.pts ? `Mejor ronda: ${pr.pts} puntos` : 'Cinco tiros a las zonas';
     $('subDuelo').textContent = `${arquero(this.cd.yo).n} contra ${arquero(this.cd.rival).n}`;
   }
   // ---------- elegir arquero ----------
-  elige(para) { this.para = para; const c = para === 'torneo' ? this.ct.yo : this.cd[para]; $('elT').textContent = para === 'rival' ? 'Elige a tu rival' : 'Elige a tu arquero'; const otro = para === 'yo' ? this.cd.rival : para === 'rival' ? this.cd.yo : null;
+  elige(para) { this.para = para; const c = para === 'torneo' ? this.ct.yo : para === 'reto' ? this.cd.yo : this.cd[para]; $('elT').textContent = para === 'rival' ? 'Elige a tu rival' : 'Elige a tu arquero'; const otro = para === 'yo' || para === 'reto' ? this.cd.rival : para === 'rival' ? this.cd.yo : null;
     $('elG').innerHTML = ARQUEROS.map(a => `<button class="ficha" role="radio" data-id="${a.id}" style="${color(a)}" ${a.id === otro ? 'disabled' : ''}><img src="${foto(a.id)}" alt=""><span>${a.n}</span></button>`).join(''); this.ve('elegir'); this.marca(c); }
   marca(id) { this.sel = id; const a = arquero(id); for (const b of $('elG').children) b.setAttribute('aria-checked', b.dataset.id === id); const top = Math.max(...ATRIBUTOS.map(([k]) => a[k]));
     $('elF').innerHTML = `<b>${a.n}</b><p>${a.nombre}. ${a.estilo}</p><p class="lema">${a.lema}</p>` + ATRIBUTOS.map(([k, n]) => `<div class="barra ${a[k] === top && a.estilo !== 'Completo' ? 'top' : ''}" style="--v:${a[k]}%">${n}<i></i><em>${a[k]}</em></div>`).join(''); this.api.escena('elegir', [id]); }
-  elegido() { const s = this.api.store; if (this.para === 'torneo') { this.ct.yo = this.sel; s.set('torneoCfg', JSON.stringify(this.ct)); this.ve('reglas'); } else { this.cd[this.para] = this.sel; s.set('duelo', JSON.stringify(this.cd)); this.ve('duelo'); } }
+  elegido() { const s = this.api.store; if (this.para === 'torneo') { this.ct.yo = this.sel; s.set('torneoCfg', JSON.stringify(this.ct)); this.ve('reglas'); } else if (this.para === 'reto') { this.cd.yo = this.sel; s.set('duelo', JSON.stringify(this.cd)); this.ve(this.tipo); } else { this.cd[this.para] = this.sel; s.set('duelo', JSON.stringify(this.cd)); this.ve('duelo'); } }
   // ---------- opciones ----------
   opciones() {
     const fila = (n, op, L, v) => `<h3>${n}</h3><div class="niv n${L.length}" role="radiogroup" aria-label="${n}">${L.map(([k, t]) => `<button role="radio" data-op="${op}" data-v="${k}" aria-checked="${k === v}">${t}</button>`).join('')}</div>`, t = this.ct, d = this.cd;
@@ -50,6 +54,25 @@ export class Menus {
     $('duK').innerHTML = [['yo', 'Tú'], ['rival', 'Rival']].map(([k, n]) => { const a = arquero(d[k]); return `<button class="quien" data-quien="${k}" style="${color(a)}"><span>${n}</span><b>${a.n}</b><span>${a.estilo}</span><em>Cambiar</em></button>`; }).join('');
   }
   juegaDuelo() { const d = this.cd; this.api.start({ modo: 'duelo', ronda: null, fase: 'Duelo rápido', yo: d.yo, rival: d.rival, regla: d.regla, meta: d.meta, dur: d.dur, dist: d.dist, d: DIFICULTAD[d.nivel] }); }
+  // ---------- desafíos y entrenamiento ----------
+  antesala() {
+    const d = this.tipo === 'desafio', m = Reto.mejor(this.tipo, this.api.store), a = arquero(this.cd.yo); $('enT').textContent = d ? 'Desafíos de tiro' : 'Entrenamiento de precisión'; $('enN').textContent = a.n;
+    $('enD').innerHTML = d ? '<p>Tres tiros seguidos: <b>raso</b>, <b>con efecto</b> y <b>libre</b>. Todos tienen que ser gol. Cada ronda pide más, y el primer fallo termina la racha.</p><p>Cuenta lo que hace el balón: a qué altura llega, cuánto se curva y a qué velocidad sale.</p>' : `<p>Cinco tiros a zonas que cambian de sitio en cada intento. Cuanto más al centro de la zona, más puntos.</p><p class="ley">${ZONAS.map((z, i) => `<i class="z${i}"></i>${z.pts}`).join(' ')} puntos</p>`;
+    $('enM').innerHTML = d ? m.racha ? `Mejor racha: <b>${m.racha}</b>, hasta la ronda ${m.ronda}` : 'Todavía no tienes una racha' : m.pts ? `Mejor ronda: <b>${m.pts} puntos</b>. Más aciertos: ${m.aciertos} de ${TIROS_RONDA}. Mejor precisión: ${m.pre} %` : 'Todavía no tienes una ronda';
+    $('enO').innerHTML = d ? '' : `<h3>Arquero</h3><div class="niv n2" role="radiogroup" aria-label="Arquero">${[['ataja', 'Ataja'], ['quieto', 'Quieto']].map(([k, t]) => `<button role="radio" data-op="arquero" data-v="${k}" aria-checked="${k === this.cr.arquero}">${t}</button>`).join('')}</div>`;
+  }
+  juegaReto() { const c = this.cd; this.api.start({ modo: this.tipo, ronda: null, fase: '', yo: c.yo, rival: c.rival, regla: 'goles', meta: Infinity, dur: 0, dist: 25, d: 0, arquero: this.cr.arquero }); }
+  /** panel discreto durante la partida: qué se pide y cómo va */
+  reto(r) {
+    const d = r.tipo === 'desafio', p = d ? [0, 1, 2].map(i => i < r.i || i === r.i && r.fase === 'pausa' && r.ok ? 'si' : i === r.i ? r.fase === 'pausa' ? 'no' : 'ya' : '') : Array.from({ length: TIROS_RONDA }, (_, i) => r.hechos[i] ? r.hechos[i].ok ? 'si' : 'no' : i === r.hechos.length && r.fase !== 'pausa' ? 'ya' : '');
+    $('reT').textContent = d ? nombre(r.req) : `${r.pts} puntos`; $('reP').innerHTML = p.map(c => `<i class="${c}"></i>`).join(''); $('reS').innerHTML = d ? pista(r.req) : ZONAS.map((z, i) => `<i class="z${i}"></i>${z.pts}`).join(' '); $('reN').innerHTML = d ? `<b>${r.racha}</b>racha` : `<b>${r.aciertos}</b>${r.aciertos === 1 ? 'acierto' : 'aciertos'}`; $('reR').textContent = d ? `Ronda ${r.ronda}` : `Tiro ${Math.min(TIROS_RONDA, r.hechos.length + (r.fase === 'pausa' ? 0 : 1))} de ${TIROS_RONDA}`;
+  }
+  finReto(r) {
+    const d = r.tipo === 'desafio', m = r.marca, est = (n, x) => `<div class="est"><span>${n}</span>${x}</div>`; this.en = 'fin'; $('finT').textContent = r.record ? '¡Nueva mejor marca!' : d ? 'Fin de la racha' : 'Ronda terminada';
+    $('finR').innerHTML = d ? `<span>Racha<small>Ronda ${r.ronda}</small></span><strong>${r.racha}</strong><span>${m.racha}<small>Mejor racha</small></span>` : `<span>Puntos<small>${r.aciertos} de ${TIROS_RONDA}</small></span><strong>${r.pts}</strong><span>${m.pts}<small>Mejor ronda</small></span>`;
+    $('finE').innerHTML = d ? est('Se pedía', nombre(r.req)) + est('Qué pasó', r.cierra) : est('Aciertos', `${r.aciertos} de ${TIROS_RONDA}`) + est('Precisión', `${r.precision} %`) + est('Tiro a tiro', r.hechos.map(h => h.pts).join(' · '));
+    $('finB').innerHTML = `<button class="sec" data-f="inicio">Menú</button><button class="sec" data-f="${r.tipo}">Opciones</button><button class="pri" data-f="revancha">${d ? 'Otra racha' : 'Otra ronda'}</button>`;
+  }
   // ---------- cuadro ----------
   cuadro() {
     const t = this.api.torneo; if (!t) return this.ve('inicio'); const act = T.actual(t), b = $('cuDeja'); delete b.dataset.ok; b.textContent = 'Abandonar'; b.hidden = !act;
@@ -60,7 +83,7 @@ export class Menus {
     $('cuG').innerHTML = ['Cuartos de final', 'Semifinales', 'Final'].map((h, i) => `<div class="col c${i}"><h3>${h}</h3><div class="lista">${t.rondas[i].map(par).join('')}</div></div>`).join('') + `<div class="col c3 ${r ? '' : 'nada'}"><h3>${r ? n : ''}</h3><div class="lista"><div class="cru ${c && c.id === t.yo ? 'cam' : ''}">${r ? `<div class="rey" style="${color(r)}"><img src="${foto(r.id)}" alt=""><b>${r.n}</b><span>${qr.goles} ${qr.goles === 1 ? 'gol' : 'goles'}, ${qr.atajadas} ${qr.atajadas === 1 ? 'atajada' : 'atajadas'}</span></div>` : ''}</div></div></div>`;
   }
   // ---------- partido ----------
-  marcador(p) { const a = arquero(p.yo), b = arquero(p.rival); for (const [i, k] of [['na', a], ['nb', b]]) { $(i).textContent = k.n; $(i).style.setProperty('--k', k.c[0]); } $('reinicia').hidden = p.modo === 'torneo'; $('pzSal').textContent = p.modo === 'torneo' ? 'Guardar y salir' : 'Salir'; $('pzT').textContent = 'Pausa'; }
+  marcador(p) { this.en = 'partido'; const a = arquero(p.yo), b = arquero(p.rival); for (const [i, k] of [['na', a], ['nb', b]]) { $(i).textContent = k.n; $(i).style.setProperty('--k', k.c[0]); } $('reinicia').hidden = p.modo === 'torneo'; $('pzSal').textContent = p.modo === 'torneo' ? 'Guardar y salir' : 'Salir'; $('pzT').textContent = 'Pausa'; }
   presenta(p) { const f = p.ronda === 2; document.body.classList.toggle('final', f); $('prF').textContent = f ? 'Gran final' : p.modo === 'torneo' ? p.fase : `Duelo rápido a ${p.dist} metros`; const L = $('pres').querySelectorAll('.lado'); [p.yo, p.rival].forEach((id, i) => { const a = arquero(id); L[i].style.cssText = color(a); L[i].children[0].textContent = a.n; L[i].children[1].textContent = `${a.nombre}. ${a.estilo}`; }); }
   /** acta del partido con las estadísticas de los dos */
   final(p, S, oro, t) {

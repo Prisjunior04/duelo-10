@@ -22,7 +22,7 @@ export const manos = a => ({ err: .8 * (1 - .35 * s(a.pre)), skill: 1.08 + .08 *
 /** cabeza de la máquina: `d` va de 0 (fácil) a 2 (difícil) y un poco más en las finales. Solo cambia reflejos, puntería y costumbres: nunca recibe la mira del jugador */
 export function perfil(a, d) {
   const N = [NIVEL.facil, NIVEL.normal, NIVEL.dificil], i = Math.min(1, Math.floor(d)), u = d - i, m = k => lerp(N[i][k], N[i + 1][k], u), v = k => N[i][k].map((x, j) => lerp(x, N[i + 1][k][j], u)), r = s(a.rea), p = s(a.pre), f = s(a.pot);
-  return { mu: Math.max(.15, m('mu') * (1 - .26 * r)), noise: Math.max(.08, m('noise') * (1 - .22 * r)), skill: m('skill') * (1 + .07 * r), err: Math.max(.45, m('err') * (1 - .40 * p)), miss: clamp(m('miss') * (1 - .55 * p), .01, .3), pow: v('pow').map(x => clamp(x + .13 * f, .15, .96)), wait: v('wait').map(x => Math.max(.3, x * (1 - .25 * r))), tiros: a.tiros, prisa: clamp(.28 + .24 * r, .08, .6), esquina: [clamp(.9 + 1.0 * p, .5, 2.1), 3.35 - .05 * p] };
+  return { mu: Math.max(.15, m('mu') * (1 - .26 * r)), noise: Math.max(.08, m('noise') * (1 - .22 * r)), vel: m('vel'), apr: m('apr'), skill: m('skill') * (1 + .07 * r), err: Math.max(.45, m('err') * (1 - .40 * p)), miss: clamp(m('miss') * (1 - .55 * p), .01, .3), pow: v('pow').map(x => clamp(x + .13 * f, .15, .96)), wait: v('wait').map(x => Math.max(.3, x * (1 - .25 * r))), tiros: a.tiros, prisa: clamp(.28 + .24 * r, .08, .6), esquina: [clamp(.9 + 1.0 * p, .5, 2.1), 3.35 - .05 * p] };
 }
 /** fuerza global para simular los partidos que no se juegan */
 export const nivelDe = a => a.pot + a.pre + a.rea + a.efe;

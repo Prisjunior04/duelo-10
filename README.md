@@ -2,7 +2,7 @@
 
 Juega: https://prisjunior04.github.io/duelo-10/
 
-Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Dos modos: **Torneo** y **Duelo rápido**. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
 
 ## Modos
 
@@ -10,9 +10,15 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Dos m
 
 **Duelo rápido.** Arquero, rival, distancia entre arcos (25, 30 o 35 m), por goles o por tiempo, y dificultad. Al terminar, "Revancha" repite el partido con la misma configuración.
 
+**Desafíos.** Racha de tiros: raso, con efecto y libre. Todos tienen que ser gol. Cada ronda combina más requisitos (potencia, altura, lado, sentido de la curva), sube las exigencias y mejora al arquero. El primer fallo termina la racha y se guarda la mejor. `Medidor` (js/retos.js) deduce el tipo de tiro del recorrido real del balón: altura en el tramo final, metros que se aparta de la recta de salida y velocidad.
+
+**Entrenamiento.** Cinco tiros por ronda a tres zonas de 50, 100 y 150 puntos que cambian de sitio en cada intento; centrarlos da hasta un 50 % más. Registra aciertos, precisión (cercanía media a una zona) y puntos. El arquero puede atajar o quedarse quieto.
+
 Durante el partido no hay letreros de gol ni repeticiones: festejo de 2 segundos y se sigue. Las jugadas se repiten todas juntas al terminar (tocar la pantalla las salta). En la final, después de la copa.
 
 Si hay empate al acabar el tiempo, gol de oro. Cada arquero tiene potencia, precisión, reacción y efecto, que cambian sus tiros y su forma de jugar. La IA solo reacciona a la pelota después del disparo: no recibe hacia dónde apunta el jugador.
+
+El rival recuerda por dónde llegaron tus últimos ocho tiros del duelo (`IA.patron`). Si repites un lado, se coloca y arranca hacia allí; si cambias, queda a contrapié: tarda más y calcula peor. Reacción, velocidad, margen de error y cuánto se fía de la memoria dependen de la dificultad (`NIVEL`, js/ia.js).
 
 ## Ejecutar
 
@@ -40,6 +46,8 @@ Abre `http://localhost:8000`. Para probarlo en el teléfono, conéctalo a la mis
 Ocho cámaras: tercera persona, detrás del tiro, sobre mi arco (2 m por encima del travesaño y 5 m por detrás), lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente",. En la pausa se eligen también las repeticiones y la calidad gráfica.
 
 El arquero ataja solo lo que le llega al cuerpo y recoge los balones sueltos que tiene cerca. Las estiradas las decides tú.
+
+Los dos arqueros eligen las manos con `Arquero.decide`: dos para lo centrado o controlable, una para lo que obliga a estirarse, y desvío si no pueden quedarse el balón. El guante choca como una placa del tamaño de la mano, y el cuerpo no se desplaza a más de 5,4 m/s en una estirada.
 
 ## Tiros
 
@@ -70,6 +78,7 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/fisica.js      balón: gravedad, arrastre, efecto, bote, rodadura y postes
     js/red.js         malla del arco: tela simulada que choca con el balón y malla hexagonal cosida a ella
     js/ia.js          rival y niveles
+    js/retos.js       desafíos y entrenamiento: medición del tiro, requisitos, zonas y puntos
     js/anim.js        mezcla de animaciones, IK de manos, mirada
     js/golpeo.js      tiro del jugador: arrastre, balón ampliado y plazos
     js/controles.js   táctil, ratón y teclado

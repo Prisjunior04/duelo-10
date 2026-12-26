@@ -27,6 +27,7 @@
 <div id="elige" aria-label="Elige dónde golpear el balón"><i class="reloj"></i><canvas id="bola"></canvas><span id="marca"></span>
   <span class="g ar">A ras</span><span class="g ab">Sube</span><svg class="g iz" viewBox="0 0 34 34"><path d="M9 31C5 19 12 9 25 9M18 3l7 6-7 6"/></svg><svg class="g de" viewBox="0 0 34 34"><path d="M25 31C29 19 22 9 9 9M16 3L9 9l7 6"/></svg></div>
 <div id="hud"><div class="fila a"><span class="n" id="na"></span><b id="sa">0</b></div><div class="fila b"><span class="n" id="nb"></span><b id="sb">0</b></div><span id="clk">2:00</span></div>
+<div id="reto" role="status"><div class="reA"><span id="reR"></span><b id="reT"></b><span id="reS"></span><div id="reP"></div></div><div id="reN"></div></div>
 <nav id="barra">
   <button id="bCam" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5"/></svg></button>
   <button id="son" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
@@ -39,6 +40,7 @@
   <div class="modos">
     <button class="modo pri" data-va="torneo"><b>Torneo</b><span id="subTorneo"></span></button>
     <button class="modo claro" data-va="duelo"><b>Duelo rápido</b><span id="subDuelo"></span></button>
+    <div class="par2"><button class="modo osc" data-va="desafio"><b>Desafíos</b><span id="subDesafio"></span></button><button class="modo osc" data-va="precision"><b>Entrenamiento</b><span id="subPrecision"></span></button></div>
     <div class="links"><button data-va="ajustes">Ajustes</button><button data-va="ayuda">Cómo se juega</button></div>
   </div>
 </section>
@@ -46,8 +48,9 @@
 <section class="capa pant rueda" id="p-reglas"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Reglas del torneo</h2></header><div class="ops" id="reO"></div><button class="pri" id="reOk">Empezar torneo</button></section>
 <section class="capa pant" id="p-cuadro"><header><button class="atras" data-va="atras" aria-label="Menú principal"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="cuT"></h2><button class="sec chico" id="cuDeja">Abandonar</button><button class="pri chico" id="cuOk"></button></header><div id="cuG"></div></section>
 <section class="capa pant rueda" id="p-duelo"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Duelo rápido</h2></header><div id="duK"></div><div class="ops" id="duO"></div><button class="pri" id="duOk">Jugar</button></section>
+<section class="capa pant rueda" id="p-reto"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="enT"></h2></header><div id="enD"></div><p id="enM"></p><div class="ops" id="enO"></div><p class="enY">Juegas con <b id="enN"></b><button id="enK">Cambiar</button></p><button class="pri" id="enOk">Empezar</button></section>
 <section class="capa pant rueda" id="p-ayuda"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Cómo se juega</h2></header>
-  <dl><dt>Muévete</dt><dd>Pulgar en la zona izquierda de la pantalla.</dd><dt>Ataja</dt><dd>Lo que va al cuerpo lo atajas solo. Para lo demás, lánzate con Izquierda y Derecha o desliza en el campo; hacia arriba es una estirada alta.</dd><dt>Apunta</dt><dd>Toca el balón y arrastra hacia atrás: sale al lado contrario, y más lejos es más fuerte. Vuelve al balón para cancelar.</dd><dt>Golpea</dt><dd>Al soltar, toca el balón grande. Centro: recto. Abajo: sube. Arriba: a ras. A un lado: se curva hacia el otro. Si no eliges a tiempo, sale recto.</dd><dt>Cambia</dt><dd>Mano, volea o balón a los pies. Justo después de atajar, con la mano sale un contraataque más rápido.</dd></dl></section>
+  <dl><dt>Muévete</dt><dd>Pulgar en la zona izquierda de la pantalla.</dd><dt>Ataja</dt><dd>Lo que va al cuerpo lo atajas solo. Para lo demás, lánzate con Izquierda y Derecha o desliza en el campo; hacia arriba es una estirada alta.</dd><dt>Apunta</dt><dd>Toca el balón y arrastra hacia atrás: sale al lado contrario, y más lejos es más fuerte. Vuelve al balón para cancelar.</dd><dt>Golpea</dt><dd>Al soltar, toca el balón grande. Centro: recto. Abajo: sube. Arriba: a ras. A un lado: se curva hacia el otro. Si no eliges a tiempo, sale recto.</dd><dt>Cambia</dt><dd>Mano, volea o balón a los pies. Justo después de atajar, con la mano sale un contraataque más rápido.</dd><dt>Varía</dt><dd>El rival recuerda por dónde pateas. Si repites un lado lo espera ahí; si cambias, lo sorprendes.</dd></dl></section>
 <div id="pres" class="capa"><p id="prF"></p><div class="vs"><div class="lado"><b></b><span></span></div><i>contra</i><div class="lado der"><b></b><span></span></div></div><span class="salta">Toca para saltar</span></div>
 <section class="capa rueda" id="pausa"><div class="caja">
   <h2 id="pzT">Pausa</h2>
