@@ -4,6 +4,29 @@ Juega: https://prisjunior04.github.io/duelo-10/
 
 Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
 
+## Tienda
+
+53 productos de pago y dos diseños gratuitos (el balón y el uniforme originales). Todo es cosmético: no cambia la física, el tamaño del balón ni los atributos.
+
+| Archivo | Qué contiene |
+| --- | --- |
+| `js/precios.js` | **Todos los precios y recompensas.** Es el único sitio donde se cambian |
+| `js/catalogo.js` | Nombres, rarezas, descripciones y piezas de cada paquete |
+| `js/tienda.js` | Monedas, compras, inventario, equipamiento y reto diario (clave `duelo10-tienda` de `localStorage`) |
+| `js/tiendaUI.js` | Pantalla de la tienda |
+| `js/equipo.js` | Descarga bajo demanda, ajuste de las prendas al esqueleto de cada arquero y estadios |
+| `js/anuncios.config.js`, `js/anuncios.js` | Anuncios recompensados |
+
+Un partido solo descarga lo equipado; en la tienda, cada modelo se pide al mirarlo y se liberan los que quedan atrás.
+
+Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`), y los festejos, de `blender/02_animaciones.py -- tienda`. Los `.blend` están en `blender/blend/tienda/`.
+
+### Activar los anuncios
+
+El juego viene sin proveedor: el botón aparece apagado y lo dice. Para activarlo con Google H5 Games Ads hace falta una cuenta aprobada y el juego publicado en su dominio. Después, en `js/anuncios.config.js`, pon `proveedor: 'h5games'` y tu `cliente`, y prueba con `prueba: true` antes de publicar. Las etiquetas de contenido infantil, de menores de la edad de consentimiento y de anuncios sin personalizar vienen encendidas. Las monedas solo se entregan cuando el proveedor confirma `adViewed`. La integración se probó con un proveedor de mentira dentro de las pruebas, no con anuncios reales.
+
+Las monedas se guardan en el navegador. No hay servidor, así que alguien con conocimientos puede cambiarlas en su propio teléfono.
+
 ## Modos
 
 **Carrera.** Veinte torneos de cinco partidos (principiantes, amateur, semiprofesional, profesional y élite) contra cien rivales. Se empieza con 20 de 100 en diez atributos. Cada victoria da experiencia y 3 puntos de mejora; ganar un torneo da 5 más, el trofeo y abre el siguiente. Perder no quita nada: se reintenta el mismo partido. Las victorias en torneos ya ganados dan 1 punto. Los cuatro primeros partidos se juegan a 3 goles y la final a 5, de noche y con la copa en el campo. Todo se guarda solo, también a mitad de partido.
@@ -155,6 +178,8 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.
 
+- `node pruebas/tienda.mjs`: compras, paquetes, recompensas, reto diario, guardados dañados y anuncios. No necesita navegador.
+- `node pruebas/tienda_flujo.cjs compra|premios|fisica [url] [carpeta]`: compra y equipa con la interfaz real, recarga, juega, cobra premios y comprueba que un partido con la misma semilla sale idéntico con y sin cosméticos.
 - `node pruebas/sonido.cjs [url] [carpeta]`: juega con la interfaz real y comprueba qué suena en cada momento (disparo, atajada, postes, gol, fuera, pausa, final y copa). Con una carpeta, guarda además la grabación.
 
 Las `.cjs` usan Playwright.

@@ -1,0 +1,50 @@
+// Carga bajo demanda de lo que se compra en la tienda y lo adapta al motor: mallas con el esqueleto del juego, texturas, clips y escenarios. Un partido solo descarga lo equipado.
+import { parseGLB } from './glb.js';
+import { buildClips, measure, repartePeso, HUESOS, GIROS } from './anim.js';
+import { invert } from './render.js';
+import { M, V } from './mates.js';
+import { producto } from './catalogo.js';
+const RUTA = 'assets/tienda/';
+const trae = async (u, como) => { const r = await fetch(RUTA + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[como](); }, foto = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${RUTA}texturas/${n}.webp`; });
+/** luz de cada estadio: horizonte, cenit, suelo, color del sol y estrellas */
+export const TEMAS = {
+  volcan: { h: [.95, .30, .10], c: [.10, .025, .05], s: [.032, .024, .022], l: [1.06, .86, .72], e: .25 }, orbital: { h: [.10, .06, .34], c: [.004, .004, .030], s: [.012, .015, .050], l: [.86, .90, 1.06], e: 1 },
+  palacio: { h: [.98, .72, .44], c: [.16, .36, .72], s: [.42, .31, .17], l: [1.08, .98, .84], e: 0 }, glaciar: { h: [.66, .86, .98], c: [.07, .24, .56], s: [.62, .74, .84], l: [.96, 1.0, 1.06], e: .15 }
+};
+export class Equipo {
+  constructor(RX, skin, clips) { this.RX = RX; this.skin = skin; this.clips = clips; this.r = new Map(); }
+  /** recurso de un producto, cargado una sola vez */
+  pide(id) { let q = this.r.get(id); if (!q) { q = { id }; q.p = this.carga(producto(id)).then(d => { q.d = d; return d; }); q.p.catch(() => this.r.delete(id)); this.r.set(id, q); } return q.p; }
+  ya(id) { const q = this.r.get(id); return q && q.d || null; }
+  async mapas(n) { const [c, r, m] = await Promise.all([foto(n + '_c'), foto(n + '_n'), foto(n + '_m')]), t = (i, srgb) => this.RX.texture(i, { srgb, repeat: true }); return [t(c, true), t(r, false), t(m, false)]; }
+  async carga(p) {
+    const { cat, clave, id } = p, RX = this.RX;
+    if (cat === 'balon') { const [g, tex] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), this.mapas(id)]); return { malla: RX.mesh(g.meshes[0]), tex }; }
+    if (cat === 'guante' || cat === 'bota' || cat === 'acc') { const [g, tex] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), this.mapas(id)]); return { g, tex, en: new Map() }; }
+    if (cat === 'kit') { const [c, m] = await Promise.all([foto(id + '_c'), foto(id + '_m')]); return { tex: [RX.texture(c), RX.texture(m, { srgb: false })] }; }
+    if (cat === 'efecto') return { tex: [RX.texture(await foto('destello_' + clave))] };
+    if (cat === 'estadio') return { mallas: (await trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB)).meshes.map(RX.mesh), tex: [], tema: TEMAS[clave] };
+    if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
+    if (cat === 'tarjeta') await foto(id); return {};
+  }
+  /** mallas de una prenda ajustadas al esqueleto de un arquero: cada punto conserva su sitio respecto a los huesos */
+  prenda(id, model) {
+    const d = this.ya(id); if (!d || !d.g) return null; let q = d.en.get(model.id); if (q) return q; const { g } = d, S = model.skin, ix = g.skin.names.map(n => S.names.indexOf(n)), T = g.skin.names.map((_, j) => M.mul(invert(S.ibm.subarray(ix[j] * 16, ix[j] * 16 + 16)), g.skin.ibm.subarray(j * 16, j * 16 + 16)));
+    const meshes = g.meshes.map(m => {
+      const n = m.pos.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), joi = new Uint8Array(n * 4);
+      for (let v = 0; v < n; v++) { const p = [0, 0, 0], q = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = m.wei[v * 4 + k], j = m.joi[v * 4 + k]; joi[v * 4 + k] = ix[j]; if (!w) continue; const A = T[j]; for (let i = 0; i < 3; i++) { p[i] += w * (A[i] * m.pos[v * 3] + A[4 + i] * m.pos[v * 3 + 1] + A[8 + i] * m.pos[v * 3 + 2] + A[12 + i]); q[i] += w * (A[i] * m.nor[v * 3] + A[4 + i] * m.nor[v * 3 + 1] + A[8 + i] * m.nor[v * 3 + 2]); } } pos.set(p, v * 3); nor.set(q, v * 3); }
+      return { ...m, pos, nor, joi, wei: m.wei.slice() };
+    });
+    let a = [9, 9, 9], b = [-9, -9, -9]; const cen = {}; for (const s of ['l', 'r']) { a = [9, 9, 9]; b = [-9, -9, -9]; const P = meshes[0].pos; for (let i = 0; i < P.length; i += 3) if (P[i] * (s === 'l' ? 1 : -1) > 0) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], P[i + k]); b[k] = Math.max(b[k], P[i + k]); } cen[s] = { a, b, c: V.lerp(a, b, .5) }; }
+    repartePeso({ skin: S, meshes }); const L = meshes.map(m => this.RX.mesh(m)), lod = L.filter(m => m.node.endsWith('_lod')); q = { parts: L.filter(m => !m.node.endsWith('_lod')), lod, tex: d.tex, cen, skin: S }; d.en.set(model.id, q); return q;
+  }
+  /** todo lo que lleva puesto un arquero, listo para dibujar. `ids`: productos equipados que ya cargaron */
+  viste(k, ids) {
+    const l = { piezas: [], corte: 9 }; for (const id of ids) { const p = producto(id), d = p && this.ya(id); if (!d) continue; if (p.cat === 'kit') l.kit = d.tex; else if (d.g) { const q = this.prenda(id, k.model); l.piezas.push(q); if (p.cat === 'guante') l.guantes = q; if (p.cat === 'bota') l.botas = q; if (id === 'acc_gorra' || id === 'acc_casco') { const s = k.model.skin, h = s.names.indexOf('head') * 16, I = invert(s.ibm.subarray(h, h + 16)); l.corte = I[13] + (id === 'acc_gorra' ? .092 : .045); } } }
+    return l;
+  }
+  /** libera lo que no está puesto ni a la vista */
+  poda(vivos, modelo) { for (const [id, q] of this.r) { if (!q.d) continue; if (vivos.has(id)) { if (q.d.en) for (const [k, e] of q.d.en) if (k !== modelo) { this.RX.suelta([...e.parts, ...e.lod], []); q.d.en.delete(k); } continue; } const d = q.d, m = []; if (d.malla) m.push(d.malla); if (d.mallas) m.push(...d.mallas); if (d.en) for (const e of d.en.values()) m.push(...e.parts, ...e.lod); this.RX.suelta(m, d.tex || []); this.r.delete(id); } }
+}
+/** matrices para enseñar una prenda sola: cada lado se gira por su cuenta. `m(s)` devuelve la matriz del lado 'l', 'r' o '' */
+export function sueltas(skin, m, out) { const lado = n => /_l$/.test(n) ? 'l' : /_r$/.test(n) ? 'r' : '', C = { l: m('l'), r: m('r'), '': m('') }; for (let i = 0; i < HUESOS; i++) { const A = C[i < skin.names.length ? lado(skin.names[i]) : GIROS[i - skin.names.length].s]; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[i * 12 + r * 4 + c] = A[c * 4 + r]; } return out; }

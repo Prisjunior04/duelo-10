@@ -27,6 +27,17 @@ export const ESCENAS = {
     paso(t, dt, K) { if (t > 2.4) respira(t - 2.4, K[0]); },
     cam(t, asp) { return { key: 'el' + (this.off || 0), ...hero(t, asp, this.off || .20, this.plano) }; }
   },
+  // tienda: `v` dice qué se enseña (una pieza suelta, el arquero o el estadio) y cuánto lo ha girado el dedo
+  tienda: {
+    v: { modo: 'objeto', yaw: 0, pitch: 0 },
+    arma(K, X) { X.balon = this.v.balon ? [.62, .11, .35] : [0, .11, -200]; this.fest = null; this.tF = -9; const k = K[0]; if (!k) return; k.reset(true); k.p = [0, 0, 0]; k.yaw = 0; k.actua('desafio', { yaw: 0, fade: 0 }); },
+    paso(t, dt, K) { const k = K[0], v = this.v; if (!k || !k.guion) return; if (v.fest && (v.fest !== this.fest || t - this.tF > 4.2)) { this.fest = v.fest; this.tF = t; k.guion = null; k.actua(v.fest, { yaw: v.yaw, fade: .15, luego: 'desafio' }); } else if (!v.fest) this.fest = null; k.guion.yaw = v.yaw; },
+    cam(t, asp) {
+      const v = this.v, off = .60; if (v.modo === 'estadio') { const a = v.yaw + t * .05; return { key: 'tiE', ...encuadra([Math.sin(a) * 10, 2.6, Math.cos(a) * 10], [-Math.sin(a) * 20, 6.4, -Math.cos(a) * 20], .95, .34, asp) }; }
+      if (v.modo === 'cuerpo') return { key: 'tiC', ...encuadra([0, 1.35, 7], [0, .84, 0], .44, off, asp) };
+      return { key: 'tiO', ...encuadra([0, 1.32, 4.6], [0, 1.04, 0], .42, off, asp) };
+    }
+  },
   // los dos frente a frente
   duelo: {
     arma(K, X) { K.forEach((k, i) => { const s = i ? 1 : -1; k.reset(true); k.p = [s * .92, 0, .6]; k.yaw = -s * .95; k.actua('desafio', { yaw: -s * .95, fade: 0 }); k.guion.t = i * 1.7; }); X.balon = [0, .11, .95]; }, dorsal: 1,
