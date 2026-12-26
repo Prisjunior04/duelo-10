@@ -1,42 +1,79 @@
-// Sonido sintetizado: viento, pájaros, silbato, guantes, patadas, palo y red (sin archivos externos).
-let A = null, master, sala, noiseB, on = true; const last = {};
+// Motor de sonido (Web Audio): carga las grabaciones una vez, las reutiliza y mezcla en dos canales, efectos y ambiente. Qué suena y cuándo lo decide sonidos.js.
+/** archivos de assets/audio. v: volumen base · amb: va por el canal de ambiente · P: periodo exacto de un bucle (s) */
+const n = (a, k) => Array.from({ length: k }, (_, i) => `${a}_${i + 1}`);
+const BANCO = {
+  // balón
+  patada_suave: { f: n('patada_suave', 2), v: .62 }, patada: { f: n('patada', 3), v: .85 }, patada_fuerte: { f: n('patada_fuerte', 2), v: 1 }, bote: { f: n('bote', 3), v: .6 }, roce: { f: n('roce', 2), v: .3 }, rueda: { v: .3, P: 3.4 },
+  poste_izq: { f: ['poste_1'], v: .95 }, poste_der: { f: ['poste_2'], v: .95 }, travesano: { v: .95 }, red: { f: n('red', 2), v: .9 }, red_tensa: { v: .7 }, red_vuelve: { v: .28 }, pasa: { f: n('pasa', 3), v: .4 },
+  // arquero
+  paso: { f: n('paso', 6), v: .26 }, desliza: { f: n('desliza', 2), v: .34 }, salto: { v: .5 }, caida: { f: n('caida', 2), v: .7 }, guante: { f: n('guante', 3), v: .85 }, blocaje: { f: n('blocaje', 2), v: .85 }, despeje: { f: n('despeje', 2), v: .85 }, roza: { f: n('roza', 2), v: .4 }, cuerpo: { v: .6 }, toma: { v: .4 }, respira: { f: n('respira', 3), v: .16 },
+  // árbitro
+  silbato: { v: .30 }, silbato_corto: { v: .26 }, silbato_final: { v: .30 },
+  // interfaz
+  ui_toca: { v: .22 }, ui_elige: { v: .20 }, ui_entra: { v: .16 }, ui_vuelve: { v: .20 }, pausa: { v: .20 }, mejora: { v: .34 }, nivel: { v: .30 }, desbloqueo: { v: .42 },
+  // público
+  publico: { v: .30, amb: 1, P: 16.2 }, tension: { v: .30, amb: 1, P: 12 }, gol: { f: n('gol', 2), v: .50, amb: 1 }, gol_rival: { v: .32, amb: 1 }, uy: { f: n('uy', 2), v: .46, amb: 1 }, paradon: { v: .50, amb: 1 }, lamento: { f: n('lamento', 2), v: .36, amb: 1 }, campeon_publico: { v: .50, amb: 1 },
+  // música breve
+  torneo: { v: .55 }, presenta: { v: .45 }, victoria: { v: .5 }, derrota: { v: .5 }, campeon: { v: .62 }
+};
+/** nivel de salida: pensado para el altavoz de un teléfono; el limitador contiene los picos */
+const SALIDA = 1.9, VOCES = 20, BUF = new Map(), ult = new Map(), rev = new Map();
+let A = null, master, bus = {}, baja, eco, voces = 0, despierta = 0, oculto = false, guardaP = null, pide = null;
+const P = { g: .8, a: .7, e: .9, mudo: false };
+const curva = v => v * v, lim = (v, a, b) => Math.max(a, Math.min(b, v)), t0 = () => A.currentTime;
+const va = (p, v, tau) => { p.cancelScheduledValues(t0()); p.setTargetAtTime(v, t0(), tau); };
 export const audio = {
-  start() {
-    if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); master = A.createGain(); master.gain.value = on ? .8 : 0;
-    const c = A.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = .002; c.release.value = .16; master.connect(c).connect(A.destination);
-    const N = A.sampleRate * 3; noiseB = A.createBuffer(1, N, A.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < N; i++) d[i] = Math.random() * 2 - 1;
-    // reflejo leve del campo abierto: corto y muy bajo
-    const ir = A.createBuffer(2, A.sampleRate * .35, A.sampleRate); for (let k = 0; k < 2; k++) { const x = ir.getChannelData(k); let y = 0; for (let i = 0; i < x.length; i++) { const t = i / x.length; y += ((Math.random() * 2 - 1) - y) * .35; x[i] = y * Math.exp(-t * 6) * (t < .05 ? .2 : 1); } } sala = A.createConvolver(); sala.buffer = ir; const sg = A.createGain(); sg.gain.value = .10; sala.connect(sg).connect(master);
-    // viento: ruido grave con ráfagas lentas e independientes
-    for (const [f, q, g] of [[150, .5, .060], [420, .6, .022], [1900, .5, .005]]) { const s = A.createBufferSource(); s.buffer = noiseB; s.loop = true; s.playbackRate.value = .5 + Math.random() * .3; const b = A.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const v = A.createGain(); v.gain.value = g; for (const r of [.07, .19]) { const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = r + Math.random() * .05; lg.gain.value = g * .4; l.connect(lg).connect(v.gain); l.start(); } s.connect(b).connect(v).connect(master); s.start(0, Math.random() * 2); }
-    const canta = () => { if (A.state === 'running' && !document.hidden) pajaro(); setTimeout(canta, 3500 + Math.random() * 8000); }; setTimeout(canta, 2500);
+  /** solo para las pruebas: con una lista aquí, se apunta todo lo que suena */
+  anota: null,
+  /** descarga y decodifica todo una sola vez, primero lo que hace falta al jugar. Un contexto sin salida decodifica fuera del hilo principal y sin esperar al primer toque */
+  carga() {
+    if (pide) return pide; const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return pide = Promise.resolve(); const dec = new O(1, 1, 44100), L = Object.entries(BANCO).sort((a, b) => !!a[1].amb - !!b[1].amb).flatMap(([k, s]) => s.f || [k]);
+    const uno = async () => { for (let f; (f = L.shift());) { try { const r = await fetch(`assets/audio/${f}.mp3`); if (!r.ok) throw new Error(r.status); const d = await r.arrayBuffer(), b = await new Promise((ok, no) => { const p = dec.decodeAudioData(d, ok, no); if (p && p.catch) p.catch(no); }); BUF.set(f, { b, ini: inicio(b) }); } catch (e) { console.warn('Sin sonido: assets/audio/' + f + '.mp3', e); } } };          // si falta un archivo, el juego sigue sin él
+    return pide = Promise.all([uno(), uno(), uno()]);
   },
-  toggle() { on = !on; if (master) master.gain.value = on ? .8 : 0; return on; },
-  pause(p) { if (A) p ? A.suspend() : A.resume(); }
+  /** se llama en cada toque: crea la salida en el primero y la recupera si el sistema la detuvo (llamada, cambio de aplicación) */
+  start() {
+    if (oculto) return; if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { A = new C({ latencyHint: 'interactive' }); } catch (_) { A = new C(); } monta(); } if (A.state !== 'running') { despierta = performance.now(); const p = A.resume(); if (p && p.catch) p.catch(() => {}); }
+  },
+  /** otra aplicación, otra pestaña o el teléfono en vertical: todo el sonido se detiene y luego sigue donde estaba */
+  pause(p) { oculto = p; if (!A) return; if (p) A.suspend(); else this.start(); },
+  get activo() { return !!A && !oculto && (A.state === 'running' || performance.now() - despierta < 400); },
+  /** en qué momento de la salida estamos (s), para espaciar sonidos */
+  get t() { return A ? A.currentTime : 0; },
+  // ---------- preferencias ----------
+  prefs: P,
+  lee(txt, fija) { guardaP = fija; try { const o = JSON.parse(txt || '{}'); for (const k of 'gae') if (Number.isFinite(o[k])) P[k] = lim(o[k], 0, 1); P.mudo = o.mudo === true; } catch (_) {} },
+  pon(k, v) { P[k] = v; volumen(); guardaP && guardaP(JSON.stringify(P)); },
+  // ---------- sonar ----------
+  /** v: volumen 0..1 · tono: velocidad · pan: -1..1 · eco: rebote lejano del estadio · en: retraso (s) · cada: tiempo mínimo entre dos iguales (s) · opaco: corte de agudos (Hz) */
+  suena(k, { v = 1, tono = 1, pan = 0, eco: e = 0, en = 0, cada = 0, opaco = 0, vario = .03 } = {}) {
+    const s = BANCO[k]; if (!s || !this.activo || v <= .01) return null; if (cada && t0() - (ult.get(k) ?? -9) < cada) return null; const L = s.f || [k]; let i = L.length > 1 ? Math.random() * L.length | 0 : 0; if (L.length > 1 && i === rev.get(k)) i = (i + 1) % L.length;          // nunca la misma toma dos veces seguidas
+    const q = BUF.get(L[i]); if (!q || voces >= VOCES && !s.amb) return null; ult.set(k, t0()); rev.set(k, i); if (this.anota) this.anota.push({ k, f: L[i], v: +v.toFixed(2), tono: +tono.toFixed(2), pan: +pan.toFixed(2), en, t: +t0().toFixed(3) });
+    const o = A.createBufferSource(), g = A.createGain(), T = t0() + en, r = tono * (1 + (Math.random() * 2 - 1) * vario); o.buffer = q.b; o.playbackRate.value = r; g.gain.value = s.v * lim(v, 0, 1.2); let u = o; if (opaco) { const b = A.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = opaco; u.connect(b); u = b; } u.connect(g); u = g;
+    if (pan && A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = lim(pan, -.75, .75); u.connect(p); u = p; } u.connect(s.amb ? baja : bus.e); if (e) { const x = A.createGain(); x.gain.value = e; u.connect(x); x.connect(eco); }
+    voces++; o.onended = () => { voces--; u.disconnect(); }; o.start(T, q.ini); return { apaga(seg = .3) { try { g.gain.setTargetAtTime(0, t0(), seg / 3); o.stop(t0() + seg * 2); } catch (_) {} } };
+  },
+  /** bucle continuo que se crea una sola vez y solo cambia de volumen y tono. `anchos`: copias desfasadas y abiertas a los lados, para dar anchura con un sonido mono */
+  bucle(k, v, tono = 1, tau = .3, anchos = [0]) {
+    const s = BANCO[k]; if (!A) return; let l = s.vivo; if (!l) { const q = BUF.get(k); if (!q || v <= .001) return; const g = A.createGain(); g.gain.value = 0; g.connect(s.amb ? baja : bus.e);
+      l = s.vivo = { g, v: 0, tono, o: anchos.map((p, i) => { const o = A.createBufferSource(); o.buffer = q.b; o.loop = true; o.loopStart = .1; o.loopEnd = .1 + s.P; let u = o; if (p && A.createStereoPanner) { u = A.createStereoPanner(); u.pan.value = p; o.connect(u); } u.connect(g); o.start(0, .1 + s.P * i / anchos.length); return o; }) }; }
+    v *= s.v; if (Math.abs(v - l.v) > .004 || !v && l.v) { l.v = v; va(l.g.gain, v, tau); } if (Math.abs(tono - l.tono) > .02) { l.tono = tono; for (const o of l.o) va(o.playbackRate, tono, .06); }
+  },
+  /** el público se aparta un instante para que se oiga el balón */
+  aparta(k = .5, seg = .3) { if (!this.activo) return; const g = baja.gain; g.cancelScheduledValues(t0()); g.setTargetAtTime(k, t0(), .012); g.setTargetAtTime(1, t0() + seg, .22); },
+  /** pausa del partido: el ambiente baja a un murmullo y vuelve al seguir */
+  fondo(v) { if (A && bus.v !== v) { bus.v = v; va(bus.a.gain, curva(P.a) * v, .12); } },
+  /** para las pruebas: la salida y cuántas voces y bucles hay vivos */
+  get salida() { return { A, master, voces, bucles: Object.keys(BANCO).filter(k => BANCO[k].vivo), listos: BUF.size, total: Object.entries(BANCO).reduce((s, [, b]) => s + (b.f ? b.f.length : 1), 0) }; }
 };
-const j = (x, r = .08) => x * (1 + (Math.random() * 2 - 1) * r);
-/** evita que un mismo contacto suene varias veces seguidas */
-const una = (k, s) => { if (!A || A.currentTime - (last[k] || -9) < s) return false; last[k] = A.currentTime; return true; };
-function sale(v, eco) { v.connect(master); if (eco) { const e = A.createGain(); e.gain.value = eco; v.connect(e).connect(sala); } }
-function noise(f, q, g, d, { type = 'bandpass', at = 0, atk = 0, f1, eco = 0 } = {}) { if (!A || g < .002) return; const t = A.currentTime + at, s = A.createBufferSource(), b = A.createBiquadFilter(), v = A.createGain(); s.buffer = noiseB; b.type = type; b.frequency.setValueAtTime(j(f), t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + d); b.Q.value = q; v.gain.setValueAtTime(atk ? .0008 : g, t); if (atk) v.gain.exponentialRampToValueAtTime(g, t + atk); v.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(v); sale(v, eco); s.start(t, Math.random() * 2); s.stop(t + d); }
-function tone(f0, f1, g, d, { type = 'sine', at = 0, eco = 0 } = {}) { if (!A || g < .002) return; const t = A.currentTime + at, o = A.createOscillator(), v = A.createGain(), r = j(1, .04); o.type = type; o.frequency.setValueAtTime(f0 * r, t); o.frequency.exponentialRampToValueAtTime(f1 * r, t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(v); sale(v, eco); o.start(t); o.stop(t + d); }
-/** trino corto y lejano */
-function pajaro() { const f = 2600 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4), g = .005 + Math.random() * .007; for (let i = 0; i < n; i++) tone(f * (1 + Math.random() * .12), f * (.82 + Math.random() * .3), g, .07 + Math.random() * .06, { at: i * (.11 + Math.random() * .03), eco: 1.5 }); }
-export const sfx = {
-  bote: f => { if (!una('bote', .05)) return; const k = Math.min(1, f / 9); tone(165, 70, .42 * k, .09); noise(520, .8, .22 * k, .06); noise(3800, .7, .06 * k, .05); },
-  palo: f => { if (!una('palo', .08)) return; const k = Math.min(1, .25 + f / 14); noise(2600, .7, .3 * k, .025); for (const [h, g, d] of [[418, .24, .5], [1132, .17, .75], [2210, .09, .5], [3470, .04, .3]]) tone(h, h * .992, g * k, d, { eco: .5 }); tone(180, 90, .35 * k, .08); },
-  // la red: golpe sordo del balón contra las cuerdas, roce del nailon y el paño que vuelve. El fondo suena más grave y largo; el techo, más seco
-  red: (f, pano = 'fondo') => { if (!una('red', .3)) return; const k = Math.min(1, Math.max(.12, (f || 6) / 30)), m = pano === 'fondo' ? 1 : pano === 'lateral' ? 1.18 : 1.35, d = (.16 + .30 * k) / m; tone(150 * m, 62 * m, .34 * k, .09 + .05 * k); noise(5200 * m, .6, .10 + .30 * k, d * .7, { atk: .008, f1: 2300 }); noise(1700 * m, .7, .06 + .26 * k, d * 1.4, { atk: .02, f1: 520, eco: .3 }); noise(6000, 1.6, .07 * k, .3, { at: .10 + .06 * k, atk: .05 }); if (k > .5) noise(2400 * m, .8, .06 * k, .26, { at: .32, atk: .06, f1: 1200 }); },
-  guante: f => { if (!una('guante', .07)) return; const k = Math.min(1, .4 + f / 20); noise(1500, .8, .55 * k, .035, { eco: .3 }); noise(480, .8, .5 * k, .08); tone(210, 95, .32 * k, .07); },
-  cuerpo: () => { if (!una('cuerpo', .1)) return; tone(115, 52, .5, .13); noise(320, .8, .32, .09); },
-  atrapa: f => { const k = Math.min(1, .45 + (f || 8) / 26); noise(980, .8, .7 * k, .05, { eco: .35 }); tone(170, 82, .5 * k, .11); noise(2900, .9, .14, .09, { at: .035, atk: .02 }); },
-  pie: (f, pw = .5) => { const k = Math.min(1, .15 + f / 34); tone(205 - pw * 45, 42, 1.05 * k, .12 + .05 * pw, { eco: .35 }); tone(420, 120, .30 * k, .035); noise(2900, .8, .48 * k, .02); noise(700, .8, .40 * k, .065); if (pw > .6) noise(1500, .5, .16 * pw, .34, { at: .03, f1: 380 }); },
-  mano: f => { const k = Math.min(1, f / 20); noise(700, .7, .26 * k, .2, { atk: .06, f1: 1900 }); noise(2500, 1, .08 * k, .04, { at: .05 }); },
-  caida: () => { tone(88, 40, .5, .18); noise(420, .5, .3, .16); noise(3000, .6, .06, .22, { at: .04, atk: .04 }); },
-  silbato: (n = 1) => { if (!A) return; for (let i = 0; i < n; i++) { const d = i === n - 1 ? .6 : .2, t = A.currentTime + i * .3, g = A.createGain(), l = A.createOscillator(), lg = A.createGain(); l.frequency.value = 38; lg.gain.value = 95; l.connect(lg); g.gain.setValueAtTime(.0008, t); g.gain.linearRampToValueAtTime(.085, t + .02); g.gain.setValueAtTime(.085, t + d - .05); g.gain.linearRampToValueAtTime(.0008, t + d); for (const f of [2870, 3120]) { const o = A.createOscillator(); o.type = 'triangle'; o.frequency.value = f; lg.connect(o.frequency); o.connect(g); o.start(t); o.stop(t + d); } l.start(t); l.stop(t + d); sale(g, .5); noise(3000, 3, .05, d, { at: i * .3, atk: .02 }); } },
-  // avisos discretos: aquí no hay público
-  gol: () => { for (const [f, t] of [[523, .25], [659, .36], [784, .47], [1047, .60]]) tone(f, f * .998, .10, .55, { type: 'triangle', at: t, eco: .8 }); },
-  fanfarria: () => { for (const [f, t, d] of [[392, 0, .18], [392, .2, .14], [523, .36, .42], [659, .82, .2], [784, 1.04, .9]]) { tone(f, f, .10, d, { type: 'triangle', at: t, eco: .7 }); tone(f * 1.5, f * 1.5, .035, d, { type: 'triangle', at: t, eco: .7 }); } },
-  aplauso: () => { for (const [f, t] of [[587, .12], [880, .21]]) tone(f, f * .998, .07, .32, { type: 'triangle', at: t, eco: .6 }); },
-  uy: () => tone(392, 262, .06, .32, { type: 'triangle', at: .15, eco: .6 })
-};
+/** dónde empieza de verdad el sonido: algunos navegadores dejan el silencio que añade el MP3, y un golpe tiene que sonar al instante */
+function inicio(b) { const d = b.getChannelData(0), m = Math.min(d.length, b.sampleRate * .09 | 0); let i = 0; while (i < m && Math.abs(d[i]) < .02) i++; return i >= m ? 0 : Math.max(0, i / b.sampleRate - .002); }
+function monta() {
+  const c = A.createDynamicsCompressor(); c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 10; c.attack.value = .003; c.release.value = .18; master = A.createGain(); master.connect(c); c.connect(A.destination);          // limitador: muchos golpes a la vez no saturan el altavoz
+  for (const k of 'ea') { bus[k] = A.createGain(); bus[k].connect(master); } bus.v = 1; baja = A.createGain(); baja.connect(bus.a);
+  eco = A.createDelay(.5); eco.delayTime.value = .17; const f = A.createBiquadFilter(), g = A.createGain(); f.type = 'lowpass'; f.frequency.value = 1800; g.gain.value = .32; eco.connect(f); f.connect(g); g.connect(bus.e);          // un solo rebote: mucho más barato que una reverberación
+  master.gain.value = P.mudo ? 0 : curva(P.g) * SALIDA; bus.e.gain.value = curva(P.e); bus.a.gain.value = curva(P.a);
+}
+function volumen() { if (!A) return; va(master.gain, P.mudo ? 0 : curva(P.g) * SALIDA, .03); va(bus.e.gain, curva(P.e), .03); va(bus.a.gain, curva(P.a) * bus.v, .03); }
+// Safari y Chrome móvil solo dejan sonar después de un toque real. Se queda escuchando: tras una llamada, iOS también espera un toque
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (!A || A.state !== 'running') audio.start(); }, { capture: true, passive: true });

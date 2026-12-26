@@ -27,10 +27,12 @@ export class Controles {
     });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.k.delete(k); api.tecla(k, false); }); addEventListener('blur', () => { this.k.clear(); this.reset(); });
     $('bCam').onclick = () => api.camara(); $('bPausa').onclick = () => api.pausa(true); $('sigue').onclick = () => api.pausa(false);
-    const son = $('son'); son.onclick = () => { const o = api.sound(); son.setAttribute('aria-pressed', o); son.classList.toggle('off', !o); this.mSon && this.mSon(); };
+    const son = $('son'), au = api.audio, mudo = m => { au.pon('mudo', m); if (!m) au.suena('ui_entra'); pinta(); }, pinta = () => { const o = !au.prefs.mudo; son.setAttribute('aria-pressed', o); son.classList.toggle('off', !o); for (const b of all('[data-sonido]')) b.setAttribute('aria-checked', (b.dataset.sonido === '1') === o); }; son.onclick = () => mudo(!au.prefs.mudo); for (const b of all('[data-sonido]')) b.onclick = () => mudo(b.dataset.sonido === '0'); pinta();
+    // tres volúmenes. Al soltar suena una muestra del canal; subir cualquiera quita el silencio
+    for (const e of all('[data-vol]')) { const k = e.dataset.vol, v = () => { e.style.setProperty('--v', e.value + '%'); e.nextElementSibling.textContent = e.value; }; e.value = Math.round(au.prefs[k] * 100); v(); e.addEventListener('input', () => { v(); au.pon(k, e.value / 100); if (au.prefs.mudo && +e.value) { au.pon('mudo', false); pinta(); } }); e.addEventListener('change', () => au.suena(k === 'a' ? 'lamento' : 'guante')); }
     $('repe').addEventListener('pointerdown', e => { e.preventDefault(); api.finRep(); });
     const grupo = (a, f, v) => { const N = all(`[data-${a}]`), m = () => N.forEach(b => b.setAttribute('aria-checked', b.dataset[a] === String(v()))); N.forEach(b => b.onclick = () => { f(b.dataset[a]); m(); }); m(); return m; };
-    grupo('reps', api.reps, () => G.reps); this.mSon = grupo('sonido', v => { if ((v === '1') === son.classList.contains('off')) son.onclick(); }, () => +!son.classList.contains('off')); $('fPant').hidden = $('fPantT').hidden = !puedeLlenar; $('fPant').firstElementChild.onclick = alternaPantalla;
+    grupo('reps', api.reps, () => G.reps); $('fPant').hidden = $('fPantT').hidden = !puedeLlenar; $('fPant').firstElementChild.onclick = alternaPantalla;
     const mP = () => { $('fPant').firstElementChild.textContent = llena() ? 'Salir de pantalla completa' : 'Usar pantalla completa'; }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, mP); mP();
     $('giraYa').hidden = !puedeGirar; $('giraYa').onclick = () => pantalla(true); addEventListener('click', () => pantalla(), { once: true });          // el primer toque pide pantalla completa y horizontal; si el navegador no lo admite, no pasa nada
     // respuesta visual: el destello dura lo mismo aunque el toque sea muy corto

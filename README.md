@@ -115,9 +115,19 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/golpeo.js      tiro del jugador: arrastre, balón ampliado y plazos
     js/controles.js   táctil, ratón y teclado
     js/render.js      WebGL2: sombras, césped, piel, malla, estela del balón
-    js/glb.js, mates.js, audio.js
-    assets/models, assets/textures, assets/retratos
+    js/audio.js       motor de sonido: carga, mezcla, volúmenes y límite de voces
+    js/sonidos.js     qué suena con cada contacto, animación, reacción del público y menú
+    js/glb.js, mates.js
+    assets/models, assets/textures, assets/retratos, assets/audio
+    herramientas/     audio.py prepara los sonidos
     blender/          scripts de Python; blender/blend/ tiene los .blend editables
+
+## Sonido
+
+Los MP3 de `assets/audio` se cargan y decodifican una vez, al terminar la carga del juego, y suenan desde el primer toque. `js/sonidos.js` solo lee el juego (contactos de la física, pie que se planta, despegue y caída de cada estirada) y nunca cambia nada en él. Volumen general, ambiente, efectos y silencio están en Ajustes y en Pausa, y se guardan en `duelo10-audio`.
+
+- **Cambiar un sonido**: sustituye su `.mp3` con el mismo nombre. Los volúmenes están en `BANCO`, al principio de `js/audio.js`. Los tres bucles (`publico`, `tension`, `rueda`) tienen además un periodo exacto, `P`.
+- **Regenerarlos**: `python herramientas/audio.py CARPETA`, con los originales de `assets/audio/CREDITOS.md`.
 
 ## Regenerar los modelos
 
@@ -145,6 +155,8 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.
 
+- `node pruebas/sonido.cjs [url] [carpeta]`: juega con la interfaz real y comprueba qué suena en cada momento (disparo, atajada, postes, gol, fuera, pausa, final y copa). Con una carpeta, guarda además la grabación.
+
 Las `.cjs` usan Playwright.
 
 **Vista de depuración**: apagada siempre. Se abre añadiendo `?depura` a la dirección o con F9. Dibuja huesos (en rojo si pasan de su tope), volúmenes de colisión, palmas, pies apoyados, centro de gravedad y trayectoria prevista del balón.
@@ -152,4 +164,5 @@ Las `.cjs` usan Playwright.
 ## Origen de los recursos
 
 - La anatomía base y el esqueleto vienen de MakeHuman (CC0, licencia en `blender/base_cc0/`). Ropa, guantes, botas, pelo, texturas y animaciones son propios.
-- La malla del arco y el sonido se calculan en el navegador, sin archivos externos.
+- La malla del arco se calcula en el navegador, sin archivos externos.
+- Los sonidos son de Freesound, todos CC0: autores y enlaces en `assets/audio/CREDITOS.md`.
