@@ -12,7 +12,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 | --- | --- |
 | `js/precios.js` | **Todos los precios y recompensas.** Es el único sitio donde se cambian |
 | `js/catalogo.js` | Nombres, rarezas, descripciones y piezas de cada paquete |
-| `js/tienda.js` | Monedas, compras, inventario, equipamiento y reto diario (clave `duelo10-tienda` de `localStorage`) |
+| `js/tienda.js` | Monedas, compras, inventario y equipamiento (clave `duelo10-tienda` de `localStorage`) |
 | `js/tiendaUI.js` | Pantalla de la tienda |
 | `js/equipo.js` | Descarga bajo demanda, ajuste de las prendas al esqueleto de cada arquero y estadios |
 | `js/anuncios.config.js`, `js/anuncios.js` | Anuncios recompensados |
@@ -59,6 +59,10 @@ Durante el partido no hay letreros de gol ni repeticiones: festejo de 2 segundos
 Si hay empate al acabar el tiempo, gol de oro. Cada arquero tiene potencia, precisión, reacción y efecto, que cambian sus tiros y su forma de jugar. La IA solo reacciona a la pelota después del disparo: no recibe hacia dónde apunta el jugador.
 
 El rival recuerda por dónde llegaron tus últimos ocho tiros del duelo (`IA.patron`). Si repites un lado, se coloca y arranca hacia allí; si cambias, queda a contrapié: tarda más y calcula peor. Reacción, velocidad, margen de error y cuánto se fía de la memoria dependen de la dificultad (`NIVEL`, js/ia.js).
+
+**Resumen del partido.** Al terminar se muestran tiros recibidos (atajadas más goles en contra), atajadas, goles recibidos, porcentaje de atajadas, mejor racha y el tiro más fuerte detenido. Si un balón atajado acaba entrando, se descuenta todo lo que había sumado. Sin tiros al arco, el porcentaje es una raya.
+
+**Retos diarios.** Tres al día, uno de cada clase: racha de atajadas, atajadas al ángulo (mitad de arriba del arco, a menos de 2 m del palo) y partido sin goles recibidos. Salen de la fecha del teléfono y cambian a medianoche. Suman los partidos terminados de Carrera, Torneo y Duelo rápido. No dan premio. Todo está en `js/diarios.js` y se guarda en `duelo10-diarios`; `registra` devuelve los retos recién cumplidos.
 
 ## Interfaz
 
@@ -122,6 +126,7 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/carrera.js     carrera: atributos, costos, torneos, rivales, premios y guardado
     js/carreraUI.js   pantallas de la carrera
     js/interfaz.js    lista de textos de los menús, números que suben y marcador de los resultados
+    js/diarios.js     retos diarios y guardado
     js/torneo.js      cuadro, simulación de partidos, estadísticas y guardado
     js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
@@ -176,9 +181,11 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
+- `node pruebas/diarios.mjs`: reglas de los retos diarios (progreso, cambio de día, guardado). No necesita navegador.
+- `node pruebas/diarios_flujo.cjs [url] [carpeta]`: resumen del partido y retos con la interfaz real, incluidas recargas y cambio de día.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.
 
-- `node pruebas/tienda.mjs`: compras, paquetes, recompensas, reto diario, guardados dañados y anuncios. No necesita navegador.
+- `node pruebas/tienda.mjs`: compras, paquetes, recompensas, guardados dañados y anuncios. No necesita navegador.
 - `node pruebas/tienda_flujo.cjs compra|premios|fisica [url] [carpeta]`: compra y equipa con la interfaz real, recarga, juega, cobra premios y comprueba que un partido con la misma semilla sale idéntico con y sin cosméticos.
 - `node pruebas/sonido.cjs [url] [carpeta]`: juega con la interfaz real y comprueba qué suena en cada momento (disparo, atajada, postes, gol, fuera, pausa, final y copa). Con una carpeta, guarda además la grabación.
 

@@ -41,9 +41,11 @@
   <h1>Keeper Rush</h1>
   <nav class="ops-l" id="inL" aria-label="Menú principal"><button class="op" data-va="carrera"><b>Carrera</b></button><button class="op" data-va="duelo"><b>Duelo rápido</b></button><button class="op" data-va="torneo"><b>Torneo</b></button><button class="op" data-va="precision"><b>Entrenamiento</b></button><button class="op" data-va="desafio"><b>Desafíos</b></button><button class="op" data-va="ajustes"><b>Ajustes</b></button><button class="op" data-va="ayuda"><b>Cómo se juega</b></button></nav>
   <p class="pie" id="inD" role="status"></p>
-  <button id="inT" data-va="tienda"><strong>Tienda</strong><i class="mo" aria-hidden="true"></i><b>0</b><small id="inR"></small></button>
+  <button id="inT" data-va="tienda"><strong>Tienda</strong><i class="mo" aria-hidden="true"></i><b>0</b></button>
   <button class="carta" id="inC" data-va="seguir"><span></span><b></b><em></em></button>
+  <button class="diaria" id="inR" data-va="diarios"></button>
 </section>
+<section class="capa pant" id="p-diarios"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Retos diarios</h2></header><div id="diL"></div><p class="pie" id="diP"></p></section>
 <section class="capa pant" id="p-elegir"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="elT"></h2></header><div id="elG" role="radiogroup" aria-label="Arqueros"></div><div id="elF"></div><button class="pri" id="elOk">Elegir</button></section>
 <section class="capa pant izq" id="p-reglas"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Reglas del torneo</h2></header><div class="cuerpo rueda"><div class="ops" id="reO"></div></div><button class="pri" id="reOk">Empezar torneo</button></section>
 <section class="capa pant" id="p-cuadro"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="cuT"></h2><button class="sec chico" id="cuDeja">Abandonar</button><button class="pri chico" id="cuOk"></button></header><div id="cuG"></div></section>
@@ -76,8 +78,8 @@
   <h3 id="vol-g">Volumen general</h3><div class="vol"><input type="range" min="0" max="100" step="5" data-vol="g" aria-labelledby="vol-g"><output></output></div><h3 id="vol-a">Ambiente</h3><div class="vol"><input type="range" min="0" max="100" step="5" data-vol="a" aria-labelledby="vol-a"><output></output></div><h3 id="vol-e">Efectos</h3><div class="vol"><input type="range" min="0" max="100" step="5" data-vol="e" aria-labelledby="vol-e"><output></output></div>
   <h3 id="fPantT">Pantalla</h3><div class="niv n1" id="fPant"><button>Usar pantalla completa</button></div></div>
 </section>
-<section class="capa" id="fin"><div id="finC"></div><div class="acta"><p class="sello" id="finS"></p><h2 id="finT"></h2><div id="finR"></div><div id="finE"></div><p class="mon" id="finM" hidden></p><div class="dos" id="finB"></div></div></section>
-<section class="capa" id="campeon"><i class="rayos"></i><div class="titulo"><h2>¡Campeón!</h2><p id="caN"></p></div><div class="acta"><h3 id="caH">Tu campeonato</h3><div id="caE"></div><div id="caO"></div><p class="mon" id="caM" hidden></p><div class="dos"><button class="sec" id="caGol">Ver el gol</button><button class="sec" id="caCu">Ver el cuadro</button><button class="pri" id="caMe">Menú</button></div></div><span class="salta">Toca para seguir</span></section>
+<section class="capa" id="fin"><div id="finC"></div><div class="acta"><div class="cab"><p class="sello" id="finS"></p><p class="dia" id="finD"></p></div><h2 id="finT"></h2><div id="finR"></div><div id="finE"></div><p class="mon" id="finM" hidden></p><div class="dos" id="finB"></div></div></section>
+<section class="capa" id="campeon"><i class="rayos"></i><div class="titulo"><h2>¡Campeón!</h2><p id="caN"></p></div><div class="acta"><h3 id="caH">Tu campeonato</h3><div id="caE"></div><div id="caO"></div><div id="caP"></div><p class="mon" id="caM" hidden></p><div class="dos"><button class="sec" id="caGol">Ver el gol</button><button class="sec" id="caCu">Ver el cuadro</button><button class="pri" id="caMe">Menú</button></div></div><span class="salta">Toca para seguir</span></section>
 <div id="cortina" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="cargando" role="status">Cargando arquero</div><div id="aviso" role="alert"></div>
 <div class="capa" id="carga"><b>Keeper Rush</b><div><span id="bar"></span></div></div>

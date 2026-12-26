@@ -1,6 +1,6 @@
 // Economía de la tienda. TODOS los precios y las recompensas se cambian aquí y en ningún otro sitio. Son monedas del juego: no se compran con dinero.
 /** lo que se gana */
-export const PREMIOS = { victoria: 50, reto: 75, campeonato: 250, anuncio: 100 };
+export const PREMIOS = { victoria: 50, campeonato: 250, anuncio: 100 };
 /** lo que cuesta cada producto (de 150 a 3000) */
 export const PRECIOS = {
   // accesorios

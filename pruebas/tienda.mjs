@@ -1,7 +1,7 @@
-// Economía de la tienda, retos diarios y anuncios. No necesita navegador.  node pruebas/tienda.mjs
+// Economía de la tienda y anuncios. No necesita navegador.  node pruebas/tienda.mjs
 import assert from 'node:assert';
 import { existsSync } from 'node:fs';
-import { Tienda, RETOS, retoDe, lee } from '../js/tienda.js';
+import { Tienda, lee } from '../js/tienda.js';
 import { PRODUCTOS, CATEGORIAS, producto } from '../js/catalogo.js';
 import { PRECIOS, PREMIOS } from '../js/precios.js';
 import { Anuncios } from '../js/anuncios.js';
@@ -9,7 +9,7 @@ const disco = (o = {}) => ({ o, get(k) { return this.o[k] ?? null; }, set(k, v) 
 // catálogo
 const pago = PRODUCTOS.filter(p => !p.gratis); assert(pago.length >= 30); assert.equal(new Set(PRODUCTOS.map(p => p.id)).size, PRODUCTOS.length); assert.deepEqual(Object.keys(PRECIOS).sort(), pago.map(p => p.id).sort());
 for (const p of pago) { assert(Number.isInteger(p.precio) && p.precio >= 150 && p.precio <= 3000, p.id); assert(p.nombre && p.desc && CATEGORIAS.some(c => c[0] === p.cat)); } for (const p of PRODUCTOS) assert(existsSync(p.mini), p.mini);
-assert.equal(Math.min(...Object.values(PRECIOS)), 150); assert.equal(Math.max(...Object.values(PRECIOS)), 3000); assert.deepEqual(PREMIOS, { victoria: 50, reto: 75, campeonato: 250, anuncio: 100 });
+assert.equal(Math.min(...Object.values(PRECIOS)), 150); assert.equal(Math.max(...Object.values(PRECIOS)), 3000); assert.deepEqual(PREMIOS, { victoria: 50, campeonato: 250, anuncio: 100 });
 for (const p of PRODUCTOS) { const c = p.clave, f = { balon: [`modelos/${p.id}.glb`, `texturas/${p.id}_c.webp`], guante: [`modelos/${p.id}.glb`, `texturas/${p.id}_m.webp`], bota: [`modelos/${p.id}.glb`, `texturas/${p.id}_n.webp`], acc: [`modelos/${p.id}.glb`, `texturas/${p.id}_c.webp`], kit: [`texturas/${p.id}_c.webp`, `texturas/${p.id}_m.webp`], efecto: [`texturas/destello_${c}.webp`], tarjeta: [`texturas/${p.id}.webp`], estadio: [`modelos/${p.id}.glb`] }[p.cat] || []; if (!p.gratis) for (const x of f) assert(existsSync('assets/tienda/' + x), x); if (p.piezas) { assert(p.piezas.every(q => producto(q) && !producto(q).piezas)); assert(p.precio < p.piezas.reduce((a, q) => a + producto(q).precio, 0), p.id + ' no ahorra'); assert.equal(new Set(p.piezas.map(q => producto(q).sitio)).size, p.piezas.length); } }
 console.log(`1. catálogo: ${pago.length} productos de pago y 2 gratuitos, todos con precio, miniatura y archivos`);
 // compra
@@ -25,9 +25,7 @@ for (const k of PRODUCTOS.filter(p => p.piezas)) { d = rico(9000); t = new Tiend
 d = rico(3000); t = new Tienda(d); t.compra('guante_magma'); const c = t.precio('pack_lava'); assert(t.compra('pack_lava', c).ok); assert.equal(t.saldo, 3000 - 750 - c); assert.equal(t.s.tengo.length, 6); t.equipa('pack_lava'); assert(t.equipado('pack_lava')); assert.equal(t.puesto('guante'), 'guante_magma'); t.quita('pack_lava'); assert.deepEqual(t.s.puesto, {}); console.log('4. paquetes: descuentan lo que ya tienes y se equipan enteros; Lava Infernal con los guantes ya comprados cuesta', c);
 // recompensas
 d = disco(); t = new Tienda(d); assert.equal(t.saldo, 0); assert.equal(t.paga('duelo:1', 'victoria').monedas, 50); assert.equal(t.paga('duelo:1', 'victoria').error, 'pagado'); assert.equal(new Tienda(d).paga('duelo:1', 'victoria').error, 'pagado'); assert.equal(t.paga('torneo:a:2:copa', 'campeonato').monedas, 250); assert.equal(t.saldo, 300); assert.equal(t.paga('x', 'inventado').ok, false);
-// reto diario
-let hoy = new Date(2026, 0, 5, 12); const re = () => { const x = new Tienda(d, () => hoy); return x; }; for (const [r, e] of [[0, { atajadas: 10 }], [1, { goles: 10 }], [2, { gana: true }], [3, { puntos: 250 }], [4, { partido: true }], [5, { gana: true, goles: 5, recibidos: 3 }], [6, { racha: 3 }]]) { d = disco(); hoy = new Date(2026, 0, 5, 12); while (retoDe(re().reto.dia) !== RETOS[r]) hoy.setDate(hoy.getDate() + 1); t = re(); let g = 0, n = 0; while (!g && n < 20) { const x = t.avanza('p' + n, e); g = x.monedas; assert.equal(t.avanza('p' + n, e).ok, false); n++; } assert.equal(g, 75); assert.equal(t.saldo, 75); assert.equal(n, r === 2 ? 2 : r === 4 ? 3 : 1); assert.equal(t.avanza('otro', e).error, 'cobrado'); hoy.setDate(hoy.getDate() - 3); assert.equal(re().avanza('ayer', e).error, 'cobrado'); hoy.setDate(hoy.getDate() + 4); assert.equal(re().reto.n, 0); assert(!re().reto.cobrado); }
-console.log('5. victoria 50, campeonato 250, reto 75 una vez al día; repetir un resultado o atrasar el reloj no paga');
+console.log('5. victoria 50 y campeonato 250; repetir un resultado no paga');
 // guardado dañado o raro
 assert.equal(lee('{'), null); assert.equal(lee('[]'), null); assert.equal(lee('{"saldo":-5,"tengo":["balon_oro",3],"puesto":{"balon":"guante_real","guante":"guante_real"}}').saldo, 0); assert.deepEqual(lee('{"tengo":["balon_oro"],"puesto":{"balon":"guante_real","guante":"guante_real","kit":"__proto__"}}').puesto, {}); d = disco({ tienda: 'roto', torneo: 'T', carrera: 'C' }); t = new Tienda(d); assert.equal(t.saldo, 0); assert.equal(d.o['tienda-dañada'], 'roto'); assert.equal(d.o.torneo, 'T'); assert.equal(d.o.carrera, 'C'); console.log('6. un guardado dañado no rompe el juego ni toca torneos y carrera');
 // anuncios: proveedor de mentira, solo para la prueba
