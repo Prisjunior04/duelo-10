@@ -3,7 +3,7 @@ import * as K from './carrera.js';
 import { arquero } from './rivales.js';
 import { golpea, cruza, TIROS, R } from './fisica.js';
 import { pantalla } from './controles.js';
-import { lista, cuenta, marca } from './interfaz.js';
+import { lista, cuenta, marca, resumen } from './interfaz.js';
 const $ = i => document.getElementById(i), color = a => `--k:${a.c[0]};--k2:${a.c[1]}`, foto = id => `assets/retratos/${id}.webp`, num = (v, d = 0) => v.toFixed(d).replace('.', ','), pl = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
 const METAL = [['#e0935a', '#7c3f1b'], ['#dfe6ec', '#76838f'], ['#ffd873', '#b07712'], ['#ffc22e', '#a05a00'], ['#fff0b0', '#e08a00']];
 const CUERPOS = ['M16 8h32v12c0 12-7 19-16 19S16 32 16 20z', 'M18 6h28l-4 24c-1 6-5 9-10 9s-9-3-10-9z', 'M32 5a17 17 0 1 0 .01 0z', 'M32 4l17 8v11c0 9-8 14-17 17-9-3-17-8-17-17V12z'], ASAS = ['M16 12H7c0 10 4 15 11 16M48 12h9c0 10-4 15-11 16', 'M19 10C8 6 6 20 20 24M45 10c11-4 13 10-1 14', 'M15 22c-6 2-7 9-3 13M49 22c6 2 7 9 3 13', ''];
@@ -92,14 +92,14 @@ export class MenuCarrera {
   /** los puntos ganados suben desde cero */
   suben(e, espera) { for (const x of e.querySelectorAll('[data-n]')) cuenta(x, +x.dataset.n, 700, espera); }
   final(p, S, q) {
-    const w = S.a.goles > S.b.goles, a = arquero(p.yo), c = this.c; this.m.en = 'fin'; this.m.acta(w, K.TORNEOS[p.t].n); $('finT').textContent = w ? 'Victoria' : p.ronda === 2 ? 'Perdiste la final' : `Ganó ${p.ficha.n}`;
+    const w = S.a.goles > S.b.goles, a = arquero(p.yo), c = this.c; this.m.en = 'fin'; this.m.acta(w, K.TORNEOS[p.t].n); this.m.dia('finD'); $('finT').textContent = w ? 'Victoria' : p.ronda === 2 ? 'Perdiste la final' : `Ganó ${p.ficha.n}`;
     $('finR').innerHTML = `<span>${a.n}<small>Tú</small></span>${marca(S)}<span>${p.ficha.n}<small>${p.i === K.PARTIDOS - 1 ? 'Final' : `Partido ${p.i + 1} de ${K.PARTIDOS}`}</small></span>`;
-    $('finE').innerHTML = w && q ? this.premios(q) : `<p class="desg">${w ? 'Este resultado ya estaba guardado.' : `Conservas tus atributos, tus puntos y tu lugar en el torneo.${c && c.pts ? ` Tienes ${pl(c.pts, 'punto')} por gastar.` : ` ${p.ficha.consejo}`}`}</p>`;
+    $('finE').innerHTML = resumen(S) + (w && q ? this.premios(q) : `<p class="desg">${w ? 'Este resultado ya estaba guardado.' : `Conservas tus atributos, tus puntos y tu lugar en el torneo.${c && c.pts ? ` Tienes ${pl(c.pts, 'punto')} por gastar.` : ` ${p.ficha.consejo}`}`}</p>`);
     this.suben($('finE'), 750); $('finB').innerHTML = w ? '<button class="sec" data-f="carrera">Carrera</button><button class="sec" data-f="rival">Siguiente</button><button class="pri" data-f="mejora">Mejorar jugador</button>' : '<button class="sec" data-f="carrera">Carrera</button><button class="sec" data-f="mejora">Mejoras</button><button class="pri" data-f="reintenta">Reintentar</button>';
   }
   /** ceremonia del torneo: trofeo, premios y torneo que se abre */
   campeon(p, S, q, panel, gol) {
-    const T = K.TORNEOS[p.t]; this.m.en = 'campeon'; document.body.classList.remove('ya'); $('caN').textContent = `${arquero(p.yo).n} gana ${T.n}`; $('caH').textContent = T.trofeo; if (!panel) return;
-    $('caE').innerHTML = `<div class="gana">${copa(p.t)}<p>${q.abre !== null ? `Se desbloquea <b>${K.TORNEOS[q.abre].n}</b>` : q.repite ? 'Ya tenías este trofeo en la vitrina' : '<b>Ganaste los veinte torneos.</b> Eres una leyenda'}</p></div>${this.premios(q)}`; $('caO').textContent = `Final: ${S.a.goles}–${S.b.goles} contra ${p.ficha.n}`; $('caGol').hidden = !gol; this.suben($('caE'), 350); $('caCu').textContent = 'Mejorar'; $('caMe').textContent = 'Seguir';
+    const T = K.TORNEOS[p.t]; this.m.en = 'campeon'; document.body.classList.remove('ya'); $('caN').textContent = `${arquero(p.yo).n} gana ${T.n}`; $('caH').textContent = T.trofeo; $('caP').innerHTML = ''; if (!panel) return; this.m.resumenFinal(`Final: ${S.a.goles}–${S.b.goles} contra ${p.ficha.n}`, S);
+    $('caE').innerHTML = `<div class="gana">${copa(p.t)}<p>${q.abre !== null ? `Se desbloquea <b>${K.TORNEOS[q.abre].n}</b>` : q.repite ? 'Ya tenías este trofeo en la vitrina' : '<b>Ganaste los veinte torneos.</b> Eres una leyenda'}</p></div>${this.premios(q)}`; $('caO').innerHTML = ''; $('caGol').hidden = !gol; this.suben($('caE'), 350); $('caCu').textContent = 'Mejorar'; $('caMe').textContent = 'Seguir';
   }
 }
