@@ -165,6 +165,36 @@ def _suelo(L):
     (2.20, dict(S, pel=L((0, .76, .865), (0, .98, .865)), flw=L((.23, .74, .078), (.23, .96, .078)), frw=L((-.23, .80, .078), (-.23, 1.02, .078))))]
 tiro('tiro_suelo', _suelo, carga=.90, suelta=.34, contacto=1.42)
 
+# --- Variantes de golpeo: el mismo gesto a máxima potencia, cambiando dónde pega el pie. Solo guardan lo que va desde la carga;
+# el juego suma su diferencia con el gesto base según el punto del balón que se haya elegido (abajo, arriba, interior o exterior).
+def _var(fn, D):
+    """D: {t: {parámetro: incremento}} sobre las poses de fn"""
+    def g(L):
+        cur = dict(STAND); out = []
+        for t, d in fn(L):
+            cur = {**cur, **d}; e = D.get(t, {}); out.append((t, {**cur, **{k: tuple(a + b for a, b in zip(cur[k], v)) for k, v in e.items()}}))
+        return out
+    return g
+def variante(base, suf, fn, D, carga):
+    if TIROS: n = f'{base}_{suf}'; bake(n, _var(fn, D)(lambda a, b: b), si=True, desde=carga); META[n].update(de=base, desde=carga)
+# t: armado (a), latigazo (b), contacto (c), salida (d), remate del gesto (e) y recuperación (f)
+def _golpes(a, b, c, d, e, f, z):
+    return dict(
+        # por debajo: tronco atrás, punta menos caída y pierna que sigue hacia arriba
+        abajo={a: dict(pr=(-3, 0, 0), sp=(-4, 0, 0)), b: dict(pr=(-7, 0, 0), sp=(-8, 0, 0), fbr=(-14, 0), hl=(.04, -.06, .08), hr=(-.06, -.04, .08)), c: dict(pr=(-10, 0, 0), sp=(-12, 0, 0), nk=(10, 0, 0), fbr=(-20, 0), frw=(0, .0, z), hl=(.05, -.10, .10), hr=(-.06, -.04, .10)),
+               d: dict(pr=(-12, 0, 0), sp=(-14, 0, 0), nk=(12, 0, 0), fbr=(-20, 0), frw=(0, -.04, .12), hl=(.06, -.12, .10)), e: dict(pr=(-9, 0, 0), sp=(-12, 0, 0), nk=(10, 0, 0), frw=(0, .04, .20)), f: dict(sp=(-4, 0, 0))},
+        # por arriba: pecho sobre el balón, tobillo firme y salida corta y baja
+        arriba={a: dict(sp=(5, 0, 0)), b: dict(pr=(6, 0, 0), sp=(8, 0, 0), fbr=(6, 0)), c: dict(pr=(12, 0, 0), sp=(11, 0, 0), nk=(-10, 0, 0), fbr=(12, 0), frw=(0, -.03, .02)),
+                d: dict(pr=(14, 0, 0), sp=(8, 0, 0), nk=(-8, 0, 0), fbr=(14, 0), frw=(0, -.10, -.18)), e: dict(pr=(13, 0, -10), sp=(-6, 0, 10), nk=(-4, 0, 0), fbr=(22, 0), frw=(-.06, .04, -.58)), f: dict(frw=(0, -.10, -.18), sp=(-3, 0, 4))},
+        # interior: el pie se abre, la pierna viene de fuera y cruza por delante del cuerpo
+        int={a: dict(pr=(0, 2, -6), frw=(-.07, 0, 0), fbr=(0, -12)), b: dict(pr=(0, 4, -6), frw=(-.13, .02, -.02), fbr=(-16, -34), kr=(-.5, 0, 0), hl=(.06, -.04, .05)), c: dict(pr=(0, 5, 2), sp=(0, -4, 0), frw=(-.02, 0, .01), fbr=(-22, -48), kr=(-.5, 0, 0), hl=(.08, -.06, .04)),
+             d: dict(pr=(0, 5, 10), sp=(0, -4, -4), frw=(.16, -.06, -.04), fbr=(-8, -36), kr=(-.2, 0, 0)), e: dict(pr=(4, 3, 14), sp=(-6, 0, -6), frw=(.26, -.10, -.30), fbr=(8, -12)), f: dict(pr=(0, 0, 8), frw=(.12, -.06, -.08))},
+        # exterior (tres dedos): punta hacia dentro y caída, la pierna sale hacia fuera con el cuerpo cargado a ese lado
+        ext={a: dict(pr=(0, 0, 4), frw=(.05, 0, 0), fbr=(0, 14)), b: dict(pr=(2, -5, 4), frw=(.08, 0, 0), fbr=(6, 30)), c: dict(pr=(4, -8, -4), sp=(2, 4, 4), frw=(.03, 0, .01), fbr=(10, 38), kr=(.3, 0, 0)),
+             d: dict(pr=(4, -8, -14), sp=(0, 5, 8), frw=(-.14, -.06, -.06), fbr=(12, 34), kr=(.2, 0, 0)), e: dict(pr=(6, -6, -26), sp=(-8, 4, 18), frw=(-.30, -.10, -.42), fbr=(18, 20)), f: dict(pr=(0, -2, -10), frw=(-.12, -.06, -.12), sp=(0, 0, 6))})
+for n, D in _golpes(1.31, 1.37, 1.42, 1.46, 1.54, 1.72, -.015).items(): variante('tiro_suelo', n, _suelo, D, .90)
+for n, D in _golpes(.56, .645, .70, .735, .80, .96, -.05).items(): variante('volea', n, _volea, D, .20)
+
 # --- Celebración y lamento ---
 _fist = dict(cl=1., cr=1.)
 bake('celebrar', [(0, {}), (.20, dict(pel=(0, .05, .72), sp=(24, 0, 0), hl=(.30, .24, -.42), hr=(-.30, .24, -.42), fl=(-.2, .8, -.3), fr=(.2, .8, -.3), **_fist)), (.42, dict(pel=(0, .1, 1.22), pr=(-4, 0, 0), sp=(-10, 0, 0), nk=(-8, 0, 0), flw=(.16, -.02, .36), frw=(-.16, .16, .50), far=(40, 6), fbr=(20, -6), hl=(.34, .12, .40), hr=(-.30, .12, .50), fl=(-.05, .1, 1), fr=(.05, .1, 1), pl=(-.6, .8, 0), pr2=(.6, .8, 0), el=(1, 0, -.4), er=(-1, 0, -.4))),

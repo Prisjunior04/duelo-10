@@ -21,9 +21,9 @@ export function vista(id, A, B, ball, L, asp, carga = 0) {
   if (id === 'tv') { const z = lerp(A.p[2], bz, .5); return { eye: [por ? 14 : 17 * ls, 10.5 * ls, por ? z * .8 + 1.6 : z * .35 + 3.6], tgt: [bx * .2 - .5, .2, por ? z * .86 - .8 : z * .3 - .6], fov: por ? 1.12 : clamp(ancho(1.36, asp), .52, .95) }; }
   if (id === 'rival') return { eye: [B.p[0] * .2 + A.p[0] * .15, por ? 3.5 : 2.9, -(L + 4.1)], tgt: [A.p[0] * .45 + bx * .1, .8, 1.5], fov: por ? clamp(ancho(.46, asp), .7, 1.0) : .50 };
   if (id === 'cesped') { // baja y cercana; dentro del arco si hace falta, nunca atravesando la red ni los postes
-    const s = A.p[0] > 1.2 ? -1 : 1; let z = A.p[2] + 2.35, x = A.p[0] + (por ? .62 : 1.05) * s; if (z > L - .3) { z = Math.min(z, L + 1.0); x = clamp(x, -3.0, 3.0); } return { eye: [x, .52, z], tgt: [lerp(A.p[0] * .7 + bx * .15 - .15 * s, b[0], u * .7), lerp(por ? 1.05 : 1.06, clamp(b[1], .7, 1.6), u * .5), z - 9], fov: (por ? 1.18 : .84) - u * .34 };
+    const s = A.p[0] > 1.2 ? -1 : 1; let z = A.p[2] + 2.35, x = A.p[0] + (por ? .62 : 1.05) * s * (A.pies ? 1 + carga * .7 : 1); if (z > L - .3) { z = Math.min(z, L + 1.0); x = clamp(x, -3.0, 3.0); } return { eye: [x, .52, z], tgt: [lerp(A.p[0] * .7 + bx * .15 - .15 * s, b[0], u * .7), lerp(por ? 1.05 : 1.06, clamp(b[1], .7, 1.6), u * .5), z - 9], fov: (por ? 1.18 : .84) - u * .34 };
   }
-  const cerca = clamp(carga * .45 + u, 0, 1); return { eye: [A.p[0] * (por ? .82 : .72), por ? 2.35 : 2.26, A.p[2] + (por ? 4.5 : 4.2)], tgt: [lerp(A.p[0] * (por ? .66 : .52) + bx * .08, b[0] * .8, u * .6), por ? .75 : .55, A.p[2] - 10], fov: (por ? clamp(ancho(.56, asp), .82, 1.15) : .74) - cerca * (por ? .30 : .27) };
+  const cerca = clamp(carga * .12 + u, 0, 1); return { eye: [A.p[0] * lerp(por ? .82 : .72, 1, carga), (por ? 2.35 : 2.26) + carga * 1.15, A.p[2] + (por ? 4.5 : 4.2)], tgt: [lerp(A.p[0] * (por ? .66 : .52) + bx * .08 * (1 - carga), b[0] * .8, u * .6), (por ? .75 : .55) - carga * 1.75 * (1 - u * .85), A.p[2] - 10], fov: (por ? clamp(ancho(.56, asp), .82, 1.15) : .74) - cerca * (por ? .30 : .27) };
 }
 /** ángulos de repetición: `s` es el lado del arco protagonista y `k` el arquero que lo defiende */
 export function repeticion(id, p, s, k, L, asp, u) {
