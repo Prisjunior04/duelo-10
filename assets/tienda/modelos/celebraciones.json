@@ -1,0 +1,22 @@
+{
+ "fest_erupcion": {
+  "dur": 2.6,
+  "loop": false
+ },
+ "fest_orbita": {
+  "dur": 2.4,
+  "loop": false
+ },
+ "fest_reverencia": {
+  "dur": 2.7,
+  "loop": false
+ },
+ "fest_muralla": {
+  "dur": 2.5,
+  "loop": false
+ },
+ "fest_latido": {
+  "dur": 2.6,
+  "loop": false
+ }
+}

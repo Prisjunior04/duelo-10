@@ -100,7 +100,8 @@ def kit_texture(path, K, J, W=2048, Hh=1024):
         im[:] *= (1 - k * np.exp(-(d / w) ** 2))[..., None]; im[:] *= (1 + .10 * np.exp(-((np.abs(d) - w * 2.6) / w) ** 2))[..., None]
     # rombos que se deshacen de abajo hacia arriba
     patron = K.get('patron', 'rombos'); torso = z > hip - .1; e_ = .004
-    if patron == 'rombos':
+    if callable(patron): patron(mix, x, z, front, torso, hip, sh)          # diseños de la tienda (blender/tienda/uniformes.py)
+    elif patron == 'rombos':
         s1 = .034; gx = np.abs(((x / s1 + z / s1 * .8) % 1) - .5) * 2; gz = np.abs(((x / s1 - z / s1 * .8) % 1) - .5) * 2; dg = np.maximum(gx, gz); lvl = ss(hip + .36, hip - .06, z); mix(ss(.03, -.03, dg - lvl * 1.02) * (z > hip - .1), base * .45 + dark * .55, .85)
         mix(ss(.03, -.03, dg - (lvl - .42) * 1.1) * (z > hip - .1), dark, .75)
     elif patron == 'aros':          # aros anchos con filete
@@ -131,7 +132,7 @@ def kit_texture(path, K, J, W=2048, Hh=1024):
     rib = .5 + .5 * np.sin(x * 1500); im[:] *= (1 - .10 * rib * sock * (z > knee - .115))[..., None]; im[:] *= (1 - .10 * rib * (sock & (z < knee - .30)))[..., None]
     ck = J['neck_01'].z; col = (ax < .12) * ss(ck - .020, ck - .016, z - .28 * (ax ** 2) / .12 * 3); mix(col, dark); mix(col * ss(.004, .0025, np.abs(z - ck + .017 - .28 * (ax ** 2) / .12 * 3)), acc)
     im[:] *= (1 - .05 * (((U // 2 + Zp // 2) % 2)))[..., None]                                          # punto fino de la malla deportiva
-    img = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)); dr = ImageDraw.Draw(img); ac = tuple(int(v) for v in acc); wh = (246, 249, 248); dk = tuple(int(v * .6) for v in dark)
+    img = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)); dr = ImageDraw.Draw(img); ac = tuple(int(v) for v in acc); wh = K.get('tinta', (246, 249, 248)); dk = tuple(int(v * .6) for v in dark)
     def X(xm, back): u = (xm + KX) / (2 * KX) * .5; return int((1 - u if back else u) * W)
     Z = lambda zz: int(Hh - zz * PZ)
     def text(s, xm, zm, hm, back, fill, stroke=0, sf=None):

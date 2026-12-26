@@ -419,7 +419,8 @@ def make(name, C):
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'models', name + '.glb'), export_format='GLB', export_yup=True, export_apply=False, export_skins=True,
         export_animations=False, export_image_format='NONE', export_vertex_color='ACTIVE', export_all_influences=False, export_normals=True, export_tangents=False, export_texcoords=True)
 
-eye_texture(os.path.join(OUT, 'textures', 'ojos.webp'))
-fold_normal(os.path.join(OUT, 'textures', 'tela_normal.webp'))
-for n, c in KEEPERS.items():
-    if n in sys.argv or not any(k in sys.argv for k in KEEPERS): make(n, c)
+if __name__ == '__main__':
+    eye_texture(os.path.join(OUT, 'textures', 'ojos.webp'))
+    fold_normal(os.path.join(OUT, 'textures', 'tela_normal.webp'))
+    for n, c in KEEPERS.items():
+        if n in sys.argv or not any(k in sys.argv for k in KEEPERS): make(n, c)

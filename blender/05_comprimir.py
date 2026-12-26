@@ -4,8 +4,9 @@ import json, struct, glob, os, sys
 import numpy as np
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'models')
 T = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-for f in sorted(glob.glob(os.path.join(D, '*.glb'))):
-    if len(sys.argv) > 1 and os.path.basename(f)[:-4] not in sys.argv[1:]: continue
+UNO = sys.argv[1] == '--archivo' and sys.argv[2] if len(sys.argv) > 2 else None          # --archivo RUTA: solo ese .glb, esté donde esté (tienda)
+for f in [UNO] if UNO else sorted(glob.glob(os.path.join(D, '*.glb'))):
+    if not UNO and len(sys.argv) > 1 and os.path.basename(f)[:-4] not in sys.argv[1:]: continue
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; A = J['accessors']; use = {}
     if os.path.basename(f) == 'animaciones.glb' and os.path.exists(os.path.join(D, 'tiros.json')): t_ = json.load(open(os.path.join(D, 'tiros.json'))); J['animations'] = [a for a in J['animations'] if a['name'] not in t_]          # los tiros viven en tiros.glb
     for m in J.get('meshes', []):
