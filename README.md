@@ -28,15 +28,31 @@ Abre `http://localhost:8000`. Para probarlo en el teléfono, conéctalo a la mis
 | Moverse | pulgar en la zona izquierda | WASD o flechas |
 | Lanzarse | botones Izquierda / Derecha, o deslizar en la cancha (hacia arriba = estirada alta) | Q / E |
 | Saltar a dos manos | Atajar, o deslizar hacia arriba | Espacio |
-| Atacar | mantener un tiro para cargar, deslizar para apuntar, soltar (un toque rápido = potencia media) | apuntar con el ratón y mantener clic (mano), o J mano, U efecto, I raso, K volea, L suelo |
-| Contraataque | botón Contra, disponible unos 2 segundos después de atrapar un tiro | H |
+| Apuntar y cargar | tocar el balón y arrastrar hacia atrás: sale al lado contrario; más lejos, más fuerte. Volver al balón cancela | igual con el ratón, o mantener Espacio y girar con A / D |
+| Elegir el golpe | tocar el balón ampliado (1,8 s) | clic, o flechas y Espacio |
+| Mano, volea o balón a los pies | selector de abajo a la derecha | 1, 2, 3 |
 | Cambiar de cámara | botón de cámara o menú de pausa | C |
 | Pausa | botón de pausa | P o Esc |
 | Saltar una repetición | tocar la pantalla | cualquier tecla |
 
-Siete cámaras: tercera persona, detrás del tiro (enseña la potencia), lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente", y el panel del arco sirve para apuntar. En la pausa se eligen también las repeticiones y la calidad gráfica.
+Siete cámaras: tercera persona, detrás del tiro, lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente",. En la pausa se eligen también las repeticiones y la calidad gráfica.
 
-El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú. Pasarse de potencia resta precisión.
+El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú.
+
+## Tiros
+
+Dirección, potencia y punto de contacto se eligen por separado y `golpea()` (js/fisica.js) saca de ahí la velocidad y el giro. Nada corrige el balón después: solo hay un pulso de unos centímetros en el arco rival, menor en los arqueros precisos.
+
+| Dónde se toca | Qué hace |
+|---|---|
+| Centro | sale recto |
+| Abajo | se eleva, con retroceso; fuerte y muy abajo pasa por encima |
+| Arriba | sale a ras |
+| A un lado | se curva hacia el otro, hasta unos 4 m; pierde algo de velocidad |
+
+Un tiro que se va explica por qué (altura, efecto o dirección). Si no se elige a tiempo, sale al centro; con el balón se pueden pasar 10 segundos. Al atrapar un tiro, durante unos 2 segundos el lanzamiento con la mano sale como contraataque, más rápido.
+
+El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: posición, gesto, amplitud aproximada del armado y tiempo; nunca la dirección ni el punto de contacto.
 
 ## Carpetas
 
@@ -53,6 +69,7 @@ El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú. 
     js/red.js         malla del arco: tela simulada que choca con el balón y malla hexagonal cosida a ella
     js/ia.js          rival y niveles
     js/anim.js        mezcla de animaciones, IK de manos, mirada
+    js/golpeo.js      tiro del jugador: arrastre, balón ampliado y plazos
     js/controles.js   táctil, ratón y teclado
     js/render.js      WebGL2: sombras, césped, piel, malla, estela del balón
     js/glb.js, mates.js, audio.js
@@ -65,7 +82,7 @@ Con Blender 5.x, o `pip install bpy numpy pillow scipy` (Python 3.13):
 
     python blender/01_arqueros.py [arquero_a] [arquero_b] [arquero_bufalo] ...
     python blender/02_animaciones.py          # atajadas y movimientos
-    python blender/02_animaciones.py tiros    # solo los tiros, a 60 fps
+    python blender/02_animaciones.py tiros    # solo los tiros y sus variantes de golpeo, a 60 fps
     python blender/02_animaciones.py ceremonia  # saludo, entrada a la final y levantar la copa
     python blender/03_campo.py [arco] [campo] [balon] [trofeo] [foco] [texturas]
     python blender/04_ambiente.py [cesped] [arboles] [cielo]

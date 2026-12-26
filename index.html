@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Duelo 10</title>
-<meta name="claude:search" content="Juego 3D de fútbol para celular: ocho arqueros, porterías enfrentadas en campo abierto. Torneo de eliminatorias con cuartos, semifinal y final, que se guarda solo, y duelo rápido contra el rival que elijas. Te lanzas, atajas y atacas con la mano, con efecto, a ras, de volea o desde el suelo. Parecido a Goalie Wars, guerra de porteros o keeper battle.">
+<meta name="claude:search" content="Juego 3D de fútbol para celular: ocho arqueros, porterías enfrentadas en campo abierto. Torneo de eliminatorias con cuartos, semifinal y final, que se guarda solo, y duelo rápido contra el rival que elijas. Te lanzas, atajas y atacas con la mano, de volea o desde el suelo: arrastras para apuntar y eliges en qué punto golpear el balón. Parecido a Goalie Wars, guerra de porteros o keeper battle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10151d">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,16 +18,15 @@
   <button id="dl" aria-label="Lanzarse hacia un lado"><svg viewBox="0 0 34 34"><path d="M29 17H6m9-10L5 17l10 10"/></svg><span>Izquierda</span></button>
   <button id="dr" aria-label="Lanzarse hacia el otro lado"><svg viewBox="0 0 34 34"><path d="M5 17h23M19 7l10 10-10 10"/></svg><span>Derecha</span></button>
 </div>
-<div class="bot" id="atq">
-  <button data-tiro="contra" id="contra" aria-label="Contraataque rápido"><svg viewBox="0 0 34 34"><path d="M19 3 7 19h9l-2 12 13-17h-9z"/></svg><span>Contra</span></button>
-  <button data-tiro="volea" aria-label="Patear de volea"><svg viewBox="0 0 34 34"><circle cx="26" cy="10" r="5"/><path d="M5 5l4 14 9 3 4-1M3 31h28"/></svg><span>Volea</span></button>
-  <button data-tiro="suelo" aria-label="Patear desde el suelo"><svg viewBox="0 0 34 34"><circle cx="26" cy="25" r="5"/><path d="M6 4l3 14 9 8h2M3 31h28"/></svg><span>Suelo</span></button>
-  <button data-tiro="raso" aria-label="Lanzamiento bajo y rápido"><svg viewBox="0 0 34 34"><circle cx="27" cy="24" r="4.5"/><path d="M3 30h28M3 18h13M5 24h13"/></svg><span>Raso</span></button>
-  <button data-tiro="efecto" aria-label="Lanzamiento lateral con efecto"><svg viewBox="0 0 34 34"><circle cx="26" cy="8" r="4.5"/><path d="M5 30C3 17 10 8 19 8M5 30l-3-6m3 6 6-4"/></svg><span>Efecto</span></button>
-  <button data-tiro="mano" aria-label="Lanzamiento potente sobre el hombro"><svg viewBox="0 0 34 34"><circle cx="25" cy="9" r="5"/><path d="M5 30 19 15M5 30h8M5 30v-8"/></svg><span>Mano</span></button>
+<div id="atq" role="radiogroup" aria-label="Con qué golpeas">
+  <button role="radio" data-gesto="mano" aria-label="Lanzar con la mano"><svg viewBox="0 0 34 34"><circle cx="25" cy="9" r="5"/><path d="M5 30 19 15M5 30h8M5 30v-8"/></svg><span>Mano</span></button>
+  <button role="radio" data-gesto="volea" aria-label="Soltar el balón y patear de volea"><svg viewBox="0 0 34 34"><circle cx="26" cy="10" r="5"/><path d="M5 5l4 14 9 3 4-1M3 31h28"/></svg><span>Volea</span></button>
+  <button role="radio" data-gesto="suelo" aria-label="Poner el balón en el piso y patear"><svg viewBox="0 0 34 34"><circle cx="26" cy="25" r="5"/><path d="M6 4l3 14 9 8h2M3 31h28"/></svg><span>A los pies</span></button>
 </div>
+<div id="asa" aria-label="Balón: arrastra hacia atrás para apuntar y cargar"><i></i><b id="dato"></b></div>
+<div id="elige" aria-label="Elige dónde golpear el balón"><i class="reloj"></i><canvas id="bola"></canvas><span id="marca"></span>
+  <span class="g ar">A ras</span><span class="g ab">Sube</span><svg class="g iz" viewBox="0 0 34 34"><path d="M9 31C5 19 12 9 25 9M18 3l7 6-7 6"/></svg><svg class="g de" viewBox="0 0 34 34"><path d="M25 31C29 19 22 9 9 9M16 3L9 9l7 6"/></svg></div>
 <div id="hud"><div class="fila a"><span class="n" id="na"></span><b id="sa">0</b></div><div class="fila b"><span class="n" id="nb"></span><b id="sb">0</b></div><span id="clk">2:00</span></div>
-<div id="mira" aria-hidden="true"><i id="miraR"></i><i id="miraP"></i></div>
 <nav id="barra">
   <button id="bCam" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5"/></svg></button>
   <button id="son" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
@@ -48,7 +47,7 @@
 <section class="capa pant" id="p-cuadro"><header><button class="atras" data-va="atras" aria-label="Menú principal"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="cuT"></h2><button class="sec chico" id="cuDeja">Abandonar</button><button class="pri chico" id="cuOk"></button></header><div id="cuG"></div></section>
 <section class="capa pant rueda" id="p-duelo"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Duelo rápido</h2></header><div id="duK"></div><div class="ops" id="duO"></div><button class="pri" id="duOk">Jugar</button></section>
 <section class="capa pant rueda" id="p-ayuda"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Cómo se juega</h2></header>
-  <dl><dt>Muévete</dt><dd>Pulgar en la zona izquierda de la pantalla.</dd><dt>Ataja</dt><dd>Lo que va al cuerpo lo atajas solo. Para lo demás, lánzate con Izquierda y Derecha o desliza en el campo; hacia arriba es una estirada alta.</dd><dt>Tira</dt><dd>Mantén un tiro para cargar, desliza para apuntar y suelta. Un toque rápido sale a media potencia; pasarse resta precisión.</dd><dt>Contraataca</dt><dd>Al atrapar un tiro, Contra aparece dos segundos.</dd></dl></section>
+  <dl><dt>Muévete</dt><dd>Pulgar en la zona izquierda de la pantalla.</dd><dt>Ataja</dt><dd>Lo que va al cuerpo lo atajas solo. Para lo demás, lánzate con Izquierda y Derecha o desliza en el campo; hacia arriba es una estirada alta.</dd><dt>Apunta</dt><dd>Toca el balón y arrastra hacia atrás: sale al lado contrario, y más lejos es más fuerte. Vuelve al balón para cancelar.</dd><dt>Golpea</dt><dd>Al soltar, toca el balón grande. Centro: recto. Abajo: sube. Arriba: a ras. A un lado: se curva hacia el otro. Si no eliges a tiempo, sale recto.</dd><dt>Cambia</dt><dd>Mano, volea o balón a los pies. Justo después de atajar, con la mano sale un contraataque más rápido.</dd></dl></section>
 <div id="pres" class="capa"><p id="prF"></p><div class="vs"><div class="lado"><b></b><span></span></div><i>contra</i><div class="lado der"><b></b><span></span></div></div><span class="salta">Toca para saltar</span></div>
 <section class="capa rueda" id="pausa"><div class="caja">
   <h2 id="pzT">Pausa</h2>

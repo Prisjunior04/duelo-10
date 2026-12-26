@@ -94,5 +94,61 @@
   "carga": 0.9,
   "suelta": 0.34,
   "contacto": 1.42
+ },
+ "tiro_suelo_abajo": {
+  "dur": 1.3,
+  "loop": false,
+  "fps": 60,
+  "de": "tiro_suelo",
+  "desde": 0.9
+ },
+ "tiro_suelo_arriba": {
+  "dur": 1.3,
+  "loop": false,
+  "fps": 60,
+  "de": "tiro_suelo",
+  "desde": 0.9
+ },
+ "tiro_suelo_int": {
+  "dur": 1.3,
+  "loop": false,
+  "fps": 60,
+  "de": "tiro_suelo",
+  "desde": 0.9
+ },
+ "tiro_suelo_ext": {
+  "dur": 1.3,
+  "loop": false,
+  "fps": 60,
+  "de": "tiro_suelo",
+  "desde": 0.9
+ },
+ "volea_abajo": {
+  "dur": 1.22,
+  "loop": false,
+  "fps": 60,
+  "de": "volea",
+  "desde": 0.2
+ },
+ "volea_arriba": {
+  "dur": 1.22,
+  "loop": false,
+  "fps": 60,
+  "de": "volea",
+  "desde": 0.2
+ },
+ "volea_int": {
+  "dur": 1.22,
+  "loop": false,
+  "fps": 60,
+  "de": "volea",
+  "desde": 0.2
+ },
+ "volea_ext": {
+  "dur": 1.22,
+  "loop": false,
+  "fps": 60,
+  "de": "volea",
+  "desde": 0.2
  }
 }

@@ -29,6 +29,15 @@ export function blend(a, b, t, mask) {   // a <- mezcla(a, b)
   for (let i = 0; i < A.length; i += 4) { const w = mask ? t * mask[i >> 2] : t; if (w <= 0) continue; const d = A[i] * B[i] + A[i + 1] * B[i + 1] + A[i + 2] * B[i + 2] + A[i + 3] * B[i + 3], s = d < 0 ? -w : w, v = 1 - w; let x = A[i] * v + B[i] * s, y = A[i + 1] * v + B[i + 1] * s, z = A[i + 2] * v + B[i + 2] * s, k = A[i + 3] * v + B[i + 3] * s; const l = 1 / Math.hypot(x, y, z, k); A[i] = x * l; A[i + 1] = y * l; A[i + 2] = z * l; A[i + 3] = k * l; }
   if (!mask) a.p = V.lerp(a.p, b.p, t); return a;
 }
+/** a <- a + w·(v - b): suma a la pose la diferencia entre una variante y su gesto base */
+export function suma(a, b, v, w) {
+  if (w <= 0) return a; const A = a.q, B = b.q, C = v.q;
+  for (let i = 0; i < A.length; i += 4) {
+    const q0 = [A[i], A[i + 1], A[i + 2], A[i + 3]], d = Q.mul(Q.conj([B[i], B[i + 1], B[i + 2], B[i + 3]]), [C[i], C[i + 1], C[i + 2], C[i + 3]]); if (Math.abs(d[3]) > .999999) continue;
+    const r = Q.mul(q0, Q.nlerp([0, 0, 0, 1], d, w)); A[i] = r[0]; A[i + 1] = r[1]; A[i + 2] = r[2]; A[i + 3] = r[3];
+  }
+  a.p = V.mad(a.p, V.sub(v.p, b.p), w); return a;
+}
 export class Rig {
   constructor(skin) {
     this.s = skin; this.n = skin.names.length; this.ix = {}; skin.names.forEach((n, i) => this.ix[n] = i); this.G = Array.from({ length: this.n }, () => [0, 0, 0, 1]); this.X = Array.from({ length: this.n }, () => [0, 0, 0]); this.B = new Float32Array(159); this.B = new Float32Array(53 * 12);
@@ -68,6 +77,6 @@ export class Rig {
 /** datos medidos en los clips: dónde quedan las palmas en el instante clave (para sincronizar estiradas y tiros) */
 export function measure(skin, C) {
   const r = new Rig(skin), out = {}; const at = (n, t) => { sample(C[n], t, r.pose); const c = C[n], rt = r.pose.r; r.fk([rt[0], 0, rt[1]], 0); return { l: r.palmPos('l'), r: r.palmPos('r'), root: rt.slice(), foot: V.add(r.X[r.ix.ball_r], [0, 0, 0]), ankle: r.X[r.ix.foot_r].slice() }; };
-  for (const n in C) { const c = C[n]; if (c.pico !== undefined) { const m = at(n, c.pico); c.m = { root: m.root, hx: (m.l[0] + m.r[0]) / 2, hy: (m.l[1] + m.r[1]) / 2, hz: (m.l[2] + m.r[2]) / 2, l: m.l, r: m.r }; } if (c.suelta !== undefined) { const m = at(n, c.suelta); c.ms = V.lerp(m.l, m.r, .5); c.msR = m.r; } if (c.contacto !== undefined) { const m = at(n, c.contacto); c.mc = V.lerp(m.ankle, m.foot, .55); } }
+  for (const n in C) { const c = C[n]; if (c.pico !== undefined) { const m = at(n, c.pico); c.m = { root: m.root, hx: (m.l[0] + m.r[0]) / 2, hy: (m.l[1] + m.r[1]) / 2, hz: (m.l[2] + m.r[2]) / 2, l: m.l, r: m.r }; } if (c.suelta !== undefined) { const m = at(n, c.suelta); c.ms = V.lerp(m.l, m.r, .5); c.msR = m.r; } if (c.contacto !== undefined) { const m = at(n, c.contacto); c.mc = V.lerp(m.ankle, m.foot, .55); } if (c.de) { const m = at(n, C[c.de].contacto - c.desde); c.mc = V.lerp(m.ankle, m.foot, .55); } }
   sample(C.espera, 0, r.pose); return out;
 }

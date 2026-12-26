@@ -84,8 +84,8 @@ def solve(p):
         pit = p[fa][0] * (1 - w_); child(bb, FR @ rot(-max(0, pit) * .8, 0, 0))          # los dedos se doblan al despegar el talón
     return D, X
 
-def bake(name, keys, loop=False, dur=None, si=False):
-    """keys: [(t, {parámetros})]; los que no se nombran heredan la pose anterior"""
+def bake(name, keys, loop=False, dur=None, si=False, desde=0):
+    """keys: [(t, {parámetros})]; los que no se nombran heredan la pose anterior. desde: el clip se guarda a partir de ese instante"""
     if TIROS and not si: META[name] = {}; return
     cur = dict(STAND); T, K = [], []
     for t, d in keys: cur = {**cur, **d}; T.append(t); K.append(cur)
@@ -93,9 +93,9 @@ def bake(name, keys, loop=False, dur=None, si=False):
     arr = np.array([np.concatenate([np.atleast_1d(np.array(k[q], float)) for q in KEYS]) for k in K]); f = CubicSpline(T, arr, bc_type='periodic') if loop and len(T) > 3 else PchipInterpolator(T, arr)
     sl, o = {}, 0
     for q in KEYS: n = np.size(STAND[q]); sl[q] = (o, n); o += n
-    n = int(round(T[-1] * FPS)); act = bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action = act; prev = {}
+    n = int(round((T[-1] - desde) * FPS)); act = bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action = act; prev = {}
     for fr in range(n + 1):
-        v = f(min(T[-1], fr / FPS)); p = {q: (v[a] if m == 1 else tuple(v[a:a + m])) for q, (a, m) in sl.items()}; D, X = solve(p)
+        v = f(min(T[-1], desde + fr / FPS)); p = {q: (v[a] if m == 1 else tuple(v[a:a + m])) for q, (a, m) in sl.items()}; D, X = solve(p)
         for b in ORDER:
             pb = rig.pose.bones[b]; pb.rotation_mode = 'QUATERNION'; a = PAR[b]; w = D[b] @ R0[b]
             l = R0[b].transposed() @ (R0[a] @ (D[a] @ R0[a]).transposed() @ w if a else w); q = l.to_quaternion()
@@ -104,7 +104,7 @@ def bake(name, keys, loop=False, dur=None, si=False):
             if b in ('Root', 'pelvis'):
                 rel = X[b] - P0[b] if not a else D[a].transposed() @ (X[b] - X[a]) - (P0[b] - P0[a]); pb.location = R0[b].transposed() @ rel; pb.keyframe_insert('location', frame=fr)
     act.use_fake_user = True; tr = rig.animation_data.nla_tracks.new(); tr.name = name; st = tr.strips.new(name, 0, act); tr.mute = True; rig.animation_data.action = None
-    META[name] = dict(dur=T[-1], loop=loop, **(dict(fps=FPS) if TIROS else {}))
+    META[name] = dict(dur=round(T[-1] - desde, 4), loop=loop, **(dict(fps=FPS) if TIROS else {}))
 META = {}
 def both(base, keys, **kw): bake(base + '_izq', keys, **kw); bake(base + '_der', [(t, mir({**d})) for t, d in keys], **kw)
 

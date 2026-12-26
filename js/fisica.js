@@ -1,27 +1,35 @@
 // Balón: gravedad, arrastre, efecto Magnus, botes con giro, rodadura, postes y choque con la malla (red.js).
 import { V, clamp } from './mates.js';
 export const R = .11, G = 9.81, DT = 1 / 300, MAG = .0056;
-/** los seis tiros: clip de Blender, rapidez mínima y máxima (m/s), dispersión y ritmo de la animación */
+/** los gestos: clip de Blender, rapidez mínima y máxima (m/s) según la potencia, elevación de un golpe al centro (grados), dispersión de la máquina y ritmo de la animación */
 export const TIROS = {
-  mano: { clip: 'lanzar', v: [20, 32], err: .72, rate: 1.2, son: 'mano' },
-  efecto: { clip: 'lanzar_efecto', v: [19, 29], err: .95, rate: 1.2, son: 'mano' },
-  raso: { clip: 'lanzar_raso', v: [21, 34], err: .62, rate: 1.25, son: 'mano' },
-  contra: { clip: 'lanzar_contra', v: [20, 29], err: 1.0, rate: 1.15, son: 'mano' },
-  volea: { clip: 'volea', v: [24, 39], err: 1.3, rate: 1.15, son: 'pie' },
-  suelo: { clip: 'tiro_suelo', v: [25, 41], err: 1.0, rate: 1.25, son: 'pie' }
+  mano: { clip: 'lanzar', v: [12, 32], sube: 2.2, err: .72, rate: 1.2, son: 'mano' },
+  efecto: { clip: 'lanzar_efecto', v: [12, 29.5], sube: 3, err: .95, rate: 1.2, son: 'mano' },
+  raso: { clip: 'lanzar_raso', v: [13, 34], sube: 1, err: .62, rate: 1.25, son: 'mano' },
+  contra: { clip: 'lanzar_contra', v: [12, 29], sube: 2.2, err: 1.0, rate: 1.15, son: 'mano' },
+  volea: { clip: 'volea', v: [15, 39], sube: 4.6, err: 1.3, rate: 1.15, son: 'pie' },
+  suelo: { clip: 'tiro_suelo', v: [16, 41], sube: 5, err: 1.0, rate: 1.25, son: 'pie' }
 };
-/** velocidad y giro de salida de un tiro. fx: signo en x de la izquierda del arquero (+1 mira a -z => izquierda es -x) */
-export function launch(kind, P, T, pow, side, rx = 0, m = {}) {          // m: arquero que tira (fuerza y giro propios)
-  const c = TIROS[kind], sp = (c.v[0] + (c.v[1] - c.v[0]) * pow) * (m.fuerza || 1), gi = m.giro || 1, s = -side;          // s: sentido del ataque en z
-  if (kind === 'raso') { // rasante: rueda y patina sobre el césped, sin arco
-    const dx = T[0] - P[0], dz = T[2] - P[2], l = Math.hypot(dx, dz), v = [dx / l * sp, -.4, dz / l * sp]; return { v, w: [v[2] / R * .55, 0, -v[0] / R * .55], sp };
+const ALZA = 16, BAJA = 5, GRADO = Math.PI / 180;
+/** Tiro único para el jugador y la máquina: la trayectoria sale solo de estos cuatro datos y nadie la corrige después.
+    dir: ángulo respecto al frente del arquero (+ = su derecha) · pow: 0..1 · toque [x, y]: punto del balón que se golpea, -1..1 (x + = lado derecho, y + = arriba)
+    centro = recto · abajo = se eleva con retroceso · arriba = sale a ras · un lado = se curva hacia el contrario. m: arquero que tira (fuerza y giro propios) */
+export function golpea(kind, dir, pow, [x, y], side, m = {}) {
+  const c = TIROS[kind], e = Math.min(1, Math.hypot(x, y)), sp = (c.v[0] + (c.v[1] - c.v[0]) * pow) * (m.fuerza || 1) * (1 - .14 * e * e);          // pegarle lejos del centro da giro a cambio de velocidad
+  const el = (c.sube + (y < 0 ? ALZA * Math.pow(-y, 1.3) : -BAJA * y)) * GRADO, s = -side, ce = Math.cos(el), f = [-s * Math.sin(dir), 0, s * Math.cos(dir)], r = [-f[2], 0, f[0]];          // f: hacia dónde sale; r: su derecha
+  const atras = y < 0 ? 4 - 24 * y : 4 - 38 * y, lado = 64 * Math.sign(x) * Math.pow(Math.abs(x), 1.15) * (m.giro || 1) * (.72 + .28 * pow);
+  return { v: [f[0] * sp * ce, sp * Math.sin(el), f[2] * sp * ce], w: [r[0] * atras, lado, r[2] * atras], sp };
+}
+/** punto en que un tiro cruza el plano z = Z en vuelo libre (sin suelo ni manos) */
+export function cruza(P, o, Z) { let p = P, u = o.v, t = 0; const h = 1 / 150, dz = Math.sign(Z - P[2]); while (t < 3 && (Z - p[2]) * dz > 0) { u = V.mad(u, accel(u, o.w), h); p = V.mad(p, u, h); t += h; if (u[2] * dz < .5) break; } return [p[0], p[1], t]; }
+/** cómo tiene que pegarle la máquina para llegar a T con un efecto lateral `x`: busca dirección y altura del toque. No la usa el jugador */
+export function calcula(kind, P, T, pow, x, side, m) {
+  const s = -side; let dir = Math.atan2(-(T[0] - P[0]) * s, Math.abs(T[2] - P[2])), y = kind === 'raso' ? .75 : 0; const d = Math.abs(T[2] - P[2]);
+  for (let k = 0; k < 4; k++) {
+    if (kind !== 'raso') { let a = -1, b = 1; for (let i = 0; i < 11; i++) { y = (a + b) / 2; if (cruza(P, golpea(kind, dir, pow, [x, y], side, m), T[2])[1] > T[1]) a = y; else b = y; } }
+    dir -= (T[0] - cruza(P, golpea(kind, dir, pow, [x, y], side, m), T[2])[0]) * s / d;
   }
-  const w = kind === 'mano' ? [s * -16, 0, 0]                    // retroceso: vuela tendido
-    : kind === 'contra' ? [s * -10, 6, 0]
-    : kind === 'efecto' ? [s * 8, (38 + 22 * pow) * gi, 0]              // corte lateral: se cierra hacia la izquierda del que lanza
-    : kind === 'volea' ? [s * (8 + 30 * pow), rx * 16 * gi, 0]        // empeine por encima: sube y cae de golpe
-    : [s * (-16 + 20 * pow), (12 + rx * 16) * gi, 0];                   // desde el suelo: comba ligera
-  return { v: solveShot(P, T, sp, w), w, sp };
+  return { dir, toque: [x, y] };
 }
 export class Ball {
   constructor(st) { this.p = [0, R, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.st = st; this.ev = null; this.free = true; this.age = 0; this.medidas(); }
@@ -59,9 +67,3 @@ export function accel(v, w) { const s = V.len(v), u = clamp((s - 9) / 9, 0, 1), 
   return [-k * v[0] + m[0] * MAG, -k * v[1] - G + m[1] * MAG, -k * v[2] + m[2] * MAG]; }
 /** simula la trayectoria libre (sin manos ni postes) */
 export function predict(ball, p, v, w, tmax = 2.2, dt = 1 / 90) { const out = [[0, ...p]]; p = p.slice(); v = v.slice(); for (let t = dt; t < tmax; t += dt) { v = V.mad(v, accel(v, w), dt); p = V.mad(p, v, dt); if (p[1] < R) { p[1] = R; if (Math.abs(v[1]) > .4) { v[1] = -v[1] * .58; v[0] *= .9; v[2] *= .9; } else { v[1] = 0; const k = 1 - .08 * dt; v[0] *= k; v[2] *= k; } } out.push([t, ...p]); } return out; }
-/** velocidad inicial para ir de P a T a cierta rapidez, corrigiendo caída, arrastre y efecto */
-export function solveShot(P, T, speed, w) {
-  const d = V.dist(P, T), t0 = d / speed, dz = Math.sign(T[2] - P[2]), h = 1 / 200; let v = V.mul(V.sub(T, P), 1 / t0); v[1] += .5 * G * t0;
-  for (let k = 0; k < 7; k++) { let p = P, u = v, tt = 0; while (tt < 2.5 && (T[2] - p[2]) * dz > 0) { u = V.mad(u, accel(u, w), h); p = V.mad(p, u, h); tt += h; } v[0] += (T[0] - p[0]) / Math.max(tt, .1); v[1] += (T[1] - p[1]) / Math.max(tt, .1); }
-  return v;
-}

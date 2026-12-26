@@ -1,4 +1,4 @@
-// Rival: solo mira el balón y al jugador. No recibe la mira ni la potencia del humano.
+// Rival: solo mira el balón y al jugador (Arquero.visible). No recibe la dirección a la que apunta ni el punto del balón que va a tocar.
 import { V, clamp, rnd, gauss, smooth } from './mates.js';
 export const NIVEL = { facil: { mu: .42, noise: .42, skill: .82, err: 1.55, pow: [.25, .7], miss: .16, wait: [1.1, 2.2] }, normal: { mu: .30, noise: .26, skill: 1, err: 1.15, pow: [.4, .88], miss: .08, wait: [.7, 1.7] }, dificil: { mu: .20, noise: .15, skill: 1.14, err: .8, pow: [.6, .96], miss: .03, wait: [.4, 1.2] } };
 export class IA {
@@ -8,7 +8,7 @@ export class IA {
   /** el jugador acaba de soltar el balón: empieza a contar el tiempo de reacción */
   seen() { const n = this.n; this.react = Math.max(.11, n.mu + gauss() * .055 + (Math.random() < n.miss ? .16 : 0)); this.nx = gauss() * n.noise; this.ny = gauss() * n.noise * .7; this.plan = true; }
   update(dt, ball, path, foe) {
-    const k = this.k, s = k.side; k.move = [0, 0]; this.t += dt; if (k.has) { this.attack(dt, ball, foe); return; } this.init = false; if (k.busy || !ball.free) { if (!k.busy) this.guard(foe.has ? foe.p[0] : ball.p[0], dt); return; }
+    const k = this.k, s = k.side; k.move = [0, 0]; this.t += dt; if (k.has) { this.attack(dt, ball, foe); return; } this.init = false; if (k.busy || !ball.free) { if (!k.busy) this.vigila(foe.visible, ball, dt); return; }
     const inc = ball.v[2] * s > 2.5, sp = V.len(ball.v); if (ball.lastBy === foe && this.plan && inc) {
       if (ball.age < this.react) return; k.awareT = ball.age - this.react + .05; const i = k.read(ball, path); if (!i) return;
       const conf = clamp(i.t / .5, .15, 1), x = i.x + this.nx * conf, y = i.y + this.ny * conf, dx = x - k.p[0], X = 3.95; if (Math.abs(x) > X || y > 2.78) return;       // cree que va fuera
@@ -16,10 +16,17 @@ export class IA {
       const lead = (y > .92 ? .45 : .40) / 1.2 + .06; if (i.t <= lead || Math.abs(dx) - (i.t - lead) * 3.2 < 1.2 && i.t < lead + .12) { k.dive(Math.sign(dx), { x, y, t: i.t }); this.plan = false; } else k.move = [Math.sign(dx), 0]; return;
     }
     k.awareT = 1; k.auto(ball, path); if (k.busy) return; const mine = ball.p[2] * s > .1 || (Math.abs(ball.p[2]) < .5 && sp < 1.2);
-    if (mine && sp < 7) this.goTo(ball.p, dt); else this.guard(foe.has ? foe.p[0] : ball.p[0], dt);
+    if (mine && sp < 7) this.goTo(ball.p, dt); else this.vigila(foe.visible, ball, dt);
   }
   goTo(p) { const k = this.k, dx = p[0] - k.p[0], dz = p[2] - k.p[2], l = Math.hypot(dx, dz); if (l > .5) k.move = [dx / l, dz / l]; }
-  guard(x) { const k = this.k, tx = clamp(x * .22, -1.1, 1.1) + Math.sin(this.t * .9) * .18, tz = k.side * (k.st.linea - .75), dx = tx - k.p[0], dz = tz - k.p[2]; k.move = [Math.abs(dx) > .12 ? clamp(dx * 2, -.75, .75) : 0, Math.abs(dz) > .12 ? clamp(dz * 2, -.8, .8) : 0]; }
+  /** mientras el jugador prepara el tiro: se centra con él, sale a achicar si ve un armado fuerte y a veces se la juega a un lado (al azar, sin saber adónde irá) */
+  vigila(v, ball, dt) {
+    if (!v.gesto) { this.prep = null; this.guard(v.tiene ? v.x : ball.p[0]); return; }
+    const n = this.n, q = this.prep || (this.prep = { t: 0, cuando: rnd(.35, 1.2), lado: Math.random() < .5 ? Math.sign(rnd(-1, 1)) : 0, cuanto: rnd(.35, .95) * clamp(n.mu * 3, .55, 1.1), vuelve: rnd(.5, 1.2) }); q.t += dt;
+    if (q.lado && q.t > q.cuando + q.vuelve) { q.lado = Math.random() < .5 ? 0 : -q.lado; q.cuando = q.t; q.vuelve = rnd(.4, 1); }
+    this.guard(v.x, q.t > q.cuando ? q.lado * q.cuanto : 0, (v.gesto === 'suelo' || v.gesto === 'volea' ? .35 : .2) * v.fuerza);
+  }
+  guard(x, paso = 0, sale = 0) { const k = this.k, tx = clamp(x * .22, -1.1, 1.1) + Math.sin(this.t * .9) * .18 + paso, tz = k.side * (k.st.linea - .75 - sale), dx = tx - k.p[0], dz = tz - k.p[2]; k.move = [Math.abs(dx) > .12 ? clamp(dx * 2, -.75, .75) : 0, Math.abs(dz) > .12 ? clamp(dz * 2, -.8, .8) : 0]; }
   attack(dt, ball, foe) {
     const k = this.k, n = this.n; if (k.busy || k.vuelve) return; if (!this.init) { this.init = true; this.wait = rnd(...n.wait); this.wx = rnd(-2.3, 2.3); this.wz = rnd(k.zona, k.st.linea - 1.2); if (Math.random() < (n.prisa || .28)) this.wait = rnd(.05, .25), this.rapido = true; else this.rapido = false; this.fake = Math.random() < .35; }
     this.wait -= dt; const dx = this.wx - k.p[0], dz = this.wz * k.side - k.p[2]; k.move = [clamp(dx * 2.5, -.8, .8), clamp(dz * 2.5, -.8, .8)]; if (Math.hypot(dx, dz) < .2) k.move = [0, 0];
@@ -27,7 +34,7 @@ export class IA {
     if (this.wait <= 0) { // elige zona: suele buscar el lado que el jugador deja libre, pero no siempre
       const side = Math.random() < .68 ? (foe.p[0] > .15 ? -1 : foe.p[0] < -.15 ? 1 : Math.sign(rnd(-1, 1))) : Math.sign(rnd(-1, 1)), hi = Math.random(), aim = [side * rnd(...(n.esquina || [.9, 3.35])), hi < .42 ? rnd(.14, .5) : hi < .72 ? rnd(.7, 1.3) : rnd(1.4, 2.25)]; // varía el gesto y no repite siempre el mismo; a veces se precipita y falla la puntería
       const op = this.rapido ? ['contra', 'contra', 'mano', 'raso'] : n.tiros ? Object.keys(n.tiros).flatMap(k => Array(n.tiros[k]).fill(k)) : ['mano', 'efecto', 'raso', 'volea', 'volea', 'suelo', 'suelo'], pool = op.filter(q => q !== this.last), kind = pool[Math.random() * pool.length | 0]; this.last = kind; if (kind === 'raso') aim[1] = .15; if (Math.random() < n.miss * 1.4) { aim[0] *= rnd(1.15, 1.45); if (kind !== 'raso') aim[1] += rnd(0, .7); }
-      k.aimX = aim[0]; k.aimY = aim[1]; k.startShot(kind, aim, rnd(...n.pow)); this.init = false;
+      k.aimX = aim[0]; k.aimY = aim[1]; k.startShot(kind, aim, .39 + .61 * rnd(...n.pow), kind === 'efecto' ? (Math.random() < .75 ? 1 : -1) * rnd(.45, .95) : kind === 'volea' ? clamp(gauss() * .18, -.4, .4) : kind === 'suelo' ? clamp(.15 + gauss() * .2, -.4, .6) : 0); this.init = false;
     }
   }
 }

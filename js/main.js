@@ -3,11 +3,12 @@ import { M, V, Q, clamp, lerp, damp, smooth, rnd } from './mates.js';
 import { parseGLB } from './glb.js';
 import { createRenderer } from './render.js';
 import { buildClips, measure } from './anim.js';
-import { Ball, R, DT, predict, solveShot, launch, TIROS } from './fisica.js';
+import { Ball, R, DT, predict, golpea, cruza, TIROS } from './fisica.js';
 import { Arquero, ajustaPiel } from './arquero.js';
 import { IA } from './ia.js';
 import { audio, sfx } from './audio.js';
 import { Controles } from './controles.js';
+import { Golpeo } from './golpeo.js';
 import { CAMS, vista, repeticion, derecha } from './camara.js';
 import { Cinta } from './repeticion.js';
 import { Red, Hexagonos } from './red.js';
@@ -16,7 +17,7 @@ import * as T from './torneo.js';
 import { ESCENAS, encuadra } from './escenas.js';
 import { Menus } from './menus.js';
 const $ = i => document.getElementById(i), canvas = $('c'), store = { get: k => { try { return localStorage.getItem('duelo10-' + k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem('duelo10-' + k, v); } catch (_) {} } };
-let RX, st, clips, mdl = new Map(), tex = {}, campoM = {}, goalFrame, ballM, grass, nets = [], A, B, ball, ia, ctl, ui, path = [], time = 0, simT = 0, arboles, cinta, cintaGol, trofeoM = {}, focoM, extras = [], enEscena = [];
+let RX, st, clips, mdl = new Map(), tex = {}, campoM = {}, goalFrame, ballM, grass, nets = [], A, B, ball, ia, ctl, ui, tiro, path = [], time = 0, simT = 0, arboles, cinta, cintaGol, trofeoM = {}, focoM, extras = [], enEscena = [];
 const LV = [{ dpr: 1, sh: 1024, grass: 0, pelo: 3, lod: 4 }, { dpr: 1.5, sh: 2048, grass: 20000, pelo: 5, lod: 7 }, { dpr: 2, sh: 2048, grass: 46000, pelo: 8, lod: 9.5 }];
 /** partido en curso: { modo, ronda, fase, yo, rival, regla, meta, dur, dist, d } */
 let P = null, torneo = null;
@@ -24,7 +25,7 @@ const nuevaSuma = () => ({ goles: 0, atajadas: 0, palos: 0, tiros: 0, vmax: 0 })
 /** lo que se dibuja: en juego sale de los arqueros; en una repetición, de la cinta */
 const VW = { a: new Float32Array(636), b: new Float32Array(636), c: new Float32Array(636), d: new Float32Array(636), p: [0, 0, 0], q: [0, 0, 0, 1], pies: [], aire: [[0, 0, 0, .2], [0, 0, 0, .2]], red: [null, null] };
 const gq = { lvl: 2, scale: 1, ema: 16, bad: 0, good: 0 }; { const f = store.get('calidadFija'); if (f !== null && f !== 'auto') gq.manual = +f; const s = gq.manual !== undefined ? gq.manual : store.get('calidad'); const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4; gq.lvl = s !== null && s !== undefined ? +s : cores <= 4 || mem <= 3 ? 1 : 2; }
-const G = { idle: 0, mode: 'carga', score: [0, 0], clock: 120, gold: false, aim: [0, 1.1], pow: 0, charge: null, hold: 0, slow: 1, cam: null, wait: 0, dead: 0, slowT: 0, hype: 0, flash: 0, S: { a: nuevaSuma(), b: nuevaSuma() }, tiro: null, X: {}, carga: 0, golpe: 0, vista: CAMS.some(c => c.id === store.get('camara')) ? store.get('camara') : 'tercera', reps: store.get('reps') || 'todas', tShot: -9, tRep: -99, der: [1, 0] };
+const G = { idle: 0, mode: 'carga', score: [0, 0], clock: 120, gold: false, prep: null, gesto: store.get('gesto') === 'volea' ? 'volea' : 'mano', hold: 0, slow: 1, cam: null, wait: 0, dead: 0, slowT: 0, hype: 0, flash: 0, S: { a: nuevaSuma(), b: nuevaSuma() }, tiro: null, X: {}, carga: 0, golpe: 0, vista: CAMS.some(c => c.id === store.get('camara')) ? store.get('camara') : 'tercera', reps: store.get('reps') || 'todas', tShot: -9, tRep: -99, der: [1, 0] };
 const enJuego = () => G.mode === 'juego' && !G.pausa && !G.repe;
 // ---------- carga ----------
 async function load() {
@@ -35,7 +36,7 @@ async function load() {
   st = est; imgs.forEach((n, i) => tex[n] = RX.texture(ims[i], { srgb: !n.endsWith('_normal') && n !== 'cesped_detalle', repeat: ['tela_normal', 'cesped_detalle', 'cesped_color', 'cielo', 'balon', 'balon_normal'].includes(n) }));
   const yo0 = 'condor', el0 = 'jaguar'; await pideArquero(yo0, g.a); tick(); await pideArquero(el0); tick();
   clips = { ...buildClips(g.an, meta, g.a.skin), ...buildClips(g.ti, mt, g.a.skin), ...buildClips(g.ce, mc, g.a.skin) }; measure(g.a.skin, clips); for (const m of g.e.meshes) campoM[m.name] = RX.mesh(m); goalFrame = RX.mesh(g.g.meshes[0]); ballM = RX.mesh(g.p.meshes[0]); for (const m of g.tr.meshes) trofeoM[m.name] = RX.mesh(m); focoM = g.fo.meshes.map(RX.mesh); setupNets(); arboles = RX.trees(st.arboles.sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]))); cinta = new Cinta(); cintaGol = new Cinta();
-  ball = new Ball(st); ball.ev = onBall; ball.redes = nets; A = new Arquero('a', mdl.get(yo0), clips, 1, st); B = new Arquero('b', mdl.get(el0), clips, -1, st); extras = [new Arquero('c', mdl.get(yo0), clips, 1, st), new Arquero('d', mdl.get(yo0), clips, -1, st)]; [A, B, ...extras].forEach((k, i) => k.vi = i); ia = new IA(B, 'normal'); A.onShot = (k, v, w) => shot(A, k, v, w); B.onShot = (k, v, w) => shot(B, k, v, w); medidas(25); applyLevel(); ctl = new Controles(canvas, G, api);
+  ball = new Ball(st); ball.ev = onBall; ball.redes = nets; A = new Arquero('a', mdl.get(yo0), clips, 1, st); B = new Arquero('b', mdl.get(el0), clips, -1, st); extras = [new Arquero('c', mdl.get(yo0), clips, 1, st), new Arquero('d', mdl.get(yo0), clips, -1, st)]; [A, B, ...extras].forEach((k, i) => k.vi = i); ia = new IA(B, 'normal'); A.onShot = (...a) => shot(A, ...a); B.onShot = (...a) => shot(B, ...a); medidas(25); applyLevel(); ctl = new Controles(canvas, G, api); tiro = new Golpeo(G, mando); fotoBalon();
 }
 // ---------- arqueros ----------
 const pedidos = new Map(), usos = []; let quieren = [];
@@ -75,7 +76,7 @@ function adapt(ms) {
 // ---------- partido ----------
 function onBall(t, f, p) { if (f > .8 || t === 'red') (sfx[t] || (() => {}))(f, t === 'red' ? ball.impacto.pano : undefined); if (t === 'red') G.red = { t: simT, f, p, pano: ball.impacto.pano }; if (t === 'palo' && G.mode === 'juego') { const q = G.tiro; if (q && !q.palo && !q.salvo && G.live) { q.palo = true; suma(q.k).palos++; } } if (t === 'palo' && f > 3) { sfx.uy(); toast('¡Palo!'); G.hype = .5; } if (t === 'bote' && f > 3 || t === 'palo') puff(p, 5); }
 const suma = k => k === A ? G.S.a : G.S.b, estela = [], parts = []; function puff(p, n) { for (let i = 0; i < n; i++) parts.push({ p: p.slice(), v: [rnd(-1, 1), rnd(.4, 1.8), rnd(-1, 1)], t: rnd(.25, .5) }); }
-function shot(k, kind, v, pw) { sfx[TIROS[kind].son](v, pw); G.tShot = simT; G.vShot = v; G.golpe = clamp((v - 17) / 20, 0, 1); { const s = suma(k); s.tiros++; s.vmax = Math.max(s.vmax, Math.round(v * 3.6)); G.tiro = { k, palo: false, salvo: null }; } if (k === A) { ia.seen(); toast(Math.round(v * 3.6) + ' km/h'); } else { A.awareT = 0; G.piloto && G.piloto.seen(); } G.live = true; puff([ball.p[0], .05, ball.p[2]], TIROS[kind].son === 'pie' ? 7 : 0); }
+function shot(k, kind, v, pw, o) { sfx[TIROS[kind].son](v, pw); G.tShot = simT; G.vShot = v; G.golpe = clamp((v - 17) / 20, 0, 1); { const s = suma(k); s.tiros++; s.vmax = Math.max(s.vmax, Math.round(v * 3.6)); G.tiro = { k, o, palo: false, salvo: null }; } if (k === A) { ia.seen(); toast(Math.round(v * 3.6) + ' km/h'); } else { A.awareT = 0; G.piloto && G.piloto.seen(); } G.live = true; puff([ball.p[0], .05, ball.p[2]], TIROS[kind].son === 'pie' ? 7 : 0); }
 function caught(k) { const vuela = k.state === 'estirada', fuerte = V.len(ball.v) > 11; k.grab(ball); sfx.atrapa(V.len(ball.v)); G.tuvo = k === A && G.live; if (ball.lastBy && ball.lastBy !== k && G.live) { G.live = false; salva(k); if (k === A) { toast('¡Atajada!'); vib(25); } sfx.aplauso(); G.hype = .45; if (vuela && fuerte && G.reps === 'todas' && simT - G.tRep > 28) G.rep = { k, t: simT, en: .75 }; } G.hold = 0; }
 /** cuenta la atajada una sola vez por tiro; si el desvío acaba entrando, goal() la descuenta */
 function salva(k) { const q = G.tiro; if (!q || q.k === k || q.salvo) return; q.salvo = k; suma(k).atajadas++; }
@@ -83,14 +84,14 @@ const vib = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (_) 
 function serve(k) { ball.free = true; A.has = B.has = false; const s = k.p[0] > 0 ? 1 : -1, P = [k.p[0] + s * 10.5, 1.5, k.side * (st.linea - 3.4)], T = V.add(k.p, [0, 1.12, -k.side * .3]); estela.length = 0; ball.shoot(P, solveServe(P, T, 1.1)); ball.servicio = 1.2; ball.lastBy = null; G.dead = 0; G.live = false; k.cool = 0; }
 const solveServe = (P, T, t) => { const d = V.sub(T, P); return [d[0] / t * 1.09, d[1] / t + .5 * 9.81 * t * 1.04, d[2] / t * 1.09]; };
 /** deja el campo limpio: nada pendiente del partido anterior */
-function limpia() { G.pausa = false; G.repe = null; G.rep = null; G.goal = null; G.charge = null; G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
+function limpia() { G.pausa = false; G.repe = null; G.rep = null; G.goal = null; G.prep = null; tiro.cancela(); G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
 let turno = 0;
 /** prepara un partido: carga a los dos arqueros, coloca el campo y muestra la presentación. `parcial`: marcador guardado de un partido a medias */
 async function start(p, parcial) {
   const n = ++turno; audio.start(); G.espera = true; document.body.classList.add('espera'); quieren = [p.yo, p.rival]; let a, b;
   try { [a, b] = await Promise.all([pideArquero(p.yo), pideArquero(p.rival)]); } catch (e) { if (n === turno) { G.espera = false; document.body.classList.remove('espera'); ui.aviso('No se pudo cargar al arquero. Revisa la conexión e inténtalo otra vez.'); } return false; }
   if (n !== turno) return false; G.espera = false; document.body.classList.remove('espera'); P = p; A.viste(a); B.viste(b); medidas(p.dist); limpia(); const ya = arquero(p.yo), el = arquero(p.rival); Object.assign(A, fisico(ya), manos(ya)); Object.assign(B, fisico(el)); ia.set(perfil(el, p.d)); G.piloto && G.pilotoN && G.piloto.set(G.pilotoN);
-  cinta.borra(); cintaGol.borra(); G.ultimo = null; G.tRep = -99; G.tShot = -9; simT = 0; G.S = { a: nuevaSuma(), b: nuevaSuma() }; Object.assign(G, { score: [0, 0], clock: p.regla === 'goles' ? Infinity : p.dur, gold: false, aim: [0, 1.1] }); RX.F.noche = p.ronda === 2 ? 1 : 0;
+  cinta.borra(); cintaGol.borra(); G.ultimo = null; G.tRep = -99; G.tShot = -9; simT = 0; G.S = { a: nuevaSuma(), b: nuevaSuma() }; Object.assign(G, { score: [0, 0], clock: p.regla === 'goles' ? Infinity : p.dur, gold: false }); RX.F.noche = p.ronda === 2 ? 1 : 0;
   if (parcial) { G.S = { a: { ...nuevaSuma(), ...parcial.a }, b: { ...nuevaSuma(), ...parcial.b } }; G.score = [parcial.a.goles, parcial.b.goles]; if (p.regla === 'tiempo') G.clock = clamp(parcial.clock, 0, p.dur); G.gold = !!parcial.gold; }
   ui.marcador(p); hud(); G.esc = ESCENAS[p.ronda === 2 ? 'final' : 'previa']; G.escT = 0; enEscena = [A, B]; G.esc.arma(enEscena, G.X, st.linea); ball.p = G.X.balon.slice(); G.mode = 'intro'; document.body.className = 'intro'; ui.presenta(p, G.esc.dur); if (p.ronda === 2) sfx.fanfarria(); return true;
 }
@@ -106,18 +107,18 @@ async function escena(nombre, ids = [], noche = 0) {
   if (ids.every(i => mdl.has(i))) { ids.forEach(i => pideArquero(i)); pone(ids.map(i => mdl.get(i))); return; } const ya = ids.filter(i => mdl.has(i)); if (G.mode !== 'menu' || nombre !== 'elegir' && ya.length) pone(ya.map(i => mdl.get(i)));
   for (const i of ids) { try { await pideArquero(i); } catch (_) {} if (n !== pedidoEsc || G.mode !== 'menu') return; } const l = ids.filter(i => mdl.has(i)); if (l.length) { const t = G.escT, igual = G.esc === ESCENAS[nombre]; pone(l.map(i => mdl.get(i))); if (igual && nombre === 'inicio') G.escT = t; }
 }
-function goal(who) { const i = who === A ? 0 : 1, o = who === A ? B : A; G.score[i]++; suma(who).goles++; if (G.tiro && G.tiro.salvo === o) { suma(o).atajadas--; G.tiro.salvo = null; } G.live = false; G.mode = 'gol'; G.wait = 2.5; G.rep = null; G.goal = { who, o, side: o.side, t: 0, en: simT }; G.charge = null; A.carga = null; hud(); sfx.gol(); sfx.silbato(1); G.hype = 1; G.flash = .35; vib([40, 40, 90]); big(who === A ? '¡GOL!' : 'Gol de ' + arquero(P.rival).n, who === A); ctl.reset(); guardaParcial(); }
+function goal(who) { const i = who === A ? 0 : 1, o = who === A ? B : A; G.score[i]++; suma(who).goles++; if (G.tiro && G.tiro.salvo === o) { suma(o).atajadas--; G.tiro.salvo = null; } G.live = false; G.mode = 'gol'; G.wait = 2.5; G.rep = null; G.goal = { who, o, side: o.side, t: 0, en: simT }; tiro.cancela(); A.carga = null; hud(); sfx.gol(); sfx.silbato(1); G.hype = 1; G.flash = .35; vib([40, 40, 90]); big(who === A ? '¡GOL!' : 'Gol de ' + arquero(P.rival).n, who === A); ctl.reset(); guardaParcial(); }
 /** repetición del gol: diagonal y luego desde detrás de la red */
 const tomasGol = (tShot, t) => [{ t0: tShot - .55, t1: Math.min(tShot + .22, t), cam: 'tirador', tira: true, vel: .6, lento: .3, golpe: tShot }, { t0: Math.max(tShot + .1, t - .75), t1: t + .4, cam: 'diagonal', vel: .7, lento: .3, golpe: t - .05 }, { t0: Math.max(tShot + .1, t - .3), t1: t + .5, cam: 'fondo', vel: .4, lento: .22, golpe: t }];
 function repiteGol() { const g = G.goal; g.rep = true; return G.reps !== 'no' && lanzaRep(tomasGol(G.tShot, g.en), g.side, 'gol'); }
 function lanzaRep(seg, lado, tipo, c = cinta) { if (!c.empieza(seg)) return false; G.repe = { lado, tipo, c }; G.tRep = simT; ctl.reset(); document.body.classList.add('repe'); $('repT').textContent = { gol: 'Repetición del gol', atajada: 'Repetición de la atajada', final: 'El gol del campeonato' }[tipo]; big(''); $('toast').className = ''; return true; }
 function finRep() { if (!G.repe) return; G.repe = null; G.cam = null; document.body.classList.remove('repe'); for (const o of nets) if (o.copia) sube(o, o.copia); estela.length = 0; if (G.mode === 'campeon') { panelCampeon(); return; } if (G.mode === 'gol') { A.celebro = B.celebro = 0; endGoal(); } }
-function pausa(p) { if (p && G.mode !== 'juego') return; G.pausa = p; document.body.classList.toggle('pausa', p); if (ctl) ctl.reset(); if (p) guardaParcial(); if (p && G.charge) { G.charge = null; A.cancelCharge(); } }
+function pausa(p) { if (p && G.mode !== 'juego') return; G.pausa = p; document.body.classList.toggle('pausa', p); if (ctl) ctl.reset(); if (p) guardaParcial(); if (p) tiro.cancela(); }
 function camaraA(id) { G.vista = id; store.set('camara', id); G.cam = null; toast('Cámara: ' + CAMS.find(c => c.id === id).n); ctl.marca(); }
 function endGoal() { const g = G.goal; G.goal = null; if (g.who === A) { [cinta, cintaGol] = [cintaGol, cinta]; G.ultimo = { t: G.tShot, en: g.en, lado: g.side }; } cinta.borra(); if (P.regla === 'goles' && Math.max(...G.score) >= P.meta) return finish(); if (G.gold || G.clock <= 0 && G.score[0] !== G.score[1]) return finish(); if (G.clock <= 0) golden(); A.reset(true); B.reset(true); G.mode = 'juego'; big(''); serve(g.o); }
 function golden() { G.gold = true; toast('Gol de oro: el próximo gana'); hud(); }
 function finish() {
-  const w = G.score[0] > G.score[1], oro = G.gold; G.mode = 'fin'; sfx.silbato(3); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; G.charge = null;
+  const w = G.score[0] > G.score[1], oro = G.gold; G.mode = 'fin'; sfx.silbato(3); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = A.pies = B.pies = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; tiro.cancela();
   if (P.modo === 'torneo' && torneo) { T.registra(torneo, { yo: { ...G.S.a }, el: { ...G.S.b }, oro }); guardaTorneo(); if (torneo.estado === 'campeon') return premia(); }
   document.body.className = 'fin'; ui.final(P, G.S, oro, torneo); (w ? A : B).play('celebrar', { fade: .2 }); (w ? B : A).play('lamento', { fade: .3 });
 }
@@ -127,17 +128,15 @@ function premia() { limpia(); G.mode = 'campeon'; G.panel = false; G.esc = ESCEN
 function sigueCopa() { if (G.mode !== 'campeon' || G.repe || G.panel) return; if (!verGol()) panelCampeon(); }
 function verGol() { const u = G.ultimo; if (!u) return false; enEscena = [A, B]; const x = G.X; G.X = {}; if (!lanzaRep(tomasGol(u.t, u.en), u.lado, 'final', cintaGol)) { G.X = x; enEscena = [A]; return false; } G.xCopa = x; document.body.classList.remove('panel'); return true; }
 function panelCampeon() { if (G.xCopa) { G.X = G.xCopa; G.xCopa = null; } enEscena = [A]; G.panel = true; G.cam = null; ball.p = G.X.balon.slice(); ball.q = [0, 0, 0, 1]; ui.campeon(torneo, true, !!G.ultimo); document.body.classList.add('panel'); }
-let tT; function toast(s) { const e = $('toast'); e.textContent = s; e.className = 'on'; clearTimeout(tT); tT = setTimeout(() => e.className = '', 1300); } function big(s, ok) { const e = $('big'); e.textContent = s; e.className = s ? 'on ' + (ok ? 'ok' : 'no') : ''; }
+let tT; function toast(s, ms = 1300) { const e = $('toast'); e.textContent = s; e.className = 'on'; clearTimeout(tT); tT = setTimeout(() => e.className = '', ms); } function big(s, ok) { const e = $('big'); e.textContent = s; e.className = s ? 'on ' + (ok ? 'ok' : 'no') : ''; }
 function hud() { $('sa').textContent = G.score[0]; $('sb').textContent = G.score[1]; $('clk').textContent = clkS = clockTxt(); }
 const lado = d => Math.abs(G.der[0]) > .5 ? d * Math.sign(G.der[0]) : d;          // izquierda y derecha según lo que muestra la cámara
 const api = {
   start, toast, pausa, finRep, dive(d, high) { if (!enJuego() || A.has) return; d = lado(d); const inc = ball.free && ball.v[2] > 2, i = inc ? A.read(ball, path) : null; A.dive(d, i && i.t < 1 && Math.sign(i.x - A.p[0]) === d ? i : null, high); },
   jump() { if (!enJuego() || A.busy || A.has) return; const i = ball.free && ball.v[2] > 2 ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
-  charge(k) { if (!enJuego() || !A.has || A.vuelve || G.charge || A.shot) return false; if (A.busy && A.state !== 'levantarse' && A.state !== 'atajada') { return false; } if (k === 'contra' && !api.contra()) k = 'mano'; G.charge = k; G.pow = k === 'contra' ? .5 : 0; G.tc = 0; G.rep = null; A.aimX = G.aim[0]; A.aimY = G.aim[1]; A.startCharge(k); return true; },
-  release() { if (!G.charge) return; const k = G.charge; G.charge = null; if (!A.has) { A.cancelCharge(); return; } const pw = G.tc < .16 ? .5 : clamp(G.pow, .1, 1); A.startShot(k, k === 'raso' ? [G.aim[0], .15] : G.aim, pw); },          // un toque rápido = potencia media
-  aimBy(dx, dy) { const s = 7.6 / Math.min(innerWidth, 900) * 1.75, sx = Math.abs(G.der[0]) > .5 ? Math.sign(G.der[0]) : 1; G.aim[0] = clamp(G.aim[0] + dx * s * sx, -3.9, 3.9); G.aim[1] = clamp(G.aim[1] - dy * s, .14, 2.7); },
-  aimAt(x, y) { const n = [x / innerWidth * 2 - 1, 1 - y / innerHeight * 2]; const I = RX.F.inv, un = z => { const v = [n[0], n[1], z, 1], o = [0, 1, 2, 3].map(r => I[r] * v[0] + I[4 + r] * v[1] + I[8 + r] * v[2] + I[12 + r]); return [o[0] / o[3], o[1] / o[3], o[2] / o[3]]; }, a = un(-1), b = un(1), t = (-st.linea - a[2]) / (b[2] - a[2]); if (t < 0 || t > 1) return; const p = V.lerp(a, b, t); G.aim = [clamp(p[0], -3.9, 3.9), clamp(p[1], .14, 2.7)]; },
-  hasBall: () => A && A.has, contra: () => A.has && !A.shot && !G.charge && G.hold < 1.9 && G.tuvo, sound: () => audio.toggle(), saque, sigueCopa, verGol, escena, store, sonido: () => audio.start(),
+  hasBall: () => A && A.has, contra: () => A.has && !A.pies && !A.shot && G.gesto === 'mano' && G.hold < 1.9 && G.tuvo, tecla: (k, d) => { if (!d || enJuego() && A.has) tiro.tecla(k, d); },
+  /** con qué se pega: 'mano' o 'volea' con el balón en las manos, 'suelo' con el balón a los pies */
+  gesto(k) { if (!enJuego() || G.prep || A.shot) return; if (k === 'suelo') { if (A.has) A.baja(); return; } G.gesto = k; store.set('gesto', k); if (A.pies) A.sube(); }, gestoAct: () => A.pies || A.state === 'bajar' ? 'suelo' : G.gesto, sound: () => audio.toggle(), saque, sigueCopa, verGol, escena, store, sonido: () => audio.start(),
   get torneo() { return torneo; }, get partido() { return P; },
   /** crea, abandona o continúa el torneo guardado */
   creaTorneo(c) { torneo = T.nuevo(c); guardaTorneo(); return torneo; }, dejaTorneo() { torneo = null; guardaTorneo(); }, juegaTorneo() { const c = T.actual(torneo); return start({ modo: 'torneo', ronda: c.ronda, fase: c.fase, yo: torneo.yo, rival: c.rival, regla: torneo.regla, meta: torneo.meta, dur: torneo.dur, dist: 25, d: T.dificultad(torneo.nivel, c.ronda) }, torneo.parcial); },
@@ -145,6 +144,31 @@ const api = {
   camara(id) { if (!id) id = CAMS[(CAMS.findIndex(c => c.id === G.vista) + 1) % CAMS.length].id; camaraA(id); }, reps(v) { G.reps = v; store.set('reps', v); },
   calidad(v) { store.set('calidadFija', v); if (v === 'auto') { gq.manual = undefined; gq.fijo = false; gq.ref = null; gq.bad = gq.good = gq.warm = 0; } else { gq.manual = +v; gq.lvl = +v; gq.scale = 1; applyLevel(); } }, calidadAct: () => gq.manual === undefined ? 'auto' : String(gq.manual)
 };
+// ---------- tiro del jugador ----------
+/** punto del mundo -> píxeles de la pantalla */
+function pantalla(p) { const M_ = RX.F.vp, v = [0, 1, 3].map(r => M_[r] * p[0] + M_[4 + r] * p[1] + M_[8 + r] * p[2] + M_[12 + r]); return v[2] < .05 ? null : [(v[0] / v[2] + 1) / 2 * innerWidth, (1 - v[1] / v[2]) / 2 * innerHeight]; }
+/** píxel -> punto del césped, o null si apunta al cielo */
+function cesped(x, y) { const n = [x / innerWidth * 2 - 1, 1 - y / innerHeight * 2], I = RX.F.inv, un = z => { const v = [n[0], n[1], z, 1], o = [0, 1, 2, 3].map(r => I[r] * v[0] + I[4 + r] * v[1] + I[8 + r] * v[2] + I[12 + r]); return [o[0] / o[3], o[1] / o[3], o[2] / o[3]]; }, a = un(-1), b = un(1), t = a[1] / (a[1] - b[1]); return t > 0 && t < 1 ? V.lerp(a, b, t) : null; }
+/** arranque de la flecha: el balón si está en el césped; si no, el suelo delante del arquero */
+const pieFlecha = () => A.pies ? [ball.p[0], 0, ball.p[2]] : [A.p[0], 0, A.p[2] - .45];
+const mando = {
+  listo: () => enJuego() && A.has && !A.vuelve && !A.shot && (!A.busy || A.state === 'levantarse' || A.state === 'atajada'),
+  empieza() { const k = A.pies ? 'suelo' : api.contra() ? 'contra' : G.gesto; G.rep = null; A.startCharge(k, ball); return k; },
+  cancela: () => A && A.cancelCharge(), balon: () => ball && pantalla(ball.p),
+  golpea(p, toque) { if (A.has) A.golpe(p.kind, p.dir, clamp(p.pow, .04, 1), toque); },
+  /** sentido (dx, dy) en la pantalla -> ángulo en el campo, con cualquier cámara: la flecha sale justo al contrario del dedo. En las dos vistas pegadas al hombro la cámara está ladeada: ahí hacia atrás siempre es recto */
+  rumbo(dx, dy) { if (G.vista === 'potencia' || G.vista === 'cesped') { const a = Math.atan2(dx, -dy); return Math.abs(a) > 1.75 ? null : a * .7; } const o = pieFlecha(), b = pantalla(o); if (!b) return null; const l = Math.hypot(dx, dy) || 1, g = cesped(b[0] + dx / l * 6, b[1] + dy / l * 6); return g ? Math.atan2(g[0] - o[0], -(g[2] - o[2])) : null; }
+};
+/** el balón ampliado es el mismo modelo del partido, dibujado una vez */
+function fotoBalon() {
+  const gl = RX.gl, n = Math.min(480, canvas.width, canvas.height), c = $('bola'), x = c.getContext('2d'), d = 3, q = Math.asin(R / d); c.width = c.height = 480; RX.camera([.25, 60.35, d], [0, 60, 0], q * 2.02, 1); gl.viewport(0, 0, n, n); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); RX.bind(0, RX.sh.tex);
+  const u = RX.use('solido'); gl.uniform1f(u.uAlpha, 1); gl.uniformMatrix4fv(u.uM, false, M.tq([0, 60, 0], [.1, .2, 0, .975])); gl.uniform1i(u.uMat, 5); RX.bind(1, tex.balon); RX.bind(2, tex.balon_normal); RX.draw(ballM); x.save(); x.beginPath(); x.arc(240, 240, 236, 0, 7); x.clip(); x.drawImage(canvas, 0, canvas.height - n, n, n, 0, 0, 480, 480); x.restore();
+}
+/** por qué falló el último tiro del jugador, a partir de su propia trayectoria */
+function motivo(x, y) {
+  const o = G.tiro.o, X = st.arco.X, fuera = Math.abs(x) >= X; if (!fuera) return y >= st.arco.Y ? o.toque[1] < -.12 ? o.power > .75 ? 'Alto: muy fuerte para pegarle tan abajo' : 'Alto: le pegaste muy abajo' : 'Alto' : '';
+  const s = cruza(o.P, { v: o.v, w: [o.w[0], 0, o.w[2]] }, -st.linea)[0]; return Math.abs(s) < X ? 'Se fue por el efecto' : Math.abs(o.toque[0]) > .2 && Math.sign(o.toque[0]) === Math.sign(x) ? 'Afuera: le faltó curva' : 'Afuera: apuntaste muy abierto';
+}
 // ---------- simulación ----------
 function sim(dt) {
   simT += dt; if (G.mode === 'menu' || G.mode === 'intro' || G.mode === 'campeon') { // escenas: los arqueros actúan y el balón espera quieto
@@ -154,12 +178,12 @@ function sim(dt) {
   path = ball.free ? predict(ball, ball.p, ball.v, ball.w) : [];
   if (G.mode === 'juego') {
     if (!(ball.free && ball.lastBy === null && ball.servicio > 0)) G.clock -= dt; if (G.clock <= 0 && !G.gold) { if (G.score[0] === G.score[1]) golden(); else if (!ball.free || V.len(ball.v) < 3 || ball.v[2] === 0) return finish(); }
-    A.awareT = (A.awareT || 0) + dt; const m0 = ctl.move(), D = G.der, mv = [D[0] * m0[0] - D[1] * -m0[1], D[1] * m0[0] + D[0] * m0[1]]; A.move = mv; A.aimX = A.has ? G.aim[0] : undefined; A.aimY = G.charge === 'raso' ? undefined : G.aim[1]; A.alerta = ball.free && ball.lastBy === B && ball.v[2] > 3;
+    A.awareT = (A.awareT || 0) + dt; const m0 = ctl.move(), D = G.der, mv = [D[0] * m0[0] - D[1] * -m0[1], D[1] * m0[0] + D[0] * m0[1]]; A.move = mv; { const p = G.prep, d = p ? p.dir : A.shot && A.shot.dir; if (!G.piloto) A.aimX = !A.has && !A.shot ? undefined : d === undefined || d === null ? 0 : A.p[0] + Math.tan(d) * (A.p[2] + st.linea); } A.alerta = ball.free && ball.lastBy === B && ball.v[2] > 3;
     if (!A.busy && !A.has && ball.free && Math.hypot(...mv) < .1 && ball.p[2] > .15 && V.len(ball.v) < 3.2 && Math.abs(ball.p[2]) < st.linea) { const dx = ball.p[0] - A.p[0], dz = ball.p[2] - A.p[2], l = Math.hypot(dx, dz); if (l > .55) A.move = [dx / l, dz / l]; }
     if (G.piloto) G.piloto.update(dt, ball, path, B); else if (A.awareT > .16) A.auto(ball, path);
     ia.update(dt, ball, path, A);
-    if (G.charge) { G.tc += dt; G.pow = Math.min(1, G.pow + dt / (G.charge === 'contra' ? .7 : .95)); A.pw = damp(A.pw, G.pow, 9, dt); } if (A.has) { G.hold += dt; if (G.hold > 10 && !A.shot) { if (!G.charge) api.charge('mano'); G.pow = Math.max(G.pow, .5); api.release(); } } else if (!A.shot && G.charge) { G.charge = null; A.cancelCharge(); }
-    if (G.rep && (G.rep.en -= dt) < 0) { const q = G.rep; G.rep = null; if (!G.charge && !A.shot && !B.shot && !ball.free) lanzaRep([{ t0: Math.max(G.tShot - .25, q.t - 1.3), t1: q.t + .6, cam: Math.random() < .5 ? 'diagonal' : 'bajo', vel: .7, lento: .24, golpe: q.t }], q.k.side, 'atajada'); }
+    if (G.prep) A.pw = damp(A.pw, G.prep.pow, 9, dt); if (A.has) { G.hold += dt; if (!A.shot && !G.piloto) tiro.paso(dt, TENENCIA - G.hold); else if (tiro.hecho > 0) tiro.paso(dt, 9); } else { if (!A.shot && G.prep) tiro.cancela(); if (tiro.hecho > 0) tiro.paso(dt, 9); }
+    if (G.rep && (G.rep.en -= dt) < 0) { const q = G.rep; G.rep = null; if (!G.prep && !A.shot && !B.shot && !ball.free) lanzaRep([{ t0: Math.max(G.tShot - .25, q.t - 1.3), t1: q.t + .6, cam: Math.random() < .5 ? 'diagonal' : 'bajo', vel: .7, lento: .24, golpe: q.t }], q.k.side, 'atajada'); }
   } else { A.move = B.move = [0, 0]; }
   if (G.mode === 'gol') { const g = G.goal; g.t += dt; for (const k of [A, B]) if (g.t > .35 && !k.busy) { if (!k.celebro) { k.celebro = 1; k.play(k === g.who ? 'celebrar' : 'lamento', { fade: .25 }); } } G.wait -= dt; if (g.t > 1.0) G.corta = true; if (G.wait <= 0) { if (!g.rep && repiteGol()) return; A.celebro = B.celebro = 0; endGoal(); return; } }
   A.update(dt, ball, path); B.update(dt, ball, path);
@@ -167,14 +191,14 @@ function sim(dt) {
     A.rewind(dt); B.rewind(dt); let v0 = V.len(ball.v), red = Math.abs(ball.p[2]) > st.linea - 1.2 - v0 * dt, n = Math.max(1, Math.round(dt / DT), red ? Math.min(32, Math.ceil(v0 * dt / .045)) : 1), h = dt / n, z0;          // junto a la malla el paso se afina: el balón avanza menos de medio radio cada vez
     for (let i = 0; i < n && ball.free; i++) {
       A.advance(h); B.advance(h); z0 = ball.p[2]; ball.step(h); if (G.mode === 'juego') for (const k of [A, B]) { const c = k.collide(ball); if (c === 'atrapa') { caught(k); break; } if (c === 'desvia' && k.lastDef !== time) { k.lastDef = time; if (G.live && G.tiro && G.tiro.k !== k) { salva(k); G.live = false; if (k === A) { toast('¡Desvío!'); vib(15); } } } } else for (const k of [A, B]) k.collide(ball);
-      if (G.mode === 'juego') { const L = st.linea, z = ball.p[2]; if (Math.abs(z) > L + R + .05 && Math.abs(z0) <= L + R + .05 && Math.abs(ball.p[0]) < st.arco.X - .02 && ball.p[1] < st.arco.Y) { if (ball.lastBy) goal(z < 0 ? A : B); else ball.fuera = true; } }          // un saque que nadie toca no es gol: se repite
+      if (G.mode === 'juego') { const L = st.linea, z = ball.p[2]; if (Math.abs(z) > L + R + .05 && Math.abs(z0) <= L + R + .05 && Math.abs(ball.p[0]) < st.arco.X - .02 && ball.p[1] < st.arco.Y) { if (ball.lastBy) goal(z < 0 ? A : B); else ball.fuera = true; } if (G.mode === 'juego' && z < -L && z0 >= -L && ball.lastBy === A && G.tiro && G.tiro.k === A && !G.tiro.salvo && !G.tiro.palo && !G.tiro.dicho) { G.tiro.dicho = true; const m = motivo(ball.p[0], ball.p[1]); if (m) toast(m, 2200); } }          // un saque que nadie toca no es gol: se repite
     }
     if (G.mode === 'juego' && ball.free && !A.shot && !B.shot) { // balón muerto: fuera, detrás del arco o parado donde nadie llega
       const p = ball.p, off = Math.abs(p[2]) > st.linea + .35 || ball.fuera || Math.abs(p[0]) > st.banda + .2; if (off && ball.servicio <= 0) G.dead += dt * (ball.fuera ? 2 : 1); else G.dead = Math.max(0, G.dead - dt); if (G.dead > (Math.abs(p[0]) < st.arco.X + .6 && Math.abs(p[2]) < st.linea + 3.2 ? 1.1 : .6)) { if (G.live) { G.live = false; } const to = ball.lastBy ? (Math.abs(p[2]) > st.linea ? (p[2] > 0 ? A : B) : ball.lastBy === A ? B : A) : p[2] < 0 ? B : A; if (!to.busy) serve(to); }
     }
   }
   // vigilante: un balón quieto que nadie alcanza vuelve a jugarse siempre
-  if (G.mode === 'juego' && ball.free && V.len(ball.v) < .5) { G.idle += dt; if (G.idle > 1.4) { G.idle = 0; A.shot = B.shot = A.carga = B.carga = null; G.charge = null; const to = ball.p[2] > 0 ? A : B; to.reset(true); serve(to); } } else G.idle = 0;
+  if (G.mode === 'juego' && ball.free && V.len(ball.v) < .5) { G.idle += dt; if (G.idle > 1.4) { G.idle = 0; A.shot = B.shot = A.carga = B.carga = null; tiro.cancela(); const to = ball.p[2] > 0 ? A : B; to.reset(true); serve(to); } } else G.idle = 0;
   updateNets(dt); for (let i = parts.length; i--;) { const q = parts[i]; q.t -= dt; q.v[1] -= 6 * dt; q.p = V.mad(q.p, q.v, dt); if (q.t < 0) parts.splice(i, 1); }
 }
 // ---------- cámara ----------
@@ -183,7 +207,7 @@ function camera(dt) {
   if (G.repe) { const s = VW.tramo; key = 'rep' + VW.k; const ld = s.tira ? -G.repe.lado : G.repe.lado, k = VW.pies[ld > 0 ? 2 : 5]; c = repeticion(s.cam, VW.p, ld, k, L, asp, VW.u); }
   else if (G.mode === 'menu' || G.mode === 'intro' || G.mode === 'campeon') { c = G.esc.cam(G.escT, asp, por, enEscena, G.panel); key = c.key; }
   else if (G.mode === 'fin' || g && g.t > .95) { const k = g ? g.who : (G.score[0] > G.score[1] ? A : B), q = g ? .5 + g.t * .16 : Math.sin(t * .3) * .5; key = 'fest'; c = { eye: [k.p[0] + Math.sin(q) * 3.3, 1.25, k.p[2] - k.side * Math.cos(q) * 3.6], tgt: [k.p[0], 1.05, k.p[2]], fov: por ? 1.05 : .70 }; if (!g && !por) c = encuadra(c.eye, c.tgt, c.fov, -.46, asp); }
-  else { key = G.vista; G.carga = damp(G.carga, G.charge || A.shot && !A.shot.hit ? 1 : 0, 5, dt); c = vista(G.vista, A, B, ball, L, asp, G.carga); }
+  else { key = G.vista; G.carga = damp(G.carga, G.prep || A.shot && !A.shot.done || ball.free && ball.lastBy === A && G.live && ball.v[2] < -3 ? 1 : 0, 5, dt); c = vista(G.vista, A, B, ball, L, asp, G.carga); }
   if (!G.cam || G.camM !== key) G.cam = c; else { const k = 1 - Math.exp(-(G.repe ? 9 : 6.5) * dt); G.cam = { eye: V.lerp(G.cam.eye, c.eye, k), tgt: V.lerp(G.cam.tgt, c.tgt, k), fov: lerp(G.cam.fov, c.fov, k) }; }
   G.camM = key; if (G.dbg) G.cam = { ...G.dbg }; G.cam.eye[1] = Math.max(.22, G.cam.eye[1]); if (!G.repe && key === G.vista) G.der = derecha(G.cam); G.golpe = damp(G.golpe, 0, 7, dt); const q = key === G.vista && ball.lastBy === A ? G.golpe : 0, s = Math.sin(time * 71) * q * .018;          // el golpe fuerte sacude un instante la cámara y abre la vista
   RX.camera(V.add(G.cam.eye, [s, s * .7, 0]), V.add(G.cam.tgt, [s * .5, -s, 0]), G.cam.fov + q * .05, asp);
@@ -227,21 +251,22 @@ function render() {
   if (X.confeti !== undefined && G.escT > X.confeti) RX.confeti([0, 0, .8], G.escT - X.confeti); if (F.noche > 0) { RX.brillo(3.4, .85); RX.brillo(.9, .5); }
   if (!G.repe && estela.length > 2) RX.estela(estela, .085, clamp((V.len(ball.v) - 9) / 16, 0, 1) * .42);
   if (parts.length && !G.repe) RX.points(parts.slice(0, 60).flatMap(q => [...q.p, clamp(q.t * 3, 0, 1) * .7]), [.30, .34, .14, .8], .016); if (G.repe) return;
-  if (G.mode === 'juego' && A.has && !(A.shot && A.shot.rel)) { const kd = G.charge || (A.shot && A.shot.kind) || 'mano', a = [G.aim[0], kd === 'raso' ? .15 : G.aim[1], -st.linea + .02], P = ball.p, pw = G.charge || A.shot ? Math.max(G.pow, .1) : .5, v = launch(kd, P, a, pw, 1, 0, A), pt = predict(ball, P, v.v, v.w, 2.2, 1 / 45), dots = []; for (let j = 2; j < pt.length && dots.length < 240; j += 1) { if (pt[j][3] < -st.linea) break; dots.push(pt[j][1], pt[j][2], pt[j][3], .9 * (1 - j / pt.length)); } if (dots.length) RX.points(dots, [1, 1, 1, .85], .085); RX.reticle(a, .38, G.pow > .96 && G.charge ? [1, .30, .16, 1] : [1, .84, .22, 1], G.charge || A.shot ? G.pow : 0); }
+  // flecha de orientación: solo dirección y potencia desde el balón. No enseña altura, curva ni destino
+  if (G.mode === 'juego' && G.prep && G.prep.vale) { const p = G.prep; const o = pieFlecha(); o[1] = .035; RX.flecha(o, p.dir, p.pow, p.fase === 'elige' ? .75 : 1, clamp(V.dist(G.cam.eye, o) / 9, 1, 1.9)); }
   // aviso de llegada del balón rival
   if (G.mode === 'juego' && ball.free && ball.lastBy === B && G.live && A.awareT > .12) { const q = A.read(ball, path); if (q && q.t > .05 && Math.abs(q.x) < 3 && q.y < 2.7) RX.reticle([q.x, q.y, A.p[2] - .32], .16 + Math.min(1, q.t) * .35, [1, .42, .14, .75], 1 - q.t); }
 }
 /** matriz del trofeo: sobre el pedestal o en las manos del campeón */
 function copaM() { if (G.X.trofeo) return M.tq(G.X.trofeo, [0, Math.sin(.35), 0, Math.cos(.35)]); if (G.mode !== 'campeon' || G.repe || !A.copa) return null; const { o, x, y, z } = A.copa; return new Float32Array([...x, 0, ...y, 0, ...z, 0, ...o, 1]); }
+/** segundos que se puede tener el balón antes de tirar */
+const TENENCIA = 10;
 let last = 0, clkS = '';
 function frame(now) { requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden) return; adapt(ms); const dt = Math.min(.034, ms / 1000 || .016); step(dt); }
 function step(dt) {
   time += dt; if (G.pausa) { camera(0); render(); return; }
   if (G.repe) { G.hype = damp(G.hype, G.repe.tipo !== 'atajada' ? .6 : .3, 1.4, dt); if (G.repe.c.avanza(dt, VW)) { camera(dt); render(); } else { finRep(); } return; }
-   G.hype = damp(G.hype, G.mode === 'gol' ? 1 : G.mode === 'fin' ? .7 : 0, 1.4, dt); G.flash = damp(G.flash, 0, 5, dt); const near = G.mode === 'gol' && G.goal.t < .5 ? .45 : 1; sim(dt * near); if (G.repe) return; captura(); rastro(); if (G.mode === 'juego' || G.mode === 'gol' && G.goal.t < 1.1) cinta.graba(simT, VW, nets.map(o => o.copia)); if (G.mode === 'juego') { const s = clockTxt(); if (s !== clkS) { clkS = s; $('clk').textContent = s; } } if (G.mode === 'juego' || G.mode === 'gol') ctl.ui(A.has || !!(A.shot && !A.shot.done), G.charge, G); mira(); camera(dt); render(); }
+   G.hype = damp(G.hype, G.mode === 'gol' ? 1 : G.mode === 'fin' ? .7 : 0, 1.4, dt); G.flash = damp(G.flash, 0, 5, dt); const near = G.mode === 'gol' && G.goal.t < .5 ? .45 : 1; sim(dt * near); if (G.repe) return; captura(); rastro(); if (G.mode === 'juego' || G.mode === 'gol' && G.goal.t < 1.1) cinta.graba(simT, VW, nets.map(o => o.copia)); if (G.mode === 'juego') { const s = clockTxt(); if (s !== clkS) { clkS = s; $('clk').textContent = s; } } if (G.mode === 'juego' || G.mode === 'gol') ctl.ui(A.has || !!(A.shot && !A.shot.done), api.gestoAct()); camera(dt); tiro.dibuja(G.mode === 'juego' && A.has && !A.shot, !G.prep && api.contra(), TENENCIA - G.hold); render(); }
 /** estela corta detrás del balón rápido: ayuda a seguirlo cuando está a 25 metros */
 function rastro() { const p = ball.p, u = estela[0]; if (!ball.free || V.len(ball.v) < 9 || u && V.dist(u, p) > 3) { if (estela.length) estela.length = Math.max(0, estela.length - 3); return; } if (u && V.dist(u, p) < .02) return; estela.unshift(p.slice()); let l = 0; for (let i = 1; i < estela.length; i++) if ((l += V.dist(estela[i], estela[i - 1])) > 2.4) { estela.length = i; break; } if (estela.length > 24) estela.length = 24; }
-/** panel del arco: apuntar es igual de fácil con cualquier cámara */
-function mira() { const on = G.mode === 'juego' && A.has && !(A.shot && A.shot.rel), e = $('mira'); if (e.classList.contains('on') !== on) e.classList.toggle('on', on); if (!on) return; const s = Math.abs(G.der[0]) > .5 ? Math.sign(G.der[0]) : 1, X = x => 50 + x * s / st.arco.X * 50, Y = y => 100 - y / st.arco.Y * 100, m = $('miraP'), b = $('miraR'); m.style.left = X(G.aim[0]) + '%'; m.style.top = Y(G.charge === 'raso' ? .15 : G.aim[1]) + '%'; b.style.left = X(clamp(B.p[0], -3.7, 3.7)) + '%'; }
 addEventListener('resize', () => RX && resize()); document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); if (document.hidden) { guardaParcial(); if (G.mode === 'juego') pausa(true); } }); addEventListener('pagehide', guardaParcial);
-load().then(() => { torneo = T.lee(store.get('torneo')); ui = new Menus(api, G); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, launch, predict, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, chg: k => api.charge(k), rel: () => api.release(), api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });
+load().then(() => { torneo = T.lee(store.get('torneo')); ui = new Menus(api, G); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, golpea, cruza, predict, mando, pantalla, get tiro() { return tiro; }, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });
