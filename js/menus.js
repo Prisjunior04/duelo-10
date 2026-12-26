@@ -4,7 +4,7 @@ import * as T from './torneo.js';
 import { pantalla } from './controles.js';
 import { MenuCarrera, PAGINAS } from './carreraUI.js';
 import { media } from './carrera.js';
-import { lista, cuenta, marca, moneda, resumen } from './interfaz.js';
+import { lista, cuenta, marca, resumen } from './interfaz.js';
 import { hoy, faltan } from './diarios.js';
 import { Reto, ZONAS, TIROS_RONDA, nombre, pista } from './retos.js';
 const $ = i => document.getElementById(i), color = a => `--k:${a.c[0]};--k2:${a.c[1]}`, foto = id => `assets/retratos/${id}.webp`;
@@ -54,15 +54,15 @@ export class Menus {
     D.duelo = `Un partido suelto: ${arquero(this.cd.yo).n} contra ${arquero(this.cd.rival).n}.`; this.car.carta('inC'); this.chapa(); this.mIn();
   }
   // ---------- retos diarios ----------
-  /** botón de la portada: retos cumplidos hoy y monedas */
-  chapa() { const s = this.api.diario, L = hoy(s), h = `<b>Retos diarios</b><span>${L.map(r => `<i class="${r.hecho ? 'si' : ''}"></i>`).join('')}</span><em>${moneda}${s.monedas}</em>`, b = $('inR'); if (b.innerHTML !== h) { b.innerHTML = h; b.setAttribute('aria-label', `Retos diarios: ${L.filter(r => r.hecho).length} de 3 cumplidos. ${s.monedas} monedas`); } }
+  /** botón de la portada: retos cumplidos hoy */
+  chapa() { const s = this.api.diario, L = hoy(s), h = `<b>Retos diarios</b><span>${L.map(r => `<i class="${r.hecho ? 'si' : ''}"></i>`).join('')}</span>`, b = $('inR'); if (b.innerHTML !== h) { b.innerHTML = h; b.setAttribute('aria-label', `Retos diarios: ${L.filter(r => r.hecho).length} de 3 cumplidos`); } }
   diarios() {
-    const s = this.api.diario, L = hoy(s), m = faltan(), h = Math.floor(m / 60); $('diM').innerHTML = `${moneda}<b>${s.monedas}</b>${s.monedas === 1 ? 'moneda' : 'monedas'}`;
-    $('diL').innerHTML = L.map(r => `<div class="rd ${r.hecho ? 'si' : ''}"><h3>${r.nombre}</h3><p>${r.texto}</p><div class="rdB" style="--v:${r.p / r.n * 100}%" role="progressbar" aria-label="${r.nombre}" aria-valuemin="0" aria-valuemax="${r.n}" aria-valuenow="${r.p}"><i></i><b>${r.p} / ${r.n}</b></div><div class="rdP">${moneda}<b>${r.premio}</b><span>${r.hecho ? 'Cobrado' : 'Por ganar'}</span></div></div>`).join('');
+    const s = this.api.diario, L = hoy(s), m = faltan(), h = Math.floor(m / 60);
+    $('diL').innerHTML = L.map(r => `<div class="rd ${r.hecho ? 'si' : ''}"><h3>${r.nombre}</h3><p>${r.texto}</p><div class="rdB" style="--v:${r.p / r.n * 100}%" role="progressbar" aria-label="${r.nombre}" aria-valuemin="0" aria-valuemax="${r.n}" aria-valuenow="${r.p}"><i></i><b>${r.p} / ${r.n}</b></div><div class="rdP">${r.hecho ? 'Cumplido' : 'Pendiente'}</div></div>`).join('');
     $('diP').textContent = `${L.every(r => r.hecho) ? 'Cumpliste los tres. ' : ''}Nuevos en ${h ? `${h} h ` : ''}${m % 60} min.${L.every(r => r.hecho) ? '' : ' Cuentan los partidos terminados de Carrera, Torneo y Duelo.'}`;
   }
-  /** línea de los resultados: lo que se acaba de cobrar o cómo van los retos de hoy */
-  dia(i) { const e = $(i), H = this.api.hecho, L = hoy(this.api.diario); e.classList.toggle('cumple', !!H.length); e.innerHTML = H.length ? `${H.length === 1 ? `Reto cumplido: ${H[0].nombre}` : `${H.length} retos cumplidos`}<b>${moneda}+${H.reduce((s, r) => s + r.premio, 0)}</b>` : `Retos diarios: ${L.filter(r => r.hecho).length} de 3`; }
+  /** línea de los resultados: lo que se acaba de cumplir o cómo van los retos de hoy */
+  dia(i) { const e = $(i), H = this.api.hecho, L = hoy(this.api.diario); e.classList.toggle('cumple', !!H.length); e.innerHTML = H.length ? `${H.length === 1 ? `Reto cumplido: ${H[0].nombre}` : `${H.length} retos cumplidos`}` : `Retos diarios: ${L.filter(r => r.hecho).length} de 3`; }
   /** resumen de la final dentro de la premiación */
   resumenFinal(txt, S) { $('caP').innerHTML = `<div class="cab"><p>${txt}</p><p class="dia" id="caD"></p></div>${resumen(S)}`; this.dia('caD'); }
   // ---------- elegir arquero ----------

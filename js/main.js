@@ -30,7 +30,7 @@ let P = null, torneo = null;
 let carrera = null, premio = null;
 /** desafío o entrenamiento en marcha (retos.js); null en duelos y torneos */
 let reto = null;
-/** monedas y retos del día (diarios.js); `hecho` es lo que se cumplió en el último partido */
+/** retos del día (diarios.js); `hecho` es lo que se cumplió en el último partido */
 let diario = D.nuevo(), hecho = [];
 const esReto = p => !!p && (p.modo === 'desafio' || p.modo === 'precision');
 /** `racha`: atajadas seguidas ahora mismo · `mejor`: la racha más larga · `vpar`: km/h del tiro más fuerte detenido · `angulo`: atajadas arriba, junto al palo */
@@ -210,7 +210,7 @@ const api = {
   get torneo() { return torneo; }, get partido() { return P; },
   /** crea, abandona o continúa el torneo guardado */
   creaTorneo(c) { torneo = T.nuevo(c); guardaTorneo(); audio.suena('torneo', { v: .8 }); return torneo; }, dejaTorneo() { torneo = null; guardaTorneo(); }, juegaTorneo() { const c = T.actual(torneo); return start({ modo: 'torneo', ronda: c.ronda, fase: c.fase, entra: c.ronda === 0, yo: torneo.yo, rival: c.rival, regla: torneo.regla, meta: torneo.meta, dur: torneo.dur, dist: 25, d: T.dificultad(torneo.nivel, c.ronda) }, torneo.parcial); },
-  /** monedas, retos de hoy y los que se cumplieron en el último partido */
+  /** retos de hoy y los que se cumplieron en el último partido */
   get diario() { return leeDiario(); }, get hecho() { return hecho; }, get suma() { return G.S; },
   // ---------- carrera ----------
   get carrera() { return carrera; },
