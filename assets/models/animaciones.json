@@ -1,0 +1,104 @@
+{
+ "espera": {
+  "dur": 1.68,
+  "loop": true
+ },
+ "paso_izq": {
+  "dur": 0.44,
+  "loop": true
+ },
+ "paso_der": {
+  "dur": 0.44,
+  "loop": true
+ },
+ "trote": {
+  "dur": 0.62,
+  "loop": true
+ },
+ "atras": {
+  "dur": 0.6,
+  "loop": true
+ },
+ "atajada_pecho": {
+  "dur": 0.65,
+  "loop": false,
+  "pico": 0.22
+ },
+ "atajada_alta": {
+  "dur": 0.85,
+  "loop": false,
+  "pico": 0.31
+ },
+ "atajada_baja": {
+  "dur": 0.85,
+  "loop": false,
+  "pico": 0.25
+ },
+ "desvio_izq": {
+  "dur": 0.6,
+  "loop": false,
+  "pico": 0.21
+ },
+ "desvio_der": {
+  "dur": 0.6,
+  "loop": false,
+  "pico": 0.21
+ },
+ "estirada_baja_izq": {
+  "dur": 0.95,
+  "loop": false,
+  "pico": 0.4
+ },
+ "estirada_baja_der": {
+  "dur": 0.95,
+  "loop": false,
+  "pico": 0.4
+ },
+ "estirada_alta_izq": {
+  "dur": 1.1,
+  "loop": false,
+  "pico": 0.45
+ },
+ "estirada_alta_der": {
+  "dur": 1.1,
+  "loop": false,
+  "pico": 0.45
+ },
+ "levantarse_izq": {
+  "dur": 0.95,
+  "loop": false
+ },
+ "levantarse_der": {
+  "dur": 0.95,
+  "loop": false
+ },
+ "con_balon": {
+  "dur": 2.0,
+  "loop": true
+ },
+ "lanzar": {
+  "dur": 1.05,
+  "loop": false,
+  "suelta": 0.47
+ },
+ "volea": {
+  "dur": 1.3,
+  "loop": false,
+  "suelta": 0.34,
+  "contacto": 0.62
+ },
+ "tiro_suelo": {
+  "dur": 1.78,
+  "loop": false,
+  "suelta": 0.41,
+  "contacto": 1.1
+ },
+ "celebrar": {
+  "dur": 2.8,
+  "loop": false
+ },
+ "lamento": {
+  "dur": 2.6,
+  "loop": false
+ }
+}

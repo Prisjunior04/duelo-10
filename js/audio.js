@@ -1,0 +1,18 @@
+// Sonido sintetizado: público, golpes, guantes, palo, red y silbato (sin archivos externos).
+let A = null, master, crowd, noiseB, on = true;
+export const audio = {
+  start() { if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); master = A.createGain(); master.gain.value = on ? .8 : 0; const c = A.createDynamicsCompressor(); master.connect(c).connect(A.destination); noiseB = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    crowd = A.createGain(); crowd.gain.value = .05; for (const [f, q, g] of [[420, .7, 1], [900, .9, .5], [230, .8, .8]]) { const s = A.createBufferSource(); s.buffer = noiseB; s.loop = true; s.playbackRate.value = .7 + Math.random() * .3; const b = A.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const v = A.createGain(); v.gain.value = g; const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = .13 + Math.random() * .2; lg.gain.value = g * .3; l.connect(lg).connect(v.gain); l.start(); s.connect(b).connect(v).connect(crowd); s.start(); } crowd.connect(master); },
+  toggle() { on = !on; if (master) master.gain.value = on ? .8 : 0; return on; },
+  pause(p) { if (A) p ? A.suspend() : A.resume(); },
+  hype(v, t = .4) { if (A) crowd.gain.setTargetAtTime(v, A.currentTime, t); }
+};
+function noise(f, q, g, d, type = 'bandpass', at = 0) { if (!A) return; const t = A.currentTime + at, s = A.createBufferSource(), b = A.createBiquadFilter(), v = A.createGain(); s.buffer = noiseB; b.type = type; b.frequency.value = f; b.Q.value = q; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(v).connect(master); s.start(t, Math.random()); s.stop(t + d); }
+function tone(f0, f1, g, d, type = 'sine', at = 0) { if (!A) return; const t = A.currentTime + at, o = A.createOscillator(), v = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(v).connect(master); o.start(t); o.stop(t + d); }
+export const sfx = {
+  bote: f => { const k = Math.min(1, f / 9); tone(150, 62, .5 * k, .12); noise(700, .8, .18 * k, .05); }, valla: f => { const k = Math.min(1, f / 12); tone(110, 50, .6 * k, .16); noise(1500, .6, .22 * k, .08); },
+  palo: f => { const k = Math.min(1, f / 12); tone(1180, 1140, .22 * k, .7); tone(2630, 2600, .10 * k, .45); tone(310, 270, .4 * k, .16); }, red: () => { noise(3600, .5, .28, .28, 'highpass'); noise(1200, .8, .2, .2); },
+  guante: f => { const k = Math.min(1, .4 + f / 20); noise(950, .7, .7 * k, .07); tone(190, 80, .5 * k, .09); }, cuerpo: () => { tone(120, 55, .5, .12); noise(400, .8, .3, .07); }, atrapa: () => { noise(620, .7, .7, .09); tone(140, 70, .5, .1); noise(2000, 1, .12, .05, 'bandpass', .05); },
+  pie: f => { const k = Math.min(1, f / 18); tone(170, 48, .95 * k, .14); noise(2100, .7, .45 * k, .045); }, mano: () => noise(1300, .5, .22, .16), caida: () => { tone(85, 40, .5, .18); noise(500, .5, .25, .14); }, silbato: (n = 1) => { for (let i = 0; i < n; i++) { const d = i === n - 1 ? .55 : .16; for (const f of [2350, 2480]) tone(f, f * .985, .10, d, 'square', i * .26); } },
+  gol: () => { audio.hype(.42, .08); setTimeout(() => audio.hype(.05, 1.6), 2400); for (let i = 0; i < 5; i++) noise(600 + i * 170, .5, .16, 1.6 + i * .25); }, uy: () => { audio.hype(.2, .1); setTimeout(() => audio.hype(.05, .8), 700); }
+};
