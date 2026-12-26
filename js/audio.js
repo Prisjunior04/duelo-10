@@ -33,7 +33,8 @@ export const audio = {
   },
   /** se llama en cada toque: crea la salida en el primero y la recupera si el sistema la detuvo (llamada, cambio de aplicación) */
   start() {
-    if (oculto) return; if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { A = new C({ latencyHint: 'interactive' }); } catch (_) { A = new C(); } monta(); } if (A.state !== 'running') { despierta = performance.now(); const p = A.resume(); if (p && p.catch) p.catch(() => {}); }
+    if (oculto) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}          // iPhone: sonar también con el interruptor de silencio puesto
+    if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { A = new C({ latencyHint: 'interactive' }); } catch (_) { A = new C(); } monta(); } if (A.state !== 'running') { despierta = performance.now(); const p = A.resume(); if (p && p.catch) p.catch(() => {}); const o = A.createBufferSource(); o.buffer = A.createBuffer(1, 1, A.sampleRate); o.connect(A.destination); o.start(0); }          // un sonido vacío dentro del toque: Safari antiguo solo así abre la salida
   },
   /** otra aplicación, otra pestaña o el teléfono en vertical: todo el sonido se detiene y luego sigue donde estaba */
   pause(p) { oculto = p; if (!A) return; if (p) A.suspend(); else this.start(); },

@@ -35,6 +35,14 @@ export class Controles {
     grupo('reps', api.reps, () => G.reps); $('fPant').hidden = $('fPantT').hidden = !puedeLlenar; $('fPant').firstElementChild.onclick = alternaPantalla;
     const mP = () => { $('fPant').firstElementChild.textContent = llena() ? 'Salir de pantalla completa' : 'Usar pantalla completa'; }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, mP); mP();
     $('giraYa').hidden = !puedeGirar; $('giraYa').onclick = () => pantalla(true); addEventListener('click', () => pantalla(), { once: true });          // el primer toque pide pantalla completa y horizontal; si el navegador no lo admite, no pasa nada
+    // toque tolerante: el navegador descarta el toque si el dedo se desliza un poco, y con el juego en la mano pasa a menudo. Mientras el dedo se levante cerca del botón, cuenta
+    let dedo = null;
+    document.addEventListener('touchstart', e => { const b = e.target.closest('button'), t = e.changedTouches[0]; dedo = b && e.touches.length === 1 && !b.closest('.rueda,.bot,#atq') ? { b, id: t.identifier, x: t.clientX, y: t.clientY } : null; }, { passive: true });
+    document.addEventListener('touchend', e => {
+      const d = dedo, t = d && [...e.changedTouches].find(t => t.identifier === d.id); if (!t) return; dedo = null; if (d.b.disabled || Math.hypot(t.clientX - d.x, t.clientY - d.y) > 60) return;
+      const q = d.b.getBoundingClientRect(), m = 24; if (t.clientX < q.left - m || t.clientX > q.right + m || t.clientY < q.top - m || t.clientY > q.bottom + m || !e.cancelable) return; e.preventDefault(); d.b.click();          // preventDefault: que no llegue además el clic del navegador
+    }, { passive: false });
+    document.addEventListener('touchcancel', () => { dedo = null; });
     // respuesta visual: el destello dura lo mismo aunque el toque sea muy corto
     document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; b.classList.remove('toca'); void b.offsetWidth; b.classList.add('toca'); clearTimeout(b.tq); b.tq = setTimeout(() => b.classList.remove('toca'), 260); }, { passive: true });
     grupo('calidad', api.calidad, api.calidadAct); this.mCam = grupo('camara', api.camara, () => G.vista); this.marca();
