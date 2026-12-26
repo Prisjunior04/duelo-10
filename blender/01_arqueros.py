@@ -1,5 +1,5 @@
-"""Genera los dos arqueros (malla, ropa, guantes, botas, rig y texturas) y guarda .blend y .glb
-   Uso:  python 01_arqueros.py      (con el módulo bpy)   o   blender -b -P 01_arqueros.py"""
+"""Genera los ocho arqueros (malla, ropa, guantes, botas, rig y texturas) y guarda .blend y .glb
+   Uso:  python 01_arqueros.py [arquero_a arquero_bufalo ...]      (con el módulo bpy)   o   blender -b -P 01_arqueros.py"""
 import bpy, bmesh, sys, os, math
 import numpy as np
 from mathutils import Vector, Matrix
@@ -15,6 +15,19 @@ KEEPERS = {
      kit=dict(base=(20, 196, 156), dark=(6, 74, 82), acc=(238, 255, 90), num='1', name='CÓNDOR'), glove=((.93, .95, .95), (.02, .45, .36)), boot=((.88, .95, .12), (.03, .05, .06))),
  'arquero_b': dict(african=0.75, extra=[('head-rectangular', .35), ('chin-bones-incr', .4)], skin=(122, 78, 54), hair=(17, 13, 12), pelo='rapado',
      kit=dict(base=(250, 104, 36), dark=(96, 16, 44), acc=(255, 226, 120), num='12', name='JAGUAR'), glove=((.95, .93, .9), (.75, .1, .06)), boot=((.95, .95, .97), (.85, .12, .1))),
+ # rivales del torneo: mismo esqueleto, otra cara, otro pelo y otro diseño de uniforme (`patron`)
+ 'arquero_bufalo': dict(african=.15, extra=[('head-square', .7), ('chin-width-incr', .6), ('chin-prominent-incr', .4)], skin=(196, 142, 112), hair=(38, 24, 17), pelo='rapado', barba=.85,
+     kit=dict(base=(112, 54, 186), dark=(34, 18, 66), acc=(255, 198, 60), num='22', name='BÚFALO', patron='aros'), glove=((.94, .92, .97), (.30, .12, .55)), boot=((.10, .09, .13), (1., .76, .22))),
+ 'arquero_lince': dict(african=.30, extra=[('head-oval', .7), ('chin-prominent-incr', .3)], skin=(176, 122, 88), hair=(22, 16, 13), pelo='cresta', barba=.18,
+     kit=dict(base=(252, 212, 28), dark=(28, 28, 34), acc=(250, 250, 246), num='13', name='LINCE', patron='zarpa'), glove=((.12, .12, .14), (.95, .78, .06)), boot=((.98, .80, .08), (.07, .07, .08))),
+ 'arquero_cobra': dict(african=.05, extra=[('head-oval', .3), ('chin-bones-incr', .7), ('head-rectangular', .3)], skin=(212, 160, 130), hair=(74, 44, 24), pelo='rizado', barba=.12,
+     kit=dict(base=(236, 40, 122), dark=(58, 10, 58), acc=(120, 240, 230), num='31', name='COBRA', patron='escamas'), glove=((.96, .95, .96), (.80, .08, .38)), boot=((.20, .88, .84), (.22, .04, .22))),
+ 'arquero_halcon': dict(african=0., extra=[('head-rectangular', .8), ('chin-prominent-incr', .5)], skin=(222, 174, 146), hair=(148, 104, 56), pelo='corto', barba=.30,
+     kit=dict(base=(238, 240, 244), dark=(176, 20, 34), acc=(24, 34, 74), num='99', name='HALCÓN', patron='banda'), glove=((.95, .95, .96), (.70, .06, .10)), boot=((.93, .94, .96), (.68, .07, .12))),
+ 'arquero_ciclon': dict(african=.45, extra=[('head-oval', .5), ('chin-width-incr', .15)], skin=(150, 100, 70), hair=(16, 12, 11), pelo='rizado', barba=.45,
+     kit=dict(base=(24, 104, 242), dark=(8, 24, 82), acc=(255, 255, 255), num='77', name='CICLÓN', patron='olas'), glove=((.94, .96, .98), (.05, .22, .75)), boot=((.95, .97, 1.), (.06, .30, .90))),
+ 'arquero_titan': dict(african=.95, extra=[('head-square', .5), ('chin-bones-incr', .5), ('chin-width-incr', .4)], skin=(92, 58, 42), hair=(12, 10, 10), pelo='calvo', barba=.75,
+     kit=dict(base=(30, 31, 37), dark=(150, 14, 22), acc=(226, 178, 74), num='1', name='TITÁN', patron='chevron'), glove=((.10, .10, .11), (.72, .56, .20)), boot=((.80, .62, .24), (.06, .06, .07))),
 }
 
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -221,11 +234,15 @@ def make(name, C):
     ears = lambda p: abs(p[0]) > .071 and p[2] < top - .085
     fs = [f for f in fs if not any(ears(V[i]) for i in f[0])]
     bm, dl, ul = sub_bm(H, fs); subdivide(bm, 1); lap(bm, 3, .5); bm.normal_update()
-    corto = C['pelo'] == 'corto'; hc = {}
+    estilo = C['pelo']; corto = estilo == 'corto'; hc = {}
     for v in bm.verts:
         p = v.co.copy(); s = scalp(p); tp = float(smooth(top - .11, top - .02, p.z)); fr = p.y - head_c.y; fringe = float(smooth(-.03, -.085, fr)) * tp
         L = (.0045 + .016 * tp + .010 * fringe) if corto else .0042          # largo del pelo: degradado en los lados, más arriba
-        v.co = p + v.normal * (.0012 + (.004 * tp if corto else 0)) * s
+        alza = .004 * tp if corto else 0
+        if estilo == 'cresta': cen_ = math.exp(-(p.x / .026) ** 2) * float(smooth(top - .10, top - .03, p.z)); L = .0040 + .026 * cen_; alza = .010 * cen_
+        elif estilo == 'rizado': L = .010 + .020 * tp + .004 * fringe; alza = (.004 + .013 * tp) * (1 + .35 * mn.noise(p * 70))
+        elif estilo == 'calvo': s = 0
+        v.co = p + v.normal * (.0012 + alza) * s
         hc[v.index] = (.80 + .4 * mn.noise(p * 30), min(1, L / .032), s); an = math.atan2(p.x, -(p.y - .02))
         for l in v.link_loops: l[ul].uv = (p.x * 9 + .5, (p.y + p.z * .7) * 5)
     bm.verts.index_update(); HC = [hc[v.index] for v in bm.verts]

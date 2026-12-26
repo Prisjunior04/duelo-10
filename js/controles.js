@@ -27,17 +27,16 @@ export class Controles {
     });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { this.sw.delete(e.pointerId); if (e.pointerType === 'mouse') api.release(); });
     addEventListener('keydown', e => {
-      if (e.repeat || e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const k = e.key.toLowerCase(); if (G.repe) { e.preventDefault(); api.finRep(); return; }
+      if (e.repeat || e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const k = e.key.toLowerCase(); if (G.mode === 'intro' && (k === ' ' || k === 'enter' || k === 'escape')) { e.preventDefault(); api.saque(); return; } if (G.repe) { e.preventDefault(); api.finRep(); return; }
       this.k.add(k); if (k === 'p' || k === 'escape') api.pausa(!G.pausa); if (k === 'c' && G.mode === 'juego') api.camara(); if (k === 'q') api.dive(-1); if (k === 'e') api.dive(1);
-      if (k === ' ') { e.preventDefault(); api.hasBall() ? api.charge('mano') : api.jump(); } if (TECLAS[k]) api.charge(TECLAS[k]);
+      if (G.mode !== 'juego') return; if (k === ' ') { e.preventDefault(); api.hasBall() ? api.charge('mano') : api.jump(); } if (TECLAS[k]) api.charge(TECLAS[k]);
     });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.k.delete(k); if (k === ' ' || TECLAS[k]) api.release(); }); addEventListener('blur', () => { this.k.clear(); this.reset(); });
-    const jugar = () => { pantalla(); api.start(); }; $('jugar').onclick = jugar; $('otra').onclick = jugar; $('reinicia').onclick = () => api.start();
     $('bCam').onclick = () => api.camara(); $('bPausa').onclick = () => api.pausa(true); $('sigue').onclick = () => api.pausa(false);
     const son = $('son'); son.onclick = () => { const o = api.sound(); son.setAttribute('aria-pressed', o); son.classList.toggle('off', !o); };
     $('repe').addEventListener('pointerdown', e => { e.preventDefault(); api.finRep(); });
     const grupo = (a, f, v) => { const N = all(`[data-${a}]`), m = () => N.forEach(b => b.setAttribute('aria-checked', b.dataset[a] === String(v()))); N.forEach(b => b.onclick = () => { f(b.dataset[a]); m(); }); m(); return m; };
-    grupo('nivel', api.nivel, () => G.nivel); grupo('reps', api.reps, () => G.reps); grupo('calidad', api.calidad, api.calidadAct); this.mCam = grupo('camara', api.camara, () => G.vista); this.marca();
+    grupo('reps', api.reps, () => G.reps); grupo('calidad', api.calidad, api.calidadAct); this.mCam = grupo('camara', api.camara, () => G.vista); this.marca();
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest('.rueda')) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
   }
   /** en las cámaras laterales, izquierda y derecha pasan a ser fondo y frente */
@@ -51,4 +50,4 @@ export class Controles {
   }
 }
 /** Android: pantalla completa y horizontal si el navegador lo permite (iPhone: agregar a la pantalla de inicio) */
-function pantalla() { if (!matchMedia('(pointer:coarse)').matches) return; const e = document.documentElement; try { if (e.requestFullscreen && !document.fullscreenElement) e.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }
+export function pantalla() { if (!matchMedia('(pointer:coarse)').matches) return; const e = document.documentElement; try { if (e.requestFullscreen && !document.fullscreenElement) e.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {} }

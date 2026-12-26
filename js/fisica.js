@@ -11,20 +11,22 @@ export const TIROS = {
   suelo: { clip: 'tiro_suelo', v: [25, 41], err: 1.0, rate: 1.25, son: 'pie' }
 };
 /** velocidad y giro de salida de un tiro. fx: signo en x de la izquierda del arquero (+1 mira a -z => izquierda es -x) */
-export function launch(kind, P, T, pow, side, rx = 0) {
-  const c = TIROS[kind], sp = c.v[0] + (c.v[1] - c.v[0]) * pow, s = -side;          // s: sentido del ataque en z
+export function launch(kind, P, T, pow, side, rx = 0, m = {}) {          // m: arquero que tira (fuerza y giro propios)
+  const c = TIROS[kind], sp = (c.v[0] + (c.v[1] - c.v[0]) * pow) * (m.fuerza || 1), gi = m.giro || 1, s = -side;          // s: sentido del ataque en z
   if (kind === 'raso') { // rasante: rueda y patina sobre el césped, sin arco
     const dx = T[0] - P[0], dz = T[2] - P[2], l = Math.hypot(dx, dz), v = [dx / l * sp, -.4, dz / l * sp]; return { v, w: [v[2] / R * .55, 0, -v[0] / R * .55], sp };
   }
   const w = kind === 'mano' ? [s * -16, 0, 0]                    // retroceso: vuela tendido
     : kind === 'contra' ? [s * -10, 6, 0]
-    : kind === 'efecto' ? [s * 8, 38 + 22 * pow, 0]              // corte lateral: se cierra hacia la izquierda del que lanza
-    : kind === 'volea' ? [s * (8 + 30 * pow), rx * 16, 0]        // empeine por encima: sube y cae de golpe
-    : [s * (-16 + 20 * pow), 12 + rx * 16, 0];                   // desde el suelo: comba ligera
+    : kind === 'efecto' ? [s * 8, (38 + 22 * pow) * gi, 0]              // corte lateral: se cierra hacia la izquierda del que lanza
+    : kind === 'volea' ? [s * (8 + 30 * pow), rx * 16 * gi, 0]        // empeine por encima: sube y cae de golpe
+    : [s * (-16 + 20 * pow), (12 + rx * 16) * gi, 0];                   // desde el suelo: comba ligera
   return { v: solveShot(P, T, sp, w), w, sp };
 }
 export class Ball {
-  constructor(st) { this.p = [0, R, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.st = st; this.ev = null; this.free = true; this.age = 0; const { X, Y, D } = st.arco, L = st.linea; this.caps = [];
+  constructor(st) { this.p = [0, R, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.st = st; this.ev = null; this.free = true; this.age = 0; this.medidas(); }
+  /** postes y travesaños: se rehacen al cambiar la distancia entre porterías */
+  medidas() { const { X, Y, D } = this.st.arco, L = this.st.linea; this.caps = [];
     for (const s of [-1, 1]) { const z = s * L, zb = s * (L + D); this.caps.push([[-X, 0, z], [-X, Y, z], .06], [[X, 0, z], [X, Y, z], .06], [[-X, Y, z], [X, Y, z], .06], [[-X, .016, zb], [X, .016, zb], .016], [[-X, .016, z], [-X, .016, zb], .016], [[X, .016, z], [X, .016, zb], .016]); for (const x of [-1, 1]) this.caps.push([[x * (X + .85), 0, s * (L + D + 1.4)], [x * (X + .85), Y + .12, s * (L + D + 1.4)], .032]); } }
   /** arrastre con la caída real del coeficiente a alta velocidad (el tiro fuerte "corre" y luego se frena) + efecto Magnus */
   accel(v, w) { return accel(v, w); }

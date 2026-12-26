@@ -2,7 +2,15 @@
 
 Juega: https://prisjunior04.github.io/duelo-10/
 
-Duelo 3D entre dos arqueros con arcos enfrentados a 25 metros, en un campo abierto de césped. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Dos modos: **Torneo** y **Duelo rápido**. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+
+## Modos
+
+**Torneo.** Ocho arqueros: cuartos, semifinal y final. Se elige arquero, regla (el primero en 5 goles, o más goles al terminar 2:00) y dificultad; los rivales mejoran en cada ronda. Los otros partidos se simulan después de cada encuentro. El progreso se guarda en el navegador, también a mitad de partido (marcador, reloj y estadísticas), y se retoma con "Continuar". Al ganar la final: premiación, repetición del último gol y estadísticas del campeonato.
+
+**Duelo rápido.** Arquero, rival, distancia entre arcos (25, 30 o 35 m), por goles o por tiempo, y dificultad. Al terminar, "Revancha" repite el partido con la misma configuración.
+
+Si hay empate al acabar el tiempo, gol de oro. Cada arquero tiene potencia, precisión, reacción y efecto, que cambian sus tiros y su forma de jugar. La IA solo reacciona a la pelota después del disparo: no recibe hacia dónde apunta el jugador.
 
 ## Ejecutar
 
@@ -28,12 +36,16 @@ Abre `http://localhost:8000`. Para probarlo en el teléfono, conéctalo a la mis
 
 Siete cámaras: tercera persona, detrás del tiro (enseña la potencia), lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente", y el panel del arco sirve para apuntar. En la pausa se eligen también las repeticiones y la calidad gráfica.
 
-El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú. El duelo dura 2:00; si hay empate, gol de oro. Pasarse de potencia resta precisión.
+El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú. Pasarse de potencia resta precisión.
 
 ## Carpetas
 
     index.html, css/
     js/main.js        ciclo, reglas, dibujo y calidad automática
+    js/menus.js       pantallas: menú, elección, cuadro, presentación, estadísticas
+    js/escenas.js     puesta en escena y cámaras del menú, la presentación y la premiación
+    js/torneo.js      cuadro, simulación de partidos, estadísticas y guardado
+    js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
     js/repeticion.js  grabación y cámara lenta
     js/arquero.js     estados, atajadas, tiros y contacto de guantes y cuerpo
@@ -44,19 +56,22 @@ El arquero ataja solo lo que le llega al cuerpo. Las estiradas las decides tú. 
     js/controles.js   táctil, ratón y teclado
     js/render.js      WebGL2: sombras, césped, piel, malla, estela del balón
     js/glb.js, mates.js, audio.js
-    assets/models, assets/textures
+    assets/models, assets/textures, assets/retratos
     blender/          scripts de Python; blender/blend/ tiene los .blend editables
 
 ## Regenerar los modelos
 
 Con Blender 5.x, o `pip install bpy numpy pillow scipy` (Python 3.13):
 
-    python blender/01_arqueros.py [arquero_a] [arquero_b]
+    python blender/01_arqueros.py [arquero_a] [arquero_b] [arquero_bufalo] ...
     python blender/02_animaciones.py          # atajadas y movimientos
     python blender/02_animaciones.py tiros    # solo los tiros, a 60 fps
-    python blender/03_campo.py [arco] [campo] [balon] [texturas]
+    python blender/02_animaciones.py ceremonia  # saludo, entrada a la final y levantar la copa
+    python blender/03_campo.py [arco] [campo] [balon] [trofeo] [foco] [texturas]
     python blender/04_ambiente.py [cesped] [arboles] [cielo]
     python blender/05_comprimir.py      # siempre al final: reduce el peso de los .glb
+
+Los retratos de `assets/retratos` son capturas del propio juego.
 
 Las animaciones viven en un esqueleto de 53 huesos compartido: otro arquero con el mismo esqueleto las usa sin cambios.
 

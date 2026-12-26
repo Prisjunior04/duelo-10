@@ -1,0 +1,26 @@
+{
+ "desafio": {
+  "dur": 3.6,
+  "loop": true
+ },
+ "firme": {
+  "dur": 3.0,
+  "loop": true
+ },
+ "saludo": {
+  "dur": 2.2,
+  "loop": false
+ },
+ "entrada": {
+  "dur": 1.04,
+  "loop": true
+ },
+ "trofeo": {
+  "dur": 2.4,
+  "loop": false
+ },
+ "trofeo_alto": {
+  "dur": 1.8,
+  "loop": true
+ }
+}

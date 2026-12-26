@@ -36,6 +36,7 @@ export const sfx = {
   silbato: (n = 1) => { if (!A) return; for (let i = 0; i < n; i++) { const d = i === n - 1 ? .6 : .2, t = A.currentTime + i * .3, g = A.createGain(), l = A.createOscillator(), lg = A.createGain(); l.frequency.value = 38; lg.gain.value = 95; l.connect(lg); g.gain.setValueAtTime(.0008, t); g.gain.linearRampToValueAtTime(.085, t + .02); g.gain.setValueAtTime(.085, t + d - .05); g.gain.linearRampToValueAtTime(.0008, t + d); for (const f of [2870, 3120]) { const o = A.createOscillator(); o.type = 'triangle'; o.frequency.value = f; lg.connect(o.frequency); o.connect(g); o.start(t); o.stop(t + d); } l.start(t); l.stop(t + d); sale(g, .5); noise(3000, 3, .05, d, { at: i * .3, atk: .02 }); } },
   // avisos discretos: aquí no hay público
   gol: () => { for (const [f, t] of [[523, .25], [659, .36], [784, .47], [1047, .60]]) tone(f, f * .998, .10, .55, { type: 'triangle', at: t, eco: .8 }); },
+  fanfarria: () => { for (const [f, t, d] of [[392, 0, .18], [392, .2, .14], [523, .36, .42], [659, .82, .2], [784, 1.04, .9]]) { tone(f, f, .10, d, { type: 'triangle', at: t, eco: .7 }); tone(f * 1.5, f * 1.5, .035, d, { type: 'triangle', at: t, eco: .7 }); } },
   aplauso: () => { for (const [f, t] of [[587, .12], [880, .21]]) tone(f, f * .998, .07, .32, { type: 'triangle', at: t, eco: .6 }); },
   uy: () => tone(392, 262, .06, .32, { type: 'triangle', at: .15, eco: .6 })
 };

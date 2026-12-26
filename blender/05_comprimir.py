@@ -12,7 +12,7 @@ for f in sorted(glob.glob(os.path.join(D, '*.glb'))):
         for p in m['primitives']:
             at = p['attributes']
             for k in [k for k in at if k.startswith('COLOR_') and k != 'COLOR_0']: del at[k]
-            if J['materials'][p['material']]['name'] in ('banderin', 'cesped', 'metal'): at.pop('TEXCOORD_0', None)
+            if J['materials'][p['material']]['name'] in ('banderin', 'cesped', 'metal', 'oro', 'marmol', 'pedestal', 'mastil', 'lampara'): at.pop('TEXCOORD_0', None)
             for k, i in at.items(): use[i] = k
             use[p['indices']] = 'IDX'
     for a in J.get('animations', []):

@@ -1,6 +1,7 @@
 """Anima el rig en Blender y exporta assets/models/animaciones.glb + animaciones.json (tiempos de contacto).
    python 02_animaciones.py         -> movimiento, atajadas y festejos (30 fps)
    python 02_animaciones.py tiros   -> solo los lanzamientos y patadas, a 60 fps, en tiros.glb: las atajadas no se tocan
+   python 02_animaciones.py ceremonia -> presentación y trofeo, en ceremonia.glb: tampoco toca las demás
    Cada clip son poses clave con objetivos de pies y manos; un IK coloca las articulaciones y se hornea a 30 fps.
    Ejes de las poses: x = izquierda del arquero, f = adelante, z = arriba (metros y grados)."""
 import bpy, sys, os, json, math
@@ -9,7 +10,7 @@ from scipy.interpolate import PchipInterpolator, CubicSpline
 from mathutils import Matrix, Vector, Quaternion
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mhbase import HERE
-TIROS = 'tiros' in sys.argv; NOM = 'tiros' if TIROS else 'animaciones'; FPS = 60 if TIROS else 30; OUT = os.path.join(HERE, '..', 'assets', 'models')
+TIROS = 'tiros' in sys.argv; CEREMONIA = 'ceremonia' in sys.argv; NOM = 'tiros' if TIROS else 'ceremonia' if CEREMONIA else 'animaciones'; FPS = 60 if TIROS else 30; OUT = os.path.join(HERE, '..', 'assets', 'models')
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'blend', 'arquero_a.blend'))
 rig = bpy.data.objects['RigArquero']; B = rig.data.bones
 R0 = {b.name: b.matrix_local.to_3x3() for b in B}; P0 = {b.name: b.head_local.copy() for b in B}; PAR = {b.name: (b.parent.name if b.parent else None) for b in B}; ORDER = [b.name for b in B]
@@ -108,7 +109,7 @@ META = {}
 def both(base, keys, **kw): bake(base + '_izq', keys, **kw); bake(base + '_der', [(t, mir({**d})) for t, d in keys], **kw)
 
 # ================= CLIPS =================
-exec(open(os.path.join(HERE, 'poses.py'), encoding='utf8').read())
+exec(open(os.path.join(HERE, 'poses_ceremonia.py' if CEREMONIA else 'poses.py'), encoding='utf8').read())
 
 if __name__ == '__main__':
     bpy.context.scene.render.fps = FPS

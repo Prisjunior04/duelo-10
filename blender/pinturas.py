@@ -71,10 +71,10 @@ def skin_texture(path, H, faces, C, J, T, N=1024):
     # barba corta sombreada
     jaw = ss(mz + .012 + np.abs(x) * .42, mz - .012 + np.abs(x) * .42, z) * ss(J['neck_01'].z + .035, J['neck_01'].z + .085, z) * ss(hc + .03, hc - .005, y) + ss(.013, .004, np.abs(z - mz - .0165)) * ss(.034, .02, np.abs(x)) * face
     side = ss(.054, .064, np.abs(x)) * ss(ez + .03, ez - .02, z) * ss(mz - .02, mz + .02, z) * ss(hc + .02, hc - .002, y) * ss(ey + .02, ey + .055, y); lip = ss(.013, .008, np.abs(z - mz)) * ss(.032, .026, np.abs(x))
-    g = np.random.default_rng(5).random((N, N)); mixc(np.clip(jaw + side, 0, 1) * (1 - lip) * (.55 + .8 * g), S * .45 + hair * .35, .40)
+    g = np.random.default_rng(5).random((N, N)); mixc(np.clip(jaw + side, 0, 1) * (1 - lip) * (.55 + .8 * g), S * .45 + hair * .35, C.get('barba', .40))
     # cuero cabelludo bajo el pelo (degradado en la nuca y patillas)
     fr = y - hc; front = ss(.05, -.07, fr); line = (1 - front) * (J['head'].z + .022 + .05 * ss(.09, 0, fr)) + front * (top - .062 - .02 * (np.abs(x) / .07) ** 2)
-    m = ss(line - .022, line + .012, z) * (z > J['head'].z - .03) * ~((np.abs(x) > .074) & (z < top - .085)); mixc(m * (.75 + .35 * g), hair, .93)
+    m = ss(line - .022, line + .012, z) * (z > J['head'].z - .03) * ~((np.abs(x) > .074) & (z < top - .085)); mixc(m * (.75 + .35 * g), hair, .93 if C['pelo'] != 'calvo' else .10)
     # rodillas
     leg = z < hz; kz = J['calf_l'].z; mixc(leg * np.exp(-((z - kz) / .035) ** 2) * (y < J['calf_l'].y), S * (1.0, .82, .77), .5)
     col[~has] = S; im = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)[::-1])
@@ -99,8 +99,25 @@ def kit_texture(path, K, J, W=2048, Hh=1024):
         """costura: surco oscuro con hilo claro a cada lado"""
         im[:] *= (1 - k * np.exp(-(d / w) ** 2))[..., None]; im[:] *= (1 + .10 * np.exp(-((np.abs(d) - w * 2.6) / w) ** 2))[..., None]
     # rombos que se deshacen de abajo hacia arriba
-    s1 = .034; gx = np.abs(((x / s1 + z / s1 * .8) % 1) - .5) * 2; gz = np.abs(((x / s1 - z / s1 * .8) % 1) - .5) * 2; dg = np.maximum(gx, gz); lvl = ss(hip + .36, hip - .06, z); mix(ss(.03, -.03, dg - lvl * 1.02) * (z > hip - .1), base * .45 + dark * .55, .85)
-    mix(ss(.03, -.03, dg - (lvl - .42) * 1.1) * (z > hip - .1), dark, .75)
+    patron = K.get('patron', 'rombos'); torso = z > hip - .1; e_ = .004
+    if patron == 'rombos':
+        s1 = .034; gx = np.abs(((x / s1 + z / s1 * .8) % 1) - .5) * 2; gz = np.abs(((x / s1 - z / s1 * .8) % 1) - .5) * 2; dg = np.maximum(gx, gz); lvl = ss(hip + .36, hip - .06, z); mix(ss(.03, -.03, dg - lvl * 1.02) * (z > hip - .1), base * .45 + dark * .55, .85)
+        mix(ss(.03, -.03, dg - (lvl - .42) * 1.1) * (z > hip - .1), dark, .75)
+    elif patron == 'aros':          # aros anchos con filete
+        q = ((z - hip) / .118) % 1; mix(torso * ss(.46, .47, q) * ss(.96, .95, q), dark, .92); mix(torso * ss(.030, .018, np.minimum(np.abs(q - .455), np.abs(q - .965))), acc, .9)
+    elif patron == 'zarpa':          # tres zarpazos en diagonal
+        for k, c in enumerate((-.085, 0, .085)):
+            d = x * .80 + (z - hip - .30) * .42 - c; l_ = (z - hip - .30) - x * .5; wd = .024 * np.clip(1 - (l_ / (.30 - .03 * abs(k - 1))) ** 2, 0, 1); mix(torso * ss(e_ * .6, -e_ * .6, np.abs(d) - wd) * (wd > .002), dark, .95)
+        mix(torso * ss(hip + .10, hip - .05, z), dark, .9)
+    elif patron == 'escamas':          # escamas que crecen hacia los hombros
+        s1 = .040; fy = (z / (s1 * .5)); ro = np.floor(fy); fx = (x / s1 + (ro % 2) * .5) % 1 - .5; fz = fy - ro; d = np.hypot(fx, (fz - 1.0) * .62); lv = ss(hip + .0, hip + .52, z); mix(torso * ss(.075, .045, np.abs(d - .47)), dark, .25 + .65 * lv); mix(torso * ss(.47, .1, d), base * .55 + 255 * .30, .28 * (1 - lv))
+    elif patron == 'banda':          # banda cruzada
+        d = (x * np.where(front, 1, -1)) * .72 + (z - hip - .30) * .69; mix(torso * ss(e_, -e_, np.abs(d) - .062), dark); mix(torso * ss(.0045, .003, np.abs(np.abs(d) - .076)), acc)
+    elif patron == 'olas':          # espiral de ondas
+        d = ((z - hip) / .070 + .55 * np.sin(x * 17 + (z - hip) * 6)) % 1; lv = ss(hip + .50, hip - .02, z); mix(torso * ss(.06, -.06, np.abs(d - .5) * 2 - lv * .95), dark, .85); mix(torso * ss(.05, .02, np.abs(np.abs(d - .5) * 2 - lv * .95)) * (lv > .1), acc, .45)
+    elif patron == 'chevron':          # galones en el pecho
+        d = z - (hip + .27) - ax * .75
+        for k in range(4): mix(torso * ss(e_, -e_, np.abs(d - k * .058) - .017 + .003 * k), acc if k == 1 else dark, .95)
     armu = ((x * np.sign(x) - sh.x) * (ha.x - sh.x) + (z - sh.z) * (ha.z - sh.z)) / math.hypot(ha.x - sh.x, ha.z - sh.z) ** 2
     arm = (ax > sh.x + .02) & (z > hip + .16) & (armu > .10)
     side_ = (~arm) & (z > hip - .1) & (z < sh.z - .10); pe = .138 + .060 * ss(hip + .16, sh.z - .10, z) ** 1.5; mix(side_ * ss(-.002, .002, ax - pe), dark, 1); seam(np.where(side_, ax - pe, 9)); mix(side_ * ss(.004, .0025, np.abs(ax - pe - .006)), acc, .8)

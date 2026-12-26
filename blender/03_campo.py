@@ -109,6 +109,62 @@ def campo():
         for j in range(rr.randint(2, 8)): b = a + rr.gauss(0, .045); R = R0 + rr.gauss(0, 7); tr.append([round(math.sin(b) * R, 1), round(math.cos(b) * R, 1), round(rr.uniform(.85, 1.6), 2), k0 if rr.random() < .6 else rr.randrange(4)])
     K.ao(.4, 16); K.out(os.path.join(MD, 'campo.glb')); json.dump(dict(arboles=tr, arco=dict(X=GX, Y=GY, D=GD), linea=HALF, banda=LX, area=[7.0, 6.0]), open(os.path.join(MD, 'campo.json'), 'w'), separators=(',', ':')); print('arboles', len(tr))
 
+# ================= TROFEO Y FOCOS =================
+def torno(K, m, perfil, col, seg=48, facetas=0):
+    """revoluciona un perfil [(radio, altura)]"""
+    b, _, _ = K.bm(m); an = []
+    for r_, y in perfil: an.append([b.verts.new(V(r_ * math.sin(2 * math.pi * k / seg) * (1 + (.035 * math.cos(facetas * 2 * math.pi * k / seg) if facetas else 0)), y, r_ * math.cos(2 * math.pi * k / seg) * (1 + (.035 * math.cos(facetas * 2 * math.pi * k / seg) if facetas else 0)))) for k in range(seg)])
+    for A, B in zip(an, an[1:]):
+        for k in range(seg): b.faces.new((A[k], A[(k + 1) % seg], B[(k + 1) % seg], B[k]))
+    for A in (an[0], an[-1]): b.faces.new(A)
+    vs = [v for A in an for v in A]; K.add(m, vs, col, True); bmesh.ops.recalc_face_normals(b, faces=list({f for v in vs for f in v.link_faces}))
+def barrido(K, m, P, r, col, seg=12):
+    """tubo suave por una curva; r puede variar con el tramo"""
+    b, _, _ = K.bm(m); P = [V(*p) for p in P]; an = []
+    for i, c in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); n = Vector((0, 1, 0)); u = n.cross(d).normalized(); q = r(i / (len(P) - 1)) if callable(r) else r; an.append([b.verts.new(c + (n * math.sin(2 * math.pi * k / seg) + u * math.cos(2 * math.pi * k / seg)) * q) for k in range(seg)])
+    for A, B in zip(an, an[1:]):
+        for k in range(seg): b.faces.new((A[k], A[(k + 1) % seg], B[(k + 1) % seg], B[k]))
+    for A in (an[0], an[-1]): b.faces.new(A)
+    vs = [v for A in an for v in A]; K.add(m, vs, col, True); bmesh.ops.recalc_face_normals(b, faces=list({f for v in vs for f in v.link_faces}))
+
+def trofeo():
+    """copa de campeón: 52 cm, asas a los lados (ahí van los guantes), balón arriba y base de mármol; y su pedestal"""
+    clear(); K = Kit(); oro, osc, mar = (1.0, .66, .20), (.80, .46, .11), (.030, .032, .040)
+    torno(K, 'marmol', [(.082, 0), (.086, .004), (.086, .040), (.080, .046), (.074, .048), (.070, .078), (.064, .082)], mar); torno(K, 'oro', [(.0875, .012), (.0890, .014), (.0890, .030), (.0875, .032)], oro)
+    torno(K, 'oro', [(.060, .082), (.058, .090), (.034, .104), (.020, .130), (.0165, .158), (.026, .170), (.027, .178), (.0175, .190), (.020, .204), (.044, .222)], oro)
+    torno(K, 'oro', [(.040, .220), (.066, .236), (.086, .262), (.098, .296), (.104, .332), (.107, .366)], oro, 72, 12); torno(K, 'oro', [(.106, .362), (.1125, .368), (.1150, .376), (.1125, .384), (.104, .384), (.100, .374), (.092, .330), (.060, .262), (.010, .246)], osc, 72)
+    for sx in (-1, 1):
+        P = []
+        for i in range(25):
+            t = i / 24; a = math.pi * (1.02 - 1.12 * t); P.append((sx * (.100 + .072 * math.sin(math.pi * t) ** .8 + .004 * math.cos(a)), .238 + .124 * t + .018 * math.sin(math.pi * t), 0))
+        P[0] = (sx * .070, .240, 0); P[-1] = (sx * .103, .356, 0); barrido(K, 'oro', P, lambda t: .0062 + .0036 * math.sin(math.pi * t), oro)
+    torno(K, 'oro', [(.012, .250), (.012, .372), (.030, .384), (.034, .392)], oro, 32)          # vástago que sostiene el balón
+    b, _, _ = K.bm('oro'); q = bmesh.ops.create_icosphere(b, subdivisions=3, radius=.064, matrix=Matrix.Translation(V(0, .452, 0))); f_ = (1 + 5 ** .5) / 2; ico = [Vector(q_).normalized() for a_ in (-1, 1) for e_ in (-f_, f_) for q_ in ((0, a_, e_), (a_, e_, 0), (e_, 0, a_))]
+    c = V(0, .452, 0)
+    for v in q['verts']:
+        d = (v.co - c).normalized(); h = max(d.dot(i) for i in ico); v.co = c + d * (.064 - .0030 * math.exp(-((h - .938) / .010) ** 2))          # surcos de los pentágonos
+    K.add('oro', q['verts'], oro, True)
+    # pedestal de 0,92 m, aparte: origen en el suelo
+    torno(K, 'pedestal', [(.30, 0), (.30, .05), (.27, .058), (.20, .10), (.185, .16), (.185, .78), (.20, .84), (.235, .868), (.24, .874), (.24, .92), (0.001, .92)], (.90, .91, .92), 64); torno(K, 'pedestal', [(.1865, .44), (.1875, .442), (.1875, .498), (.1865, .50)], (.90, .50, .03), 64)
+    K.ao(.35, 24); K.out(os.path.join(MD, 'trofeo.glb'))
+
+def foco():
+    """mástil portátil de iluminación deportiva (9 m) para la final: base con lastres, tubo telescópico y panel de ocho proyectores mirando a +z"""
+    clear(); K = Kit(); g, o = (.42, .44, .46), (.05, .055, .06)
+    K.box('mastil', (0, .22, 0), (1.3, .34, 1.0), (.80, .42, .03), bevel=.05)
+    for sx in (-1, 1):
+        for sz in (-1, 1): K.tube('mastil', (sx * .55, .20, sz * .4), (sx * 1.25, .03, sz * 1.0), .04, o, 8); K.tube('mastil', (sx * 1.25, 0, sz * 1.0), (sx * 1.25, .05, sz * 1.0), .14, o, 14)
+    for a, b, r_ in ((.3, 3.4, .085), (3.2, 6.2, .066), (6.0, 8.9, .050)): K.tube('mastil', (0, a, 0), (0, b, 0), r_, g, 14)
+    for y in (8.15, 8.85): K.tube('mastil', (-1.15, y, .05), (1.15, y, .05), .035, g, 10)
+    for i in range(4):
+        for y in (8.15, 8.85):
+            x = -.87 + .58 * i; M = .32; K.box('mastil', (x, y, .17), (.50, .46, .16), o, rx=M, bevel=.03)
+            n = Vector((0, -math.cos(M), -math.sin(M))); c_ = V(x, y, .17) + n * .086; u = Vector((1, 0, 0)); w = n.cross(u); b_, cl, ul = K.bm('lampara'); f = b_.faces.new([b_.verts.new(c_ + u * a * .21 + w * b * .19) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); f.normal_update()
+            if f.normal.dot(n) < 0: f.normal_flip()
+            for l in f.loops: l[cl] = (1, 1, 1, 1)
+    K.ao(.6, 14); K.out(os.path.join(MD, 'foco.glb'))
+
 # ================= BALÓN =================
 def balon():
     clear(); bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=28, radius=.11); o = bpy.context.object; o.name = 'balon'; bpy.ops.object.shade_smooth(); m = bpy.data.materials.new('balon'); o.data.materials.append(m)
@@ -116,5 +172,5 @@ def balon():
 
 if len(sys.argv) < 2 or 'texturas' in sys.argv: ball_texture(os.path.join(TX, 'balon.webp'), os.path.join(TX, 'balon_normal.webp'))
 Q = sys.argv[1:]
-for n, f in (('arco', arco), ('campo', campo), ('balon', balon)):
+for n, f in (('arco', arco), ('campo', campo), ('balon', balon), ('trofeo', trofeo), ('foco', foco)):
     if not Q or n in Q: f()
