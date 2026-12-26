@@ -1,8 +1,9 @@
 // Duelo 10: ciclo de juego, cámara, partido y dibujo.
 import { M, V, Q, clamp, lerp, damp, smooth, rnd } from './mates.js';
 import { parseGLB } from './glb.js';
-import { createRenderer } from './render.js';
-import { buildClips, measure } from './anim.js';
+import { createRenderer, SEGS } from './render.js';
+import { dibujaEsqueleto } from './depura.js';
+import { buildClips, measure, repartePeso, FLOTS } from './anim.js';
 import { Ball, R, DT, predict, golpea, cruza, TIROS } from './fisica.js';
 import { Arquero, ajustaPiel } from './arquero.js';
 import { IA } from './ia.js';
@@ -27,7 +28,7 @@ let reto = null;
 const esReto = p => !!p && (p.modo === 'desafio' || p.modo === 'precision');
 const nuevaSuma = () => ({ goles: 0, atajadas: 0, palos: 0, tiros: 0, vmax: 0 });
 /** lo que se dibuja: en juego sale de los arqueros; en una repetición, de la cinta */
-const VW = { a: new Float32Array(636), b: new Float32Array(636), c: new Float32Array(636), d: new Float32Array(636), p: [0, 0, 0], q: [0, 0, 0, 1], pies: [], aire: [[0, 0, 0, .2], [0, 0, 0, .2]], red: [null, null] };
+const VW = { a: new Float32Array(FLOTS), b: new Float32Array(FLOTS), c: new Float32Array(FLOTS), d: new Float32Array(FLOTS), p: [0, 0, 0], q: [0, 0, 0, 1], pies: [], aire: [[0, 0, 0, .2], [0, 0, 0, .2]], red: [null, null] };
 const gq = { lvl: 2, scale: 1, ema: 16, bad: 0, good: 0 }; { const f = store.get('calidadFija'); if (f !== null && f !== 'auto') gq.manual = +f; const s = gq.manual !== undefined ? gq.manual : store.get('calidad'); const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4; gq.lvl = s !== null && s !== undefined ? +s : cores <= 4 || mem <= 3 ? 1 : 2; }
 const G = { idle: 0, mode: 'carga', score: [0, 0], clock: 120, gold: false, prep: null, gesto: store.get('gesto') === 'volea' ? 'volea' : 'mano', hold: 0, slow: 1, cam: null, wait: 0, dead: 0, slowT: 0, clips: [], cola: null, hype: 0, flash: 0, S: { a: nuevaSuma(), b: nuevaSuma() }, tiro: null, X: {}, carga: 0, golpe: 0, vista: CAMS.some(c => c.id === store.get('camara')) ? store.get('camara') : 'tercera', reps: store.get('reps') || 'todas', tShot: -9, tRep: -99, der: [1, 0] };
 const enJuego = () => G.mode === 'juego' && !G.pausa && !G.repe;
@@ -50,7 +51,7 @@ function pideArquero(id, glb) {
   const a = arquero(id), foto = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `assets/textures/${a.f}_${n}.webp`; });
   const q = (async () => {
     const [g, kit, piel, equipo] = await Promise.all([glb || fetch(`assets/models/${a.f}.glb`).then(r => { if (!r.ok) throw new Error(a.f + ' ' + r.status); return r.arrayBuffer(); }).then(parseGLB), foto('kit'), foto('piel'), foto('equipo')]);
-    ajustaPiel(g); const parts = g.meshes.filter(m => !m.node.endsWith('_lod')).map(RX.mesh), l = g.meshes.filter(m => m.node.endsWith('_lod')).map(RX.mesh), m = { id, skin: g.skin, parts, lod: l.concat(parts.filter(p => !l.some(q => q.name === p.name))), kit: RX.texture(kit), piel: RX.texture(piel, { repeat: true }), equipo: RX.texture(equipo), pelo: a.pelo }; mdl.set(id, m); poda(); return m;
+    ajustaPiel(g); repartePeso(g); const parts = g.meshes.filter(m => !m.node.endsWith('_lod')).map(RX.mesh), l = g.meshes.filter(m => m.node.endsWith('_lod')).map(RX.mesh), m = { id, skin: g.skin, parts, lod: l.concat(parts.filter(p => !l.some(q => q.name === p.name))), kit: RX.texture(kit), piel: RX.texture(piel, { repeat: true }), equipo: RX.texture(equipo), pelo: a.pelo }; mdl.set(id, m); poda(); return m;
   })(); pedidos.set(id, q); q.catch(() => pedidos.delete(id)); return q;
 }
 function poda() { const vivos = new Set([...[A, B, ...extras].filter(Boolean).map(k => k.model.id), ...quieren]); for (const id of usos.slice()) { if (mdl.size <= 5) break; if (vivos.has(id) || !mdl.has(id)) continue; const m = mdl.get(id); RX.suelta(new Set([...m.parts, ...m.lod]), [m.kit, m.piel, m.equipo]); mdl.delete(id); pedidos.delete(id); usos.splice(usos.indexOf(id), 1); } }
@@ -250,8 +251,18 @@ function drawKeeper(k, shadow) {
   gl.uniform3fv(u.uPelo, k.model.pelo); gl.uniform4fv(u.uAire, VW.aire[k.vi]); gl.uniform1f(u.uShell, 0);
   for (const p of far ? k.model.lod : k.model.parts) {
     const m = MAT[p.name]; gl.uniform1i(u.uMat, m); RX.bind(2, m >= 4 ? tex.equipo_normal : tex.tela_normal); RX.bind(1, m === 0 ? k.model.kit : m === 1 ? k.model.piel : m === 2 ? tex.ojos : k.model.equipo);
-    if (m !== 3) { RX.draw(p); continue; } const n = far ? 2 : L.pelo; for (let i = 0; i <= n; i++) { gl.uniform1f(u.uShell, i / n * .96); RX.draw(p); } gl.uniform1f(u.uShell, 0);
+    if (m === 0) gl.disable(gl.CULL_FACE); if (m !== 3) { RX.draw(p); if (m === 0) gl.enable(gl.CULL_FACE); continue; }          // la tela se ve también por dentro
+    const n = far ? 2 : L.pelo; for (let i = 0; i <= n; i++) { gl.uniform1f(u.uShell, i / n * .96); RX.draw(p); } gl.uniform1f(u.uShell, 0);
   }
+}
+/** partes que dan sombra de contacto: hueso inicial, hueso final y radios. Salen de las mismas matrices de la piel, así valen también en las repeticiones */
+const CONTACTO = [['foot_l', 'ball_l', .046, .040], ['foot_r', 'ball_r', .046, .040], ['foot_l', 'calf_l', .05, .06], ['foot_r', 'calf_r', .05, .06], ['calf_l', 'thigh_l', .06, .08], ['calf_r', 'thigh_r', .06, .08], ['pelvis', 'neck_01', .13, .13]].slice(0, SEGS), CT = { a: new Float32Array(SEGS * 16), b: new Float32Array(SEGS * 16), c: new Float32Array(16), t: -1 };
+function contactos(u) {
+  const gl = RX.gl; if (CT.t !== RX.F.frame) { // una vez por fotograma
+    CT.t = RX.F.frame; CT.c.fill(0); (G.repe ? [A, B] : VW.quien).slice(0, 4).forEach((k, n) => {
+      const m = VW[k.id], X0 = k.rig.an.X0, ix = k.rig.ix, pt = b => { const i = ix[b], x = X0[i], o = i * 12; return [0, 4, 8].map(r => m[o + r] * x[0] + m[o + r + 1] * x[1] + m[o + r + 2] * x[2] + m[o + r + 3]); }, c = pt('pelvis');
+      CONTACTO.forEach(([a, b, ra, rb], i) => { let p = pt(a), q = pt(b); if (q[1] < p[1]) [p, q, ra, rb] = [q, p, rb, ra]; CT.a.set([...p, ra], (n * SEGS + i) * 4); CT.b.set([...q, rb], (n * SEGS + i) * 4); }); CT.c.set([c[0], c[2], 1.55, c[1] < 2.4 ? 1 : 0], n * 4); }); }
+  gl.uniform4fv(u.uSA, CT.a); gl.uniform4fv(u.uSB, CT.b); gl.uniform4fv(u.uCaja, CT.c); gl.uniform4f(u.uBola, VW.p[0], VW.p[2], .11 + VW.p[1] * .12, .8 * Math.max(0, 1 - (VW.p[1] - R) / 2.4));
 }
 function render() {
   if (G.mudo) return;          // las pruebas avanzan la simulación sin dibujar
@@ -261,21 +272,25 @@ function render() {
   gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); RX.bind(0, RX.sh.tex); RX.bind(4, tex.cesped_color); let u;
   if (G.fondo !== undefined) { gl.clearColor(G.fondo, G.fondo, G.fondo, 1); gl.clear(gl.COLOR_BUFFER_BIT); quien.forEach(k => drawKeeper(k)); gl.clearColor(.6, .74, .9, 1); return; }          // solo para generar los retratos
   quien.forEach(k => drawKeeper(k));
-  u = RX.use('solido'); gl.uniform1f(u.uAlpha, 1); gl.uniformMatrix4fv(u.uM, false, bm); gl.uniform1i(u.uMat, 5); RX.bind(1, tex.balon); RX.bind(2, tex.balon_normal); RX.draw(ballM); gl.uniformMatrix4fv(u.uM, false, RX.I4);
+  u = RX.use('solido'); gl.uniform1f(u.uAlpha, 1); gl.uniformMatrix4fv(u.uM, false, bm); gl.uniform1i(u.uMat, 5); RX.bind(1, tex.balon); RX.bind(2, tex.balon_normal); RX.draw(ballM);
+  const vb = V.len(ball.v), borron = !G.repe && ball.free ? smooth(13, 26, vb) : 0; if (borron > .02) { // lo que recorre mientras el obturador está abierto: dos copias tenues detrás
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const [k, a] of [[.0045, .30], [.009, .15]]) { gl.uniformMatrix4fv(u.uM, false, M.tq(V.mad(VW.p, ball.v, -k), VW.q)); gl.uniform1f(u.uAlpha, a * borron); RX.draw(ballM); } gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(u.uAlpha, 1); }
+  gl.uniformMatrix4fv(u.uM, false, RX.I4);
   const ez = G.cam.eye[2], tras = [ez < -(st.linea + 1.4), ez > st.linea + 1.4], juego = (G.mode === 'juego' || G.mode === 'gol') && !G.repe;
   const netS = o => { const u = RX.use('red'); gl.uniformMatrix4fv(u.uM, false, o.ms); gl.uniform1f(u.uPx, F.px); gl.uniform1f(u.uAlpha, .34); gl.uniform1f(u.uSom, 1); gl.bindVertexArray(o.r.v); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.r.n); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); };
   const goalD = (o, a) => { const u = RX.use('solido'); gl.uniform1i(u.uMat, 1); gl.uniform1f(u.uAlpha, a); gl.uniformMatrix4fv(u.uM, false, o.m); RX.draw(goalFrame); }, netD = (o, a) => { const u = RX.use('red'); gl.uniformMatrix4fv(u.uM, false, o.m); gl.uniform1f(u.uPx, F.px); gl.uniform1f(u.uAlpha, a); gl.uniform1f(u.uSom, 0); gl.bindVertexArray(o.r.v); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.r.n); if (gq.lvl > 0 && a > .5 && Math.abs(G.cam.eye[2] - o.s * st.linea) < 11) { const k = RX.use('nudo'); gl.uniformMatrix4fv(k.uM, false, o.m); gl.uniformMatrix4fv(k.uV, false, F.view); gl.bindVertexArray(o.r.nv); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.r.nn); } gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); };
   nets.forEach((o, i) => { if (!(tras[i] && juego)) goalD(o, 1); }); u = RX.use('solido'); gl.uniform1f(u.uAlpha, 1); gl.uniformMatrix4fv(u.uM, false, RX.I4); gl.disable(gl.CULL_FACE);
   gl.uniform1i(u.uMat, 8); gl.uniformMatrix4fv(u.uM, false, st.bm); RX.draw(campoM.banderin); gl.enable(gl.CULL_FACE);
   { const t = copaM(); if (t) { gl.uniformMatrix4fv(u.uM, false, t); gl.uniform1i(u.uMat, 6); RX.draw(trofeoM.oro); gl.uniform1i(u.uMat, 1); RX.draw(trofeoM.marmol); } if (X.pedestal) { gl.uniform1i(u.uMat, 1); gl.uniformMatrix4fv(u.uM, false, RX.I4); RX.draw(trofeoM.pedestal); } if (F.noche > 0) for (const m of st.focos) { gl.uniformMatrix4fv(u.uM, false, m); for (const p of focoM) { gl.uniform1i(u.uMat, p.name === 'lampara' ? 7 : 8); RX.draw(p); } } }
-  if (L.grass) { const e = G.cam.eye, d = V.norm(V.sub(G.cam.tgt, e)), q = Math.min(4.2, 1.5 + e[1] * 1.2), l = Math.hypot(d[0], d[2]) || 1; u = RX.use('brizna'); gl.uniform3f(u.uFoco, e[0] + d[0] / l * q, e[2] + d[2] / l * q, smooth(4.6, 2.6, e[1])); if (e[1] < 4.6) { gl.bindVertexArray(grass.v); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, L.grass * 3); gl.enable(gl.CULL_FACE); } }
-  u = RX.use('cesped'); const bl = new Float32Array(28); for (let i = 0; i < Math.min(6, VW.pies.length); i++) { const p = VW.pies[i], c = i % 3 === 2, h = Math.max(0, p[1] - (c ? .1 : .07)); bl.set([p[0], p[2], (c ? .55 : .17) + h * .35, (c ? .40 : .66) * Math.max(0, 1 - h / (c ? 1.3 : .5))], i * 4); } bl.set([VW.p[0], VW.p[2], .11 + VW.p[1] * .12, .8 * Math.max(0, 1 - (VW.p[1] - R) / 2.4)], 24); gl.uniform4fv(u.uBlob, bl); RX.bind(2, tex.cesped_detalle); RX.draw(campoM.cesped);
+  if (L.grass) { const e = G.cam.eye, d = V.norm(V.sub(G.cam.tgt, e)), q = Math.min(4.2, 1.5 + e[1] * 1.2), l = Math.hypot(d[0], d[2]) || 1; u = RX.use('brizna'); gl.uniform3f(u.uFoco, e[0] + d[0] / l * q, e[2] + d[2] / l * q, smooth(4.6, 2.6, e[1])); if (e[1] < 4.6) { contactos(u); gl.bindVertexArray(grass.v); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, L.grass * 3); gl.enable(gl.CULL_FACE); } }
+  u = RX.use('cesped'); contactos(u); RX.bind(2, tex.cesped_detalle); RX.draw(campoM.cesped);
   RX.bind(1, tex.cielo); RX.sky(); RX.bind(1, tex.arboles); { const t = RX.use('arbol'); gl.uniform3fv(t.uCam2, G.cam.eye); } RX.drawTrees(arboles);
   if (gq.lvl > 0) for (const o of nets) netS(o);
   nets.forEach((o, i) => { if (!(tras[i] && juego)) netD(o, .95); }); nets.forEach((o, i) => { if (!tras[i] || !juego) return; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); goalD(o, 1); gl.depthMask(true); gl.disable(gl.BLEND); netD(o, G.vista === 'travesano' ? .8 : .22); });          // tu arco, visto desde atrás: marco blanco sólido y malla clara que deja ver la jugada; desde arriba la malla se ve entera
   if (reto && G.mode === 'juego' && reto.zonas.length) for (const z of reto.zonas) RX.zona([z.x, z.y, -st.linea - .02], z.r, COLOR_ZONA[z.i], z.i + 1, reto.dado === z ? reto.luz : 0, reto.fase === 'pausa' && reto.dado !== z ? .45 : 1);
   if (X.confeti !== undefined && G.escT > X.confeti) RX.confeti([0, 0, .8], G.escT - X.confeti); if (F.noche > 0) { RX.brillo(3.4, .85); RX.brillo(.9, .5); }
   if (!G.repe && estela.length > 2) RX.estela(estela, .085, clamp((V.len(ball.v) - 9) / 16, 0, 1) * .42);
+  if (G.depura && !G.repe) dibujaEsqueleto(RX, quien, ball, path);
   if (parts.length && !G.repe) RX.points(parts.slice(0, 60).flatMap(q => [...q.p, clamp(q.t * 3, 0, 1) * .7]), [.30, .34, .14, .8], .016); if (G.repe) return;
   // flecha de orientación: solo dirección y potencia desde el balón. No enseña altura, curva ni destino
   if (G.mode === 'juego' && G.prep && G.prep.vale) { const p = G.prep; const o = pieFlecha(); o[1] = .035; RX.flecha(o, p.dir, p.pow, p.fase === 'elige' ? .75 : 1, clamp(V.dist(G.cam.eye, o) / 9, 1, 1.9)); }
@@ -294,5 +309,6 @@ function step(dt) {
    G.hype = damp(G.hype, G.mode === 'gol' ? 1 : G.mode === 'fin' ? .7 : 0, 1.4, dt); G.flash = damp(G.flash, 0, 5, dt); sim(dt); if (G.repe) return; captura(); rastro(); if (G.mode === 'juego' || G.mode === 'gol' && G.goal.t < 1.1) cinta.graba(simT, VW, nets.map(o => o.copia)); if (G.mode === 'juego') { const s = clockTxt(); if (s !== clkS) { clkS = s; $('clk').textContent = s; } } if (G.mode === 'juego' || G.mode === 'gol') ctl.ui(A.has || !!(A.shot && !A.shot.done), api.gestoAct()); camera(dt); tiro.dibuja(G.mode === 'juego' && A.has && !A.shot, !G.prep && api.contra(), TENENCIA - G.hold); render(); }
 /** estela corta detrás del balón rápido: ayuda a seguirlo cuando está a 25 metros */
 function rastro() { const p = ball.p, u = estela[0]; if (!ball.free || V.len(ball.v) < 9 || u && V.dist(u, p) > 3) { if (estela.length) estela.length = Math.max(0, estela.length - 3); return; } if (u && V.dist(u, p) < .02) return; estela.unshift(p.slice()); let l = 0; for (let i = 1; i < estela.length; i++) if ((l += V.dist(estela[i], estela[i - 1])) > 2.4) { estela.length = i; break; } if (estela.length > 24) estela.length = 24; }
-addEventListener('resize', () => RX && resize()); document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); if (document.hidden) { guardaParcial(); if (G.mode === 'juego') pausa(true); } }); addEventListener('pagehide', guardaParcial);
+addEventListener('resize', () => RX && resize()); G.depura = /depura/.test(location.hash + location.search); addEventListener('keydown', e => { if (e.key === 'F9') G.depura = !G.depura; });          // vista de depuración: apagada salvo que se pida con ?depura o F9
+ document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); if (document.hidden) { guardaParcial(); if (G.mode === 'juego') pausa(true); } }); addEventListener('pagehide', guardaParcial);
 load().then(() => { torneo = T.lee(store.get('torneo')); ui = new Menus(api, G); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, get reto() { return reto; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, golpea, cruza, predict, mando, pantalla, get tiro() { return tiro; }, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });

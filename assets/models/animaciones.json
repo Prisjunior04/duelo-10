@@ -3,20 +3,24 @@
   "dur": 1.68,
   "loop": true
  },
+ "trote": {
+  "dur": 0.7,
+  "loop": true
+ },
+ "carrera": {
+  "dur": 0.58,
+  "loop": true
+ },
+ "atras": {
+  "dur": 0.56,
+  "loop": true
+ },
  "paso_izq": {
   "dur": 0.44,
   "loop": true
  },
  "paso_der": {
   "dur": 0.44,
-  "loop": true
- },
- "trote": {
-  "dur": 0.62,
-  "loop": true
- },
- "atras": {
-  "dur": 0.6,
   "loop": true
  },
  "atajada_pecho": {
@@ -45,22 +49,22 @@
   "pico": 0.21
  },
  "estirada_baja_izq": {
-  "dur": 0.95,
+  "dur": 1.0,
   "loop": false,
   "pico": 0.4
  },
  "estirada_baja_der": {
-  "dur": 0.95,
+  "dur": 1.0,
   "loop": false,
   "pico": 0.4
  },
  "estirada_alta_izq": {
-  "dur": 1.1,
+  "dur": 1.28,
   "loop": false,
   "pico": 0.45
  },
  "estirada_alta_der": {
-  "dur": 1.1,
+  "dur": 1.28,
   "loop": false,
   "pico": 0.45
  },

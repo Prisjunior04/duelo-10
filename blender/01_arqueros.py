@@ -76,6 +76,28 @@ def ribete(bm, c, n, r=.13):
     ring = {e.other_vert(v) for v in lazo for e in v.link_edges} - en; ring2 = {e.other_vert(v) for v in ring for e in v.link_edges} - en
     for _ in range(4): bmesh.ops.smooth_vert(bm, verts=list(ring | ring2), factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     print('escote', len(lazo))
+def pasa_peso(bm, dl, H, reglas):
+    """cada prenda cuelga solo de los huesos que la mueven. reglas: [(prefijo de origen, destino, fracción)]; el destino sin lado hereda el del vértice"""
+    for v in bm.verts:
+        lado_ = 'l' if v.co.x > 0 else 'r'; w = v[dl]
+        for de, a, k in reglas:
+            t = 0
+            for i, n in enumerate(H.names):
+                if n.startswith(de) and i in w: q = w[i] * k; w[i] -= q; t += q
+            if t > 0: j = H.names.index(a if a in H.names else f'{a}_{lado_}'); w[j] = w.get(j, 0) + t
+def suaviza_peso(bm, dl, n=3):
+    """reparte los pesos entre vecinos: la tela se dobla en una zona ancha, no en una arista"""
+    for _ in range(n):
+        nue = {}
+        for v in bm.verts:
+            o = {}; vs = [v] + [e.other_vert(v) for e in v.link_edges]
+            for q in vs:
+                k = .5 if q is v else .5 / (len(vs) - 1)
+                for i, x in q[dl].items(): o[i] = o.get(i, 0) + x * k
+            nue[v] = o
+        for v, o in nue.items():
+            v[dl].clear()
+            for i, x in o.items(): v[dl][i] = x
 def closest_axis(p, a, b):
     a, b = Vector(a), Vector(b); d = b - a; t = max(-.3, min(1.3, (p - a).dot(d) / d.length_squared)); return a + d * t, t
 
@@ -154,8 +176,8 @@ def make(name, C):
     for v in bm.verts:
         p = v.co; arm = wt(v, dl, ARM); dd = min((p - J[f'hand_{s}']).length for s in 'lr'); k = float(smooth(.07, .13, dd)); up_ = float(smooth(collar.z - .05, collar.z + .01, p.z)) * (1 - arm)
         waist = float(smooth(hemz + .34, hemz + .02, p.z)) * (1 - arm); cuff[v] = max(1 - k if arm > .5 else 0, up_)
-        v.co = p + nrm[v] * ((.007 + .009 * k * min(1, arm) + .006 * (1 - arm) + .017 * waist) * (1 - up_) + .006 * up_)
-    drape(bm, H, tights, lambda v: cuff[v] ** .5 if cuff[v] > .02 else 0, .10)
+        v.co = p + nrm[v] * ((.007 + .004 * k * min(1, arm) + .006 * (1 - arm) + .017 * waist) * (1 - up_) + .006 * up_)
+    drape(bm, H, tights, lambda v: cuff[v] ** .5 if cuff[v] > .02 else 0, .065)
     for v in bm.verts: v.co.z = max(v.co.z, hemz - .03)
     lap(bm, 1, .4); ribete(bm, collar + Vector((0, 0, .030)), up)
     kit_uv(bm, ul)
@@ -165,7 +187,7 @@ def make(name, C):
         for s in 'lr':
             if (v.co - J[f'hand_{s}']).length < .1: return (J[f'hand_{s}'] - v.co).normalized()
         return Vector((-v.co.x, -(v.co.y - .02), -.4)).normalized()
-    hem(bm, inward); jersey = finish(bm, 'camiseta', Mk, H); objs.append(jersey)
+    pasa_peso(bm, dl, H, [('calf', 'thigh', 1), ('thigh', 'pelvis', .62)]); suaviza_peso(bm, dl, 3); hem(bm, inward); jersey = finish(bm, 'camiseta', Mk, H); objs.append(jersey)
 
     # ---------- pantaloneta ----------
     hl = .60
@@ -187,7 +209,7 @@ def make(name, C):
     def inw(v):
         if v.co.z > hip: return Vector((-v.co.x, -v.co.y, 0)).normalized()
         s = 'l' if v.co.x > 0 else 'r'; return (closest_axis(v.co, J[f'thigh_{s}'], J[f'calf_{s}'])[0] - v.co).normalized() + Vector((0, 0, .5))
-    hem(bm, inw, .014); objs.append(finish(bm, 'pantaloneta', Mk, H))
+    pasa_peso(bm, dl, H, [(('calf', 'foot'), 'thigh', 1), ('spine', 'pelvis', 1)]); suaviza_peso(bm, dl, 4); hem(bm, inw, .014); objs.append(finish(bm, 'pantaloneta', Mk, H))
 
     # ---------- medias ----------
     fs = [f for f in tights if ankle - .03 < V[f[0]].mean(0)[2] < knee + .02 and H.W[f[0]][:, ARM].sum(1).mean() < .1]
@@ -196,7 +218,7 @@ def make(name, C):
         p = v.co; s = 'l' if p.x > 0 else 'r'; c, t = closest_axis(p, J[f'calf_{s}'], J[f'foot_{s}'])
         shin = max(0, -v.normal.y) * float(smooth(ankle + .06, ankle + .12, p.z) * smooth(knee - .09, knee - .14, p.z))
         band = float(smooth(knee - .105, knee - .1, p.z)); v.co = p + v.normal * (.0045 + .006 * shin + .0035 * band + .0012 * math.sin(p.z * 420) * float(smooth(ankle + .05, ankle, p.z)))
-    kit_uv(bm, ul); hem(bm, lambda v: (closest_axis(v.co, J['calf_l' if v.co.x > 0 else 'calf_r'], J['foot_l' if v.co.x > 0 else 'foot_r'])[0] - v.co).normalized(), .01)
+    pasa_peso(bm, dl, H, [('thigh', 'calf', 1)]); kit_uv(bm, ul); hem(bm, lambda v: (closest_axis(v.co, J['calf_l' if v.co.x > 0 else 'calf_r'], J['foot_l' if v.co.x > 0 else 'foot_r'])[0] - v.co).normalized(), .01)
     objs.append(finish(bm, 'medias', Mk, H))
 
     # ---------- piel: cabeza, cuello y piernas visibles ----------

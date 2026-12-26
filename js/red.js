@@ -46,7 +46,7 @@ export class Red {
       const pf = bola.p; if (p0[2] < BOCA && pf[2] < BOCA && this.dentro(pf) !== antes) { this.rechazos++; x.set(q); bola.p = p0.slice(); for (let c = 0; c < 3; c++) bola.v[c] *= -.12; for (let k = 0; k < N * 3; k++) v[k] *= .5; } this.ult = bola.p.slice();
     } else this.ult = null;
     for (let i = 0; i < N; i++) { if (!w[i]) continue; const k = i * 3; v[k] = (x[k] - q[k]) * ih; v[k + 1] = (x[k + 1] - q[k + 1]) * ih; v[k + 2] = (x[k + 2] - q[k + 2]) * ih; const s = v[k] * v[k] + v[k + 1] * v[k + 1] + v[k + 2] * v[k + 2]; if (s > mx) mx = s; }
-    if (mx < .006 && (this.sinTocar > .3 || Math.hypot(bola.v[0], bola.v[2]) < .12)) { if ((this.calma += h) > .4) { this.dormida = true; v.fill(0); } } else this.calma = 0; this.nueva = true; return true;
+    if (mx < .006 && (this.sinTocar > .3 || !bola || Math.hypot(bola.v[0], bola.v[2]) < .12)) { if ((this.calma += h) > .4) { this.dormida = true; v.fill(0); } } else this.calma = 0; this.nueva = true; return true;
   }
   /** una cuerda solo tira, nunca empuja */
   tensa(e, L, al) {

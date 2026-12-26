@@ -80,6 +80,9 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/ia.js          rival y niveles
     js/retos.js       desafíos y entrenamiento: medición del tiro, requisitos, zonas y puntos
     js/anim.js        mezcla de animaciones, IK de manos, mirada
+    js/anatomia.js    topes de cada articulación y medición del esqueleto
+    js/cuerpo.js      apoyo de los pies, peso, inercia y transiciones
+    js/depura.js      vista de depuración (apagada)
     js/golpeo.js      tiro del jugador: arrastre, balón ampliado y plazos
     js/controles.js   táctil, ratón y teclado
     js/render.js      WebGL2: sombras, césped, piel, malla, estela del balón
@@ -102,6 +105,18 @@ Con Blender 5.x, o `pip install bpy numpy pillow scipy` (Python 3.13):
 Los retratos de `assets/retratos` son capturas del propio juego.
 
 Las animaciones viven en un esqueleto de 53 huesos compartido: otro arquero con el mismo esqueleto las usa sin cambios.
+
+## Comprobar el cuerpo y el balón
+
+Con el juego servido en `http://localhost:8000`:
+
+- `node pruebas/clips.mjs`: recorre todas las animaciones y cuenta articulaciones fuera de tope, giros imposibles y partes bajo el césped. No necesita navegador.
+- `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
+- `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
+
+Las dos últimas usan Playwright.
+
+**Vista de depuración**: apagada siempre. Se abre añadiendo `?depura` a la dirección o con F9. Dibuja huesos (en rojo si pasan de su tope), volúmenes de colisión, palmas, pies apoyados, centro de gravedad y trayectoria prevista del balón.
 
 ## Origen de los recursos
 
