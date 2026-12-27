@@ -1,0 +1,78 @@
+{
+ "pie_izq": {
+  "dur": 0.66,
+  "loop": false,
+  "pico": 0.2
+ },
+ "pie_der": {
+  "dur": 0.66,
+  "loop": false,
+  "pico": 0.2
+ },
+ "bloqueo_izq": {
+  "dur": 0.88,
+  "loop": false,
+  "pico": 0.23
+ },
+ "bloqueo_der": {
+  "dur": 0.88,
+  "loop": false,
+  "pico": 0.23
+ },
+ "punos": {
+  "dur": 0.86,
+  "loop": false,
+  "pico": 0.3
+ },
+ "atajada_abrazo": {
+  "dur": 0.8,
+  "loop": false,
+  "pico": 0.21
+ },
+ "estirada_corta_izq": {
+  "dur": 0.82,
+  "loop": false,
+  "pico": 0.26
+ },
+ "estirada_corta_der": {
+  "dur": 0.82,
+  "loop": false,
+  "pico": 0.26
+ },
+ "estirada_media_izq": {
+  "dur": 1.1,
+  "loop": false,
+  "pico": 0.37
+ },
+ "estirada_media_der": {
+  "dur": 1.1,
+  "loop": false,
+  "pico": 0.37
+ },
+ "estirada_palo_izq": {
+  "dur": 1.28,
+  "loop": false,
+  "pico": 0.45
+ },
+ "estirada_palo_der": {
+  "dur": 1.28,
+  "loop": false,
+  "pico": 0.45
+ },
+ "levantarse_rapido_izq": {
+  "dur": 0.82,
+  "loop": false
+ },
+ "levantarse_rapido_der": {
+  "dur": 0.82,
+  "loop": false
+ },
+ "levantarse_rueda_izq": {
+  "dur": 1.08,
+  "loop": false
+ },
+ "levantarse_rueda_der": {
+  "dur": 1.08,
+  "loop": false
+ }
+}

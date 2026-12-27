@@ -39,7 +39,7 @@ export class IA {
   /** lado preferido y confianza 0..1. Hacen falta al menos dos tiros; alternar lados la deja en cero */
   get patron() { const c = [.6, .6, .6]; let w = 1; for (let i = this.mem.length; i--; w *= OLVIDO) c[this.mem[i] + 1] += w; const j = c[2] >= c[0] ? c[2] > c[1] ? 2 : 1 : c[0] > c[1] ? 0 : 1; return { lado: j - 1, conf: this.mem.length < 2 ? 0 : clamp((c[j] / (c[0] + c[1] + c[2]) - .46) / .32, 0, 1) }; }
   /** el jugador acaba de soltar el balón: empieza a contar el tiempo de reacción */
-  seen() { const n = this.n; this.react = Math.max(.11, n.mu + gauss() * .055 + (Math.random() < n.miss ? .16 : 0)); this.nx = gauss() * n.noise; this.ny = gauss() * n.noise * .7; this.plan = true; this.juzgado = false; this.sigue = { x: 0, z: -99 };
+  seen() { const n = this.n; this.react = Math.max(.11, n.mu + gauss() * .055 + (Math.random() < n.miss ? .16 : 0)); this.nx = gauss() * n.noise; this.ny = gauss() * n.noise * .7; this.plan = true; this.juzgado = false; this.pierna = Math.random() < .6; this.sigue = { x: 0, z: -99 };
     const p = this.patron; this.espero = p.lado && Math.random() < p.conf * n.apr ? p.lado : 0; this.fe = p.conf * n.apr;
     if (n.apuesta && !this.espero && Math.random() < n.apuesta) { this.espero = p.lado || Math.sign(rnd(-1, 1)); this.fe = Math.max(this.fe, .6); } }          // se la juega al lado que espera, antes de ver nada
   /** apuesta en marcha: arranca hacia el lado esperado y, al distinguir el balón, acierta (reacciona antes) o queda a contrapié (pierde tiempo y calcula peor) */
@@ -51,7 +51,7 @@ export class IA {
     const inc = ball.v[2] * s > 2.5, sp = V.len(ball.v); if (ball.lastBy === foe && this.plan && inc) {
       if (this.espero) this.anticipa(ball, path); if (ball.age < this.react) return; k.awareT = ball.age - this.react + .05; const i = k.read(ball, path); if (!i) return; if (!this.juzgado) { this.juzga(i); if (ball.age < this.react) return; }
       const conf = clamp(i.t / .5, .15, 1), x = i.x + this.nx * conf, y = i.y + this.ny * conf, dx = x - k.p[0], X = 3.95; if (Math.abs(x) > X || y > 2.78) return;       // cree que va fuera
-      if (Math.abs(dx) < .82) { k.move = [clamp(dx * 5, -1, 1), 0]; k.auto(ball, path); return; }
+      if (Math.abs(dx) < (this.pierna && y < .5 && i.sp > 15 ? 1.08 : .82)) { k.move = [clamp(dx * 5, -1, 1), 0]; k.auto(ball, path); return; }
       const lead = ((y > .92 ? .45 : .40) / 1.2 + .06) * (this.n.tarda ?? 1); if (i.t <= lead || Math.abs(dx) - (i.t - lead) * 3.2 * this.n.vel < 1.2 && i.t < lead + .12) { k.dive(Math.sign(dx), { ...i, x, y }); this.plan = false; } else k.move = [Math.sign(dx), 0]; return;
     }
     if (ball.lastBy === null && ball.servicio > 0) { if (ball.para && ball.para.k === k) this.goTo(ball.para.p, .1); else this.vigila(foe.visible, ball, dt); return; }          // el saque es para mí: lo espero donde cae, sin irme a cubrir el arco

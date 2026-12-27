@@ -137,10 +137,10 @@ export class Rig {
   rodilla(s) { const X = this.X, ix = this.ix; return V.sub(X[ix['calf_' + s]], V.lerp(X[ix['thigh_' + s]], X[ix['foot_' + s]], .5)); }
   /** punto del empeine con el que se golpea */
   empeine(s = 'r') { return V.lerp(this.X[this.ix['foot_' + s]], this.X[this.ix['ball_' + s]], .55); }
-  /** lleva el empeine derecho al punto `P` (contacto exacto del pie con el balón) */
-  kick(P, w) {
-    if (w <= .001) return; const iF = this.ix.foot_r, g = this.G[iF], pole = this.rodilla('r'), F0 = this.X[iF]; let dl = V.mul(V.sub(P, this.empeine()), w); const n = V.len(dl); if (n > .24) dl = V.mul(dl, .24 / n);
-    this.pierna('r', V.add(F0, dl), pole, g); if (w > .98) { const e = V.sub(P, this.empeine()); if (V.len(e) > .004 && V.len(e) < .1) this.pierna('r', V.add(this.X[iF], e), pole, g); }          // si el tobillo llegó a su tope, corrige lo que se movió el empeine
+  /** lleva el empeine al punto `P` (contacto exacto del pie con el balón). s: qué pie · max: metros que puede apartarse del gesto */
+  kick(P, w, s = 'r', max = .24) {
+    if (w <= .001) return; const iF = this.ix['foot_' + s], g = this.G[iF], pole = this.rodilla(s), F0 = this.X[iF]; let dl = V.mul(V.sub(P, this.empeine(s)), w); const n = V.len(dl); if (n > max) dl = V.mul(dl, max / n);
+    this.pierna(s, V.add(F0, dl), pole, g); if (w > .98) { const e = V.sub(P, this.empeine(s)); if (V.len(e) > .004 && V.len(e) < .1) this.pierna(s, V.add(this.X[iF], e), pole, g); }          // si el tobillo llegó a su tope, corrige lo que se movió el empeine
   }
   matrices() {
     const m = this._m || (this._m = new Float32Array(16)), I = this.s.ibm, B = this.B, pone = (i, X, G, k) => { M.tq(X, G, 1, m); const o = i * 16; k *= 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B[k + r * 4 + c] = m[r] * I[o + c * 4] + m[4 + r] * I[o + c * 4 + 1] + m[8 + r] * I[o + c * 4 + 2] + m[12 + r] * I[o + c * 4 + 3]; };

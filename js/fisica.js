@@ -10,6 +10,8 @@ export const TIROS = {
   volea: { clip: 'volea', v: [15, 39], sube: 4.6, err: 1.3, rate: 1.15, son: 'pie' },
   suelo: { clip: 'tiro_suelo', v: [16, 41], sube: 5, err: 1.0, rate: 1.25, son: 'pie' }
 };
+/** ambiente: lo pone clima.js y vale igual para los dos arqueros. roce: cuánto frena el césped · bote, agarre: del balón en el suelo · guante: del guante mojado · pisa: de las botas · viento: m/s hacia +x */
+export const AMB = { roce: 1, bote: 1, agarre: .42, guante: 1, pisa: 1, viento: 0 };
 const ALZA = 16, BAJA = 5, GRADO = Math.PI / 180;
 /** Tiro único para el jugador y la máquina: la trayectoria sale solo de estos cuatro datos y nadie la corrige después.
     dir: ángulo respecto al frente del arquero (+ = su derecha) · pow: 0..1 · toque [x, y]: punto del balón que se golpea, -1..1 (x + = lado derecho, y + = arriba)
@@ -43,7 +45,7 @@ export class Ball {
   step(h) {
     const a = this.accel(this.v, this.w); this.v = V.mad(this.v, a, h); this.p = V.mad(this.p, this.v, h); this.age += h; const p = this.p, st = this.st;
     if (p[1] < R) { p[1] = R; const vn = this.v[1]; if (vn < -.35) { // el césped es irregular, siempre igual en el mismo sitio: el bote se desvía un poco y pierde altura cuanto más fuerte cae
-        this.emit('bote', -vn); const k = Math.min(.035, -vn * .006), n = V.norm([Math.sin(p[0] * 91.7 + p[2] * 47.3) * .5 * k, 1, Math.sin(p[2] * 83.1 - p[0] * 59.9) * .5 * k]); this.hit(n, V.dot(this.v, n), vn < -1 ? clamp(.66 - .016 * -vn, .42, .64) : .25, .42); if (this.v[1] < 0) this.v[1] = 0; } else { this.v[1] = 0; const s = Math.hypot(this.v[0], this.v[2]), f = Math.max(0, s - (.65 + .070 * s) * h) / (s || 1); this.v[0] *= f; this.v[2] *= f;
+        this.emit('bote', -vn); const k = Math.min(.035, -vn * .006), n = V.norm([Math.sin(p[0] * 91.7 + p[2] * 47.3) * .5 * k, 1, Math.sin(p[2] * 83.1 - p[0] * 59.9) * .5 * k]); this.hit(n, V.dot(this.v, n), vn < -1 ? clamp(.66 - .016 * -vn, .42, .64) : .25, .42); if (this.v[1] < 0) this.v[1] = 0; } else { this.v[1] = 0; const s = Math.hypot(this.v[0], this.v[2]), f = Math.max(0, s - (.65 + .070 * s) * AMB.roce * h) / (s || 1); this.v[0] *= f; this.v[2] *= f;
         const k = 1 - Math.exp(-14 * h), wy = this.w[1] * (1 - 1.6 * h); this.v[0] -= this.v[2] * wy * .0011 * h * 60; this.w = [this.w[0] + (this.v[2] / R - this.w[0]) * k, wy, this.w[2] + (-this.v[0] / R - this.w[2]) * k]; } }
     for (const [A, B, r] of this.caps) { if (Math.abs(p[2]) < st.linea - .4) break; const d = V.sub(B, A), t = clamp(V.dot(V.sub(p, A), d) / V.dot(d, d), 0, 1), c = V.mad(A, d, t), n = V.sub(p, c), l = V.len(n), rr = R + r; if (l < rr && l > 1e-5) { const u = V.mul(n, 1 / l); this.p = V.mad(c, u, rr); const vn = V.dot(this.v, u); if (vn < 0) { if (vn < -.8 && r > .05) this.emit('palo', -vn); this.hit(u, vn, .66, .28); } } }
     if (!(this.servicio > 0) && (Math.abs(p[0]) > st.banda + 1.5 || Math.abs(p[2]) > st.linea + 9)) this.fuera = true; this.malla(h);
@@ -63,6 +65,8 @@ export class Ball {
   shoot(p, v, w = [0, 0, 0]) { this.p = p.slice(); this.v = v.slice(); this.w = w.slice(); this.age = 0; this.reset(); }
   reset() { this.fuera = false; this.servicio = 0; }
 }
+/** metros que le quedan por rodar a un balón que va a `s` m/s por el césped */
+export const rodara = s => { const a = .65 * AMB.roce, b = .070 * AMB.roce; return s / b - a / (b * b) * Math.log(1 + b * s / a); };
 export function accel(v, w) { const s = V.len(v), u = clamp((s - 9) / 9, 0, 1), k = (.0175 - .0078 * u * u * (3 - 2 * u)) * s, m0 = V.cross(w, v), tope = .0185 * s * s / Math.max(V.len(m0) * MAG, 1e-6), m = tope < 1 ? V.mul(m0, tope) : m0;          // el efecto se satura: girar más no curva sin límite
   return [-k * v[0] + m[0] * MAG, -k * v[1] - G + m[1] * MAG, -k * v[2] + m[2] * MAG]; }
 /** simula la trayectoria libre (sin manos ni postes) */
