@@ -4,7 +4,8 @@ import { FLOTS } from './anim.js';
 export class Cinta {
   constructor(N = 260) { this.N = N; this.f = Array.from({ length: N }, () => ({ t: -1, a: new Float32Array(FLOTS), b: new Float32Array(FLOTS), p: [0, 0, 0], q: [0, 0, 0, 1], pies: null, aire: null, red: [null, null] })); this.i = 0; this.n = 0; this.seg = null; this.mz = [null, null]; }
   borra() { this.n = 0; }
-  graba(t, v, redes) { const o = this.f[this.i]; o.t = t; o.a.set(v.a); o.b.set(v.b); o.p = v.p.slice(); o.q = v.q.slice(); o.pies = v.pies; o.aire = v.aire; o.red = redes; this.i = (this.i + 1) % this.N; this.n = Math.min(this.N, this.n + 1); }
+  /** una pantalla de 120 Hz no llena la cinta el doble de rápido: basta con unas 60 muestras por segundo */
+  graba(t, v, redes) { if (this.n && t - this.at(this.n - 1).t < .011 && t >= this.at(this.n - 1).t) return; const o = this.f[this.i]; o.t = t; o.a.set(v.a); o.b.set(v.b); o.p = v.p.slice(); o.q = v.q.slice(); o.pies = v.pies; o.aire = v.aire; o.red = redes; this.i = (this.i + 1) % this.N; this.n = Math.min(this.N, this.n + 1); }
   at(k) { return this.f[(this.i - this.n + k + 2 * this.N) % this.N]; }
   /** copia suelta de lo grabado entre dos instantes, para repetirlo al terminar el partido */
   recorta(t0, t1) { const l = []; for (let k = 0; k < this.n; k++) { const o = this.at(k); if (o.t >= t0 && o.t <= t1) l.push(o); } const c = new Cinta(l.length || 1); l.forEach(o => c.graba(o.t, o, o.red)); return c; }

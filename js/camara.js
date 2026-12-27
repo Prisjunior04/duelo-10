@@ -32,6 +32,8 @@ export function vista(id, A, B, ball, L, asp, carga = 0, pie = 0) {
 export function repeticion(id, p, s, k, L, asp, u) {
   const por = asp < 1, f = por ? 1.05 : .62, d = Math.sign(k[0] - .001 || 1);
   if (id === 'diagonal') return { eye: [-d * lerp(5.0, 4.2, u), lerp(1.7, 1.15, u), s * (L - 5.4 + u * .8)], tgt: [p[0] * .7 + k[0] * .15, clamp(p[1] * .6 + .35, .5, 1.7), clamp(p[2], -L - 1, L + 1) * .30 + s * L * .70], fov: f };
+  if (id === 'sigue') return { eye: [p[0] * .55 + d * 2.3, clamp(p[1] * .5 + 1.0, 1.1, 2.1), clamp(p[2] - s * 5.2, -L - 2, L + 2)], tgt: [lerp(p[0], k[0], .25), clamp(p[1] * .7 + .3, .5, 1.7), p[2] + s * 3], fov: por ? 1.05 : .70 };          // detrás del balón, camino del arco
+  if (id === 'orbita') { const a = lerp(-1.05, .35, u) * d; return { eye: [k[0] + Math.sin(a) * 3.7, lerp(.45, 1.15, u), Math.min(L + 2.6, Math.abs(k[2] - s * Math.cos(a) * 3.7)) * Math.sign(k[2])], tgt: [lerp(k[0], p[0], .35), clamp(lerp(.9, p[1], .4), .5, 1.6), k[2]], fov: por ? 1.0 : .66 }; }          // gira alrededor del arquero
   if (id === 'fondo') return { eye: [clamp(p[0] * .5, -1.8, 1.8) + d * .5, 1.55, s * (L + 2.95)], tgt: [p[0] * .8, clamp(p[1], .5, 1.6), s * (L - 2.5)], fov: por ? 1.1 : .72 };
   if (id === 'tirador') return { eye: [k[0] - 2.5 * s, .62, k[2] - s * 2.7], tgt: [k[0], .98, k[2] - s * .15], fov: por ? 1.05 : .70 };          // de frente y de lado, para ver el gesto completo
   return { eye: [k[0] - d * 2.6, .42, k[2] - s * 3.0], tgt: [k[0] * .8 + p[0] * .2, .95, k[2]], fov: por ? 1.05 : .72 };

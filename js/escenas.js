@@ -55,9 +55,19 @@ export const ESCENAS = {
     paso(t, dt, K) { if (!this.b && t > 1.9) { this.b = true; K[1].guion.t = .2; } },
     cam(t, asp, por) { const b = t > 1.9, s = b ? -1 : 1, u = b ? t - 1.9 : t, z = s * (this.L - 1.2); return { key: 'pr' + +b, eye: [s * (1.5 - u * .22), .62 + u * .05, z - s * (3.5 - u * .20)], tgt: [0, por ? .8 : .98, z], fov: por ? .95 : .62 }; }
   },
+  // semifinal: salen de su arco y se plantan; un plano para cada uno, con sus números, y otro con los dos
+  semi: {
+    dur: 7.6, foco: t => t < .5 ? 0 : t < 3.3 ? 1 : t < 6.2 ? 2 : 0,
+    arma(K, X, L) { this.L = L; this.f = [0, 0]; K.forEach((k, i) => { const s = i ? -1 : 1; k.reset(true); k.p = [0, 0, s * (L - .6)]; k.yaw = k.yaw0; k.actua('entrada', { yaw: k.yaw0, v: [0, -s * 1.3], fade: 0 }); k.guion.t = i * .52; }); X.balon = [0, .11, 0]; },
+    paso(t, dt, K) { K.forEach((k, i) => { if (!this.f[i] && Math.abs(k.p[2]) < this.L - (i ? 5.2 : 3)) { this.f[i] = 1; k.actua(i ? 'saludo' : 'desafio', { yaw: k.yaw0, fade: .35, luego: 'desafio' }); } }); },
+    cam(t, asp, por, K) {
+      const f = por ? .3 : 0; if (t < 6.2) { const i = +(t >= 3.3), s = i ? -1 : 1, u = i ? t - 3.3 : t, z = K[i] ? K[i].p[2] : s * this.L; return { key: 'se' + i, ...encuadra([s * (.9 - u * .16), .50 + u * .06, z - s * (3.7 - u * .16)], [0, 1.12, z], .62 + f, por ? 0 : i ? -.30 : .30, asp) }; }
+      const u = smooth(6.2, 7.6, t); return { key: 'se2', eye: [lerp(14.5, 13, u), lerp(1.9, 2.3, u), 1.1], tgt: [0, .5, 1.1], fov: .74 + f };
+    }
+  },
   // final: los dos caminan hacia la copa bajo los focos, con la cámara a ras del césped
   final: {
-    dur: 10.4,
+    dur: 10.4, foco: t => t < 3 ? 0 : t < 5.3 ? 1 : t < 7.7 ? 2 : 0,
     arma(K, X) { this.f = 0; K.forEach((k, i) => { const s = i ? -1 : 1; k.reset(true); k.p = [0, 0, s * 7.55]; k.yaw = k.yaw0; k.actua('entrada', { yaw: k.yaw0, v: [0, -s * 1.3], fade: 0 }); k.guion.t = i * .52; }); X.trofeo = [0, .92, 0]; X.pedestal = true; X.balon = [.62, .11, .55]; },
     paso(t, dt, K) { if (!this.f && Math.abs(K[0].p[2]) < 1.02) { this.f = 1; K.forEach((k, i) => k.actua(i ? 'saludo' : 'desafio', { yaw: k.yaw0, fade: .35, luego: i ? 'desafio' : null, mira: [0, 1.7, i ? 1 : -1] })); } },
     cam(t, asp, por, K) {

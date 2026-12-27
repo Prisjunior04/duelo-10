@@ -21,7 +21,7 @@ export class Controles {
     });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { this.sw.delete(e.pointerId); });
     addEventListener('keydown', e => {
-      if (e.repeat || e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const k = e.key.toLowerCase(); if (G.mode === 'intro' && (k === ' ' || k === 'enter' || k === 'escape')) { e.preventDefault(); api.saque(); return; } if (G.repe) { e.preventDefault(); api.finRep(); return; }
+      if (e.repeat || e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const k = e.key.toLowerCase(); if (G.mode === 'intro' && (k === ' ' || k === 'enter' || k === 'escape')) { e.preventDefault(); api.saque(); return; } if (G.repe) { e.preventDefault(); api.finRep(); return; } if (G.festejo) { e.preventDefault(); api.sigueFestejo(); return; }
       this.k.add(k); if (k === 'p' || k === 'escape') api.pausa(!G.pausa); if (k === 'c' && G.mode === 'juego') api.camara(); if (k === 'q') api.dive(-1); if (k === 'e') api.dive(1);
       if (G.mode !== 'juego') return; if (k === ' ') { e.preventDefault(); if (!api.hasBall()) api.jump(); } api.tecla(k, true); if (TECLAS[k]) api.gesto(TECLAS[k]);
     });
@@ -30,6 +30,7 @@ export class Controles {
     const son = $('son'), au = api.audio, mudo = m => { au.pon('mudo', m); if (!m) au.suena('ui_entra'); pinta(); }, pinta = () => { const o = !au.prefs.mudo; son.setAttribute('aria-pressed', o); son.classList.toggle('off', !o); for (const b of all('[data-sonido]')) b.setAttribute('aria-checked', (b.dataset.sonido === '1') === o); }; son.onclick = () => mudo(!au.prefs.mudo); for (const b of all('[data-sonido]')) b.onclick = () => mudo(b.dataset.sonido === '0'); pinta();
     // tres volúmenes. Al soltar suena una muestra del canal; subir cualquiera quita el silencio
     for (const e of all('[data-vol]')) { const k = e.dataset.vol, v = () => { e.style.setProperty('--v', e.value + '%'); e.nextElementSibling.textContent = e.value; }; e.value = Math.round(au.prefs[k] * 100); v(); e.addEventListener('input', () => { v(); au.pon(k, e.value / 100); if (au.prefs.mudo && +e.value) { au.pon('mudo', false); pinta(); } }); e.addEventListener('change', () => au.suena(k === 'a' ? 'lamento' : 'guante')); }
+    $('cele').addEventListener('pointerdown', e => { e.preventDefault(); api.sigueFestejo(); });
     $('repe').addEventListener('pointerdown', e => { e.preventDefault(); api.finRep(); });
     const grupo = (a, f, v) => { const N = all(`[data-${a}]`), m = () => N.forEach(b => b.setAttribute('aria-checked', b.dataset[a] === String(v()))); N.forEach(b => b.onclick = () => { f(b.dataset[a]); m(); }); m(); return m; };
     grupo('reps', api.reps, () => G.reps); $('fPant').hidden = $('fPantT').hidden = !puedeLlenar; $('fPant').firstElementChild.onclick = alternaPantalla;
