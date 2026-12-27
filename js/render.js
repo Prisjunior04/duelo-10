@@ -36,8 +36,8 @@ uniform vec4 uCampo,uBola,uCaja[4],uSA[${SEGS * 4}],uSB[${SEGS * 4}];
 float contacto(vec2 p){float b=1.;for(int k=0;k<4;k++){vec4 C=uCaja[k];vec2 e=p-C.xy;if(C.w<.5||dot(e,e)>C.z*C.z)continue;for(int i=k*${SEGS};i<k*${SEGS}+${SEGS};i++){vec4 A=uSA[i],B=uSB[i];vec2 d=B.xz-A.xz;float t=clamp(dot(p-A.xz,d)/max(dot(d,d),A.w*A.w),0.,1.),r=mix(A.w,B.w,t),h=max(0.,mix(A.y,B.y,t)-r),q=length(p-A.xz-d*t)/(r*1.15+h*.75);b*=1.-.74*exp(-q*q)/(1.+h*h*70.);}}
  float q=length(p-uBola.xy)/uBola.z;return b*(1.-uBola.w*exp(-q*q*2.2));}
 float raya(float d,float w){float h=max(.06,min(w*.62,.13));return 1.-smoothstep(h-w*.45,h+.005+w*.45,abs(d));}          // de lejos la línea nunca mide menos de un píxel: no se transparenta
-float lineas(vec2 p,vec2 w){vec2 q=abs(p);vec4 C=uCampo;if(q.x>C.x+.5||q.y>C.y+.5)return 0.;float l=raya(q.x-C.x,w.x)*step(q.y,C.y+.05);l=max(l,raya(q.y-C.y,w.y)*step(q.x,C.x+.05));l=max(l,raya(p.y,w.y)*step(q.x,C.x));
- return max(l,raya(max(0.,abs(q.y-C.y+C.w)-.055),w.y)*step(q.x,C.x+.05));}          // el campo de un duelo de arqueros: bordes, medio campo y, más gruesas, las dos líneas que ningún arquero puede pasar
+float lineas(vec2 p,vec2 w){vec2 q=abs(p);vec4 C=uCampo;if(q.x>C.x+.5||q.y>C.y+.5)return 0.;float l=raya(q.x-C.x,w.x)*step(q.y,C.y+.05);l=max(l,raya(q.y-C.y,w.y)*step(q.x,C.x+.05));
+ return max(l,raya(max(0.,abs(q.y-C.y+C.w)-.055),w.y)*step(q.x,C.x+.05));}          // el campo de un duelo de arqueros: bordes y, más gruesas, las dos líneas que ningún arquero puede pasar
 float banda(float x,float w){return clamp(sin(x*1.2566)*min(9.,.9/max(w,.02)),-1.,1.);}
 vec3 pasto(vec2 p,vec2 w,float d,out float lin,out float corte){
  float n1=vn(p*.037+3.7),n2=vn(p*.14+vec2(9.1,2.3)),n3=mix(.5,vn(p*.62),smoothstep(70.,25.,d)),n4=mix(.5,vn(p*2.9),smoothstep(22.,6.,d));

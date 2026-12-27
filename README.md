@@ -135,7 +135,7 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
 
 ## Cancha y límite del arquero
 
-Solo lleva el contorno, la línea del medio y dos líneas blancas más gruesas, a 6 m de cada arco. Ningún arquero pasa la suya, con balón o sin él (`limits()` en `js/arquero.js`); la carrera de un tiro puede rebasarla un poco al soltar el balón. Un balón que se queda parado entre las dos líneas vuelve al juego en 1,1 s.
+Solo lleva el contorno y dos líneas blancas más gruesas, a 6 m de cada arco. Ningún arquero pasa la suya, con balón o sin él (`limits()` en `js/arquero.js`); la carrera de un tiro puede rebasarla un poco al soltar el balón. Un balón que se queda parado entre las dos líneas vuelve al juego en 1,1 s.
 
 ## Público
 
