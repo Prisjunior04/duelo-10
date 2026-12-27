@@ -19,6 +19,8 @@ export const PRECIOS = {
   balon_retro: 400, balon_rayo: 550, balon_hielo: 650, balon_lava: 700, balon_galaxia: 800, balon_oro: 1000,
   // uniformes
   kit_clasico: 500, kit_voltio: 650, kit_glaciar: 750, kit_magma: 800, kit_cosmos: 850, kit_real: 1100,
+  // diseños de controles
+  mandos_espectral: 600, mandos_hielo: 700, mandos_lava: 800, mandos_tormenta: 900, mandos_oro: 1200,
   // estadios
   estadio_glaciar: 1200, estadio_volcan: 1300, estadio_palacio: 1500, estadio_orbital: 1800,
   // paquetes: precio completo. Si ya tienes piezas, se descuenta su parte

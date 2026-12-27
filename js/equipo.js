@@ -4,8 +4,9 @@ import { buildClips, measure, repartePeso, HUESOS, GIROS } from './anim.js';
 import { invert } from './render.js';
 import { M, V } from './mates.js';
 import { producto } from './catalogo.js';
+import { TIRAS } from './mandos.js';
 const RUTA = 'assets/tienda/';
-const trae = async (u, como) => { const r = await fetch(RUTA + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[como](); }, foto = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${RUTA}texturas/${n}.webp`; });
+const trae = async (u, como) => { const r = await fetch(RUTA + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[como](); }, foto = (n, d = 'texturas') => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${RUTA}${d}/${n}.webp`; });
 /** luz de cada estadio: horizonte, cenit, suelo, color del sol y estrellas */
 export const TEMAS = {
   volcan: { h: [.95, .30, .10], c: [.10, .025, .05], s: [.032, .024, .022], l: [1.06, .86, .72], e: .25 }, orbital: { h: [.10, .06, .34], c: [.004, .004, .030], s: [.012, .015, .050], l: [.86, .90, 1.06], e: 1 },
@@ -25,6 +26,7 @@ export class Equipo {
     if (cat === 'efecto') return { tex: [RX.texture(await foto('destello_' + clave))] };
     if (cat === 'estadio') return { mallas: (await trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB)).meshes.map(RX.mesh), tex: [], tema: TEMAS[clave] };
     if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
+    if (cat === 'mandos') return { clave, img: await Promise.all(TIRAS.map(async t => { const i = await foto(`${clave}_${t}`, 'mandos'); if (i.decode) await i.decode().catch(() => {}); return i; })) };          // se guardan las imágenes para que el navegador no las suelte en mitad del partido
     if (cat === 'tarjeta') await foto(id); return {};
   }
   /** mallas de una prenda ajustadas al esqueleto de un arquero: cada punto conserva su sitio respecto a los huesos */

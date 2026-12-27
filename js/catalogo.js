@@ -1,7 +1,7 @@
 // Productos de la tienda. Los precios están en precios.js; los modelos, texturas y miniaturas salen de blender/tienda/.
 import { PRECIOS } from './precios.js';
 /** categoría: [clave, nombre] en el orden de la columna */
-export const CATEGORIAS = [['pack', 'Paquetes'], ['balon', 'Balones'], ['guante', 'Guantes'], ['kit', 'Uniformes'], ['bota', 'Guayos'], ['acc', 'Accesorios'], ['fest', 'Celebraciones'], ['efecto', 'Efectos'], ['tarjeta', 'Tarjetas'], ['estadio', 'Estadios']];
+export const CATEGORIAS = [['pack', 'Paquetes'], ['balon', 'Balones'], ['guante', 'Guantes'], ['kit', 'Uniformes'], ['mandos', 'Diseños de controles'], ['bota', 'Guayos'], ['acc', 'Accesorios'], ['fest', 'Celebraciones'], ['efecto', 'Efectos'], ['tarjeta', 'Tarjetas'], ['estadio', 'Estadios']];
 export const RAREZAS = ['Común', 'Rara', 'Épica', 'Legendaria'];
 /** [id, nombre, rareza, descripción, extra] */
 const L = [
@@ -50,6 +50,12 @@ const L = [
   ['tarjeta_hielo', 'Marco Glacial', 1, 'Una corona de carámbanos.'],
   ['tarjeta_cosmos', 'Marco Orbital', 2, 'Neones, estrellas y un planeta en órbita.'],
   ['tarjeta_real', 'Marco Real', 3, 'Oro, perlas y una corona con gemas.'],
+  ['mandos_original', 'Originales', 0, 'Los botones de siempre, limpios y claros. Son tuyos.', { gratis: true }],
+  ['mandos_espectral', 'Espectral', 1, 'Fuego fantasma que flota alrededor de un aro translúcido.'],
+  ['mandos_hielo', 'Hielo', 1, 'Cristales tallados, carámbanos y escarcha que avanza al tocar.'],
+  ['mandos_lava', 'Lava Magma', 2, 'Basalto partido: las grietas se encienden con cada toque.'],
+  ['mandos_tormenta', 'Tormenta Eléctrica', 2, 'Marcos angulosos con relámpagos que saltan de las esquinas.'],
+  ['mandos_oro', 'Oro', 3, 'Escudo coronado, laureles en relieve y un brillo que lo recorre.'],
   ['estadio_glaciar', 'Bahía Glaciar', 2, 'Arcos de hielo, cristales y montañas nevadas.'],
   ['estadio_volcan', 'Cráter', 2, 'Volcanes activos, basalto y charcos de lava.'],
   ['estadio_palacio', 'Palacio Real', 2, 'Columnatas, estandartes y una cúpula dorada.'],

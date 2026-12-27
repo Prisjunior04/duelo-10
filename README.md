@@ -6,7 +6,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 ## Tienda
 
-53 productos de pago y dos diseños gratuitos (el balón y el uniforme originales). Todo es cosmético: no cambia la física, el tamaño del balón ni los atributos.
+58 productos de pago y tres diseños gratuitos (el balón, el uniforme y los controles originales). Todo es cosmético: no cambia la física, el tamaño del balón ni los atributos.
 
 | Archivo | Qué contiene |
 | --- | --- |
@@ -20,6 +20,15 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 Un partido solo descarga lo equipado; en la tienda, cada modelo se pide al mirarlo y se liberan los que quedan atrás.
 
 Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`), y los festejos, de `blender/02_animaciones.py -- tienda`. Los `.blend` están en `blender/blend/tienda/`.
+
+### Diseños de controles
+
+Espectral, Lava Magma, Tormenta Eléctrica, Oro y Hielo (`mandos_*` en `js/precios.js` y `js/catalogo.js`). Cada paquete viste los dos grupos: Izquierda, Atajar y Derecha; y Mano, Volea y A los pies. `js/mandos.js` solo cambia clases e iconos de los botones de siempre: sus sitios y sus eventos no se tocan. Las animaciones están en `css/mandos.css` y usan solo `transform` y `opacity`.
+
+    python blender/tienda/mandos.py [diseño] [def|atq] [borrador]   # marcos; necesita además shapely
+    python blender/tienda/mandos_iconos.py                          # siluetas de Volea y A los pies; necesita scikit-image
+    node herramientas/mandos_mini.cjs URL CARPETA                   # miniaturas
+    node pruebas/mandos_flujo.cjs [url] [carpeta] [diseño]          # compra, recarga, turno de arquero y de pateador
 
 ### Activar los anuncios
 
@@ -136,6 +145,7 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/red.js         malla del arco: tela simulada que choca con el balón y malla hexagonal cosida a ella
     js/ia.js          rival y niveles
     js/retos.js       desafíos y entrenamiento: medición del tiro, requisitos, zonas y puntos
+    js/mandos.js      aspecto de los mandos del partido y su vista previa
     js/anim.js        mezcla de animaciones, IK de manos, mirada
     js/anatomia.js    topes de cada articulación y medición del esqueleto
     js/cuerpo.js      apoyo de los pies, peso, inercia y transiciones

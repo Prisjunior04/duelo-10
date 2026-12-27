@@ -4,6 +4,7 @@ import { PREMIOS } from './precios.js';
 import { TEXTOS } from './anuncios.js';
 import { arquero } from './rivales.js';
 import { cuenta } from './interfaz.js';
+import { muestra, ajusta } from './mandos.js';
 const $ = i => document.getElementById(i), n = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.'), MO = '<i class="mo" aria-hidden="true"></i>', ESTADO = { disponible: 'Disponible', comprado: 'Comprado', equipado: 'Equipado' };
 const ERROR = { saldo: 'No te alcanzan las monedas', repetido: 'Ya lo tienes', precio: 'El precio cambió. Revísalo y confirma otra vez', guardar: 'No se pudo guardar en este navegador. No se cobró nada', falta: 'Todavía no lo tienes' };
 /** tarjeta de jugador: el retrato del arquero dentro del marco equipado */
@@ -17,7 +18,7 @@ export class MenuTienda {
     clic('tiC', '[data-cat]', b => { this.cat = b.dataset.cat; this.rejilla(true); }); clic('tiG', '[data-id]', b => this.mira(b.dataset.id)); clic('tiF', '[data-id]', b => this.mira(b.dataset.id)); clic('tiF', '[data-acc]', b => this.accion(b.dataset.acc));
     for (const i of ['tiE', 'tiR']) $(i).addEventListener('change', () => this.rejilla()); clic('tiS', 'button', () => this.ganar()); clic('tiA', 'button', () => { this.api.anuncios.muestra(); });
     $('tiD').addEventListener('click', e => { if (e.target === $('tiD')) return this.cierra(); const b = e.target.closest('[data-d]'); if (!b) return; this.api.sonido(); b.dataset.d === 'si' ? this.confirma() : this.cierra(); });
-    const V = $('tiV'); let q = null; V.addEventListener('pointerdown', e => { V.setPointerCapture(e.pointerId); q = [e.clientX, e.clientY]; $('p-tienda').classList.add('gira'); }); V.addEventListener('pointermove', e => { if (!q) return; this.api.gira(e.clientX - q[0], e.clientY - q[1]); q = [e.clientX, e.clientY]; }); for (const x of ['pointerup', 'pointercancel']) V.addEventListener(x, () => { q = null; $('p-tienda').classList.remove('gira'); });
+    const V = $('tiV'); if (window.ResizeObserver) new ResizeObserver(() => ajusta(V)).observe(V); let q = null; V.addEventListener('pointerdown', e => { if (e.target.closest('.mv')) return; V.setPointerCapture(e.pointerId); q = [e.clientX, e.clientY]; $('p-tienda').classList.add('gira'); }); V.addEventListener('pointermove', e => { if (!q) return; this.api.gira(e.clientX - q[0], e.clientY - q[1]); q = [e.clientX, e.clientY]; }); for (const x of ['pointerup', 'pointercancel']) V.addEventListener(x, () => { q = null; $('p-tienda').classList.remove('gira'); });
     T.alCambiar(() => { this.saldo(); if (this.m.p === 'tienda') this.refresca(); });
   }
   entra() { this.m.en = 'tienda'; this.saldo(); this.rejilla(true); this.mira(this.id); this.api.anuncios.prepara(); this.anuncio(); }
@@ -31,13 +32,13 @@ export class MenuTienda {
   marcas() { for (const b of $('tiG').querySelectorAll('[data-id]')) { const id = b.dataset.id, e = this.t.estado(id), t = e === 'disponible' ? MO + n(this.t.precio(id)) : ESTADO[e]; b.dataset.e = e; b.setAttribute('aria-pressed', id === this.id); const s = b.lastElementChild; if (s.dataset.t !== t) { s.innerHTML = t; s.dataset.t = t; } } }
   refresca() { this.marcas(); this.ficha(); }
   async mira(id) {
-    this.id = id; this.refresca(); const p = producto(id), V = $('tiV'), c = p.cat === 'tarjeta'; V.innerHTML = c ? carta(id, this.m.yo) : ''; V.classList.add('espera_'); let mal = false; try { await this.api.mira(id); } catch (_) { mal = true; }
+    this.id = id; this.refresca(); const p = producto(id), V = $('tiV'), c = p.cat === 'tarjeta', m = p.cat === 'mandos'; V.innerHTML = c ? carta(id, this.m.yo) : m ? muestra(p.clave) : ''; V.classList.toggle('conmandos', m); if (m) ajusta(V); V.classList.add('espera_'); let mal = false; try { await this.api.mira(id); } catch (_) { mal = true; }
     if (this.id !== id) return; V.classList.remove('espera_'); if (mal && !p.gratis) V.innerHTML = `<img class="plan" src="${p.mini}" alt=""><p>No se pudo cargar el modelo. Revisa la conexión.</p>`;
   }
   ficha() {
     const p = producto(this.id), T = this.t, e = T.estado(p.id), c = T.precio(p.id), lista = p.piezas && !T.tiene(p.id) && c < p.precio;
     $('tiF').className = 'r' + p.rareza; $('tiF').innerHTML = `<div class="tiN"><span class="rar">${RAREZAS[p.rareza]}</span><span>${ESTADO[e]}</span></div><h3>${p.nombre}</h3><p>${p.desc}</p>` + (p.piezas ? `<div class="pzs">${p.piezas.map(q => { const x = producto(q), t = T.tiene(q); return `<button data-id="${q}" class="${t ? 'si' : ''}" aria-label="${x.nombre}${t ? ', ya lo tienes' : ''}"><img src="${x.mini}" alt=""></button>`; }).join('')}</div>` : '')
-      + `<div class="dos">${e === 'disponible' ? `<button class="pri" data-acc="compra">Comprar ${MO}${n(c)}${lista ? ` <s>${n(p.precio)}</s>` : ''}</button>` : e === 'comprado' ? '<button class="pri" data-acc="equipa">Equipar</button>' : p.gratis ? '<button class="sec" disabled>Equipado</button>' : '<button class="sec" data-acc="quita">Quitar</button>'}</div>`;
+      + `<div class="dos">${e === 'disponible' ? `<button class="pri" data-acc="compra">Comprar ${MO}${n(c)}${lista ? ` <s>${n(p.precio)}</s>` : ''}</button>` : e === 'comprado' ? '<button class="pri" data-acc="equipa">Equipar</button>' : p.gratis ? '<button class="sec" disabled>Equipado</button>' : p.cat === 'mandos' ? '<button class="sec" disabled>Equipado</button><button class="sec" data-acc="quita">Quitar</button>' : '<button class="sec" data-acc="quita">Quitar</button>'}</div>`;
   }
   accion(a) {
     if (a === 'compra') return this.pregunta(); const r = this.t[a](this.id); if (!r.ok) return this.m.aviso(ERROR[r.error] || 'No se pudo hacer'); this.api.equipa(); this.m.aviso(a === 'equipa' ? 'Equipado. Lo verás en tu próximo partido' : 'Vuelve el diseño original');
