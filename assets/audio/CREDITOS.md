@@ -56,3 +56,5 @@ Los archivos se prepararon con `herramientas/audio.py` a partir de la versión d
 | [878604](https://freesound.org/s/878604/) | Achievement Unlocked | Qvantor | desbloqueo |
 | [878608](https://freesound.org/s/878608/) | Victory Fanfare | Qvantor | campeon |
 | [878609](https://freesound.org/s/878609/) | Ta-Da Fanfare | Qvantor | victoria |
+
+Lluvia, viento y truenos (`lluvia`, `viento`, `trueno_1`, `trueno_2`): sintetizados para este juego con `herramientas/clima_audio.py`, sin grabaciones.

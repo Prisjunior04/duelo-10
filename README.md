@@ -70,7 +70,25 @@ Una mejora sube 2 y cuesta 1 punto hasta 40, 2 hasta 60, 3 hasta 75, 4 hasta 90 
 
 **Entrenamiento.** Cinco tiros por ronda a tres zonas de 50, 100 y 150 puntos que cambian de sitio en cada intento; centrarlos da hasta un 50 % más. Registra aciertos, precisión (cercanía media a una zona) y puntos. El arquero puede atajar o quedarse quieto.
 
-Durante el partido no hay letreros de gol ni repeticiones: festejo de 2 segundos y se sigue. Las jugadas se repiten todas juntas al terminar (tocar la pantalla las salta). En la final, después de la copa.
+Durante el partido no hay letreros de gol: festejo de 2 segundos y se sigue. Al terminar se repite la mejor jugada; en Pausa se puede pedir ver además todos los goles y atajadas, solo los goles, o nada. Tocar la pantalla las salta. En la final, después de la copa.
+
+**La mejor jugada.** `valora` (js/decisivo.js) puntúa cada gol y cada atajada, de cualquiera de los dos, por la velocidad del balón, lo cerca del palo que iba, lo que se movió el arquero, la curva y si ya se decidía el partido. En memoria hay una sola: la siguiente entra solo si la supera. Se reproduce lo grabado, sin volver a simular nada: desde detrás del balón y luego a cámara lenta alrededor del arquero.
+
+**Partidos decisivos.** Semifinal y final del torneo, y los dos últimos de cada copa de la carrera. Mismas reglas, con presentación de los dos arqueros y sus números, marcador más grande cuando un gol (o los últimos 15 segundos) decide, un repaso de 2 segundos del gol que lleva a ese punto, antes del saque, y celebración del ganador con el público. Todo se salta con un toque.
+
+**Personalidad del rival.** Seis (`PERSONAS`, js/ia.js): agresivo, preciso, defensivo, impredecible, especialista en tiros bajos y especialista en tiros altos. Cambian adónde tira, con qué ritmo, cuánto sale y qué zona del arco defiende peor. Cada rival tiene además un lado favorito. La pausa resume lo que ya se ha visto de él desde el tercer tiro.
+
+**Clima.** `js/clima.js`. En el duelo se elige; en torneo y carrera depende del partido y es siempre el mismo al retomarlo. Las finales son de noche. Los desafíos y el entrenamiento, despejados.
+
+| Clima | Qué cambia |
+|---|---|
+| Lluvia | el balón rueda más, bota menos y resbala; los guantes retienen algo menos y las botas agarran menos |
+| Viento | desvío lateral gradual, de unos 0,7 m en un tiro de lado a lado, con rachas suaves. La flecha bajo el marcador dice hacia dónde |
+| Tormenta | lluvia, viento algo menor, rayos y truenos |
+| Noche | focos, con otra dirección de luz y de sombras |
+| Sol de frente | sol bajo por encima del arco rival, luz cálida y sombras largas; no cambia la física |
+
+Los efectos físicos están en `AMB` (js/fisica.js) y valen igual para los dos arqueros. El rival compensa el viento a ojo, al 75 %.
 
 Si hay empate al acabar el tiempo, gol de oro. Cada arquero tiene potencia, precisión, reacción y efecto, que cambian sus tiros y su forma de jugar. La IA solo reacciona a la pelota después del disparo: no recibe hacia dónde apunta el jugador.
 
@@ -116,6 +134,8 @@ Ocho cámaras: tercera persona, detrás del tiro, sobre mi arco (2 m por encima 
 
 El arquero ataja solo lo que le llega al cuerpo y recoge los balones sueltos que tiene cerca. Las estiradas las decides tú.
 
+Según la altura, la distancia y la fuerza del tiro, el arquero usa una estirada corta, media o al palo, bloquea con el cuerpo, saca el pie, despeja con los puños o abraza el balón, y no repite la misma dos veces seguidas si otra sirve. Al agarrar, el balón se queda; al desviar, sale hacia fuera; si se le escapa, muere cerca. Se levanta de tres maneras.
+
 Los dos arqueros eligen las manos con `Arquero.decide`: dos para lo centrado o controlable, una para lo que obliga a estirarse, y desvío si no pueden quedarse el balón. El guante choca como una placa del tamaño de la mano, y el cuerpo no se desplaza a más de 5,4 m/s en una estirada.
 
 ## Tiros
@@ -135,7 +155,7 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
 
 ## Cancha y límite del arquero
 
-Solo lleva el contorno y dos líneas blancas más gruesas, a 6 m de cada arco. Ningún arquero pasa la suya, con balón o sin él (`limits()` en `js/arquero.js`); la carrera de un tiro puede rebasarla un poco al soltar el balón. Un balón que se queda parado entre las dos líneas vuelve al juego en 1,1 s.
+Solo lleva el contorno y dos líneas blancas más gruesas, a 6 m de cada arco. Ningún arquero pasa la suya, con balón o sin él (`limits()` en `js/arquero.js`); la carrera de un tiro puede rebasarla un poco al soltar el balón. Un balón que se queda parado entre las dos líneas vuelve al juego en unos 0,2 s: en cuanto se ve que no va a llegar a nadie (`varado`, js/main.js).
 
 ## Público
 
@@ -160,6 +180,8 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
     js/repeticion.js  grabación y cámara lenta
+    js/decisivo.js    semifinales y finales, y elección de la mejor jugada
+    js/clima.js       lluvia, viento, noche, sol de frente y tormenta
     js/arquero.js     estados, atajadas, tiros y contacto de guantes y cuerpo
     js/fisica.js      balón: gravedad, arrastre, efecto, bote, rodadura y postes
     js/red.js         malla del arco: tela simulada que choca con el balón y malla hexagonal cosida a ella
@@ -179,15 +201,15 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/sonidos.js     qué suena con cada contacto, animación, reacción del público y menú
     js/glb.js, mates.js
     assets/models, assets/textures, assets/retratos, assets/audio
-    herramientas/     audio.py prepara los sonidos
+    herramientas/     audio.py prepara los sonidos; clima_audio.py sintetiza lluvia, viento y truenos
     blender/          scripts de Python; blender/blend/ tiene los .blend editables
 
 ## Sonido
 
 Los MP3 de `assets/audio` se cargan y decodifican una vez, al terminar la carga del juego, y suenan desde el primer toque. `js/sonidos.js` solo lee el juego (contactos de la física, pie que se planta, despegue y caída de cada estirada) y nunca cambia nada en él. Volumen general, ambiente, efectos y silencio están en Ajustes y en Pausa, y se guardan en `duelo10-audio`.
 
-- **Cambiar un sonido**: sustituye su `.mp3` con el mismo nombre. Los volúmenes están en `BANCO`, al principio de `js/audio.js`. Los tres bucles (`publico`, `tension`, `rueda`) tienen además un periodo exacto, `P`.
-- **Regenerarlos**: `python herramientas/audio.py CARPETA`, con los originales de `assets/audio/CREDITOS.md`.
+- **Cambiar un sonido**: sustituye su `.mp3` con el mismo nombre. Los volúmenes están en `BANCO`, al principio de `js/audio.js`. Los cinco bucles (`publico`, `tension`, `rueda`, `lluvia`, `viento`) tienen además un periodo exacto, `P`.
+- **Regenerarlos**: `python herramientas/audio.py CARPETA`, con los originales de `assets/audio/CREDITOS.md`. Los del clima: `python herramientas/clima_audio.py`.
 
 ## Regenerar los modelos
 
@@ -196,6 +218,7 @@ Con Blender 5.x, o `pip install bpy numpy pillow scipy` (Python 3.13):
     python blender/01_arqueros.py [arquero_a] [arquero_b] [arquero_bufalo] ...
     python blender/02_animaciones.py          # atajadas y movimientos
     python blender/02_animaciones.py tiros    # solo los tiros y sus variantes de golpeo, a 60 fps
+    python blender/02_animaciones.py atajadas   # pies, puños, bloqueos, estiradas nuevas y recuperaciones (poses_atajadas.py)
     python blender/02_animaciones.py ceremonia  # saludo, entrada a la final y levantar la copa
     python blender/02_animaciones.py publico    # esperas y reacciones de los espectadores (antes de 06)
     python blender/03_campo.py [arco] [campo] [balon] [trofeo] [foco] [texturas]
@@ -212,6 +235,10 @@ Las animaciones viven en un esqueleto de 53 huesos compartido: otro arquero con 
 Con el juego servido en `http://localhost:8000`:
 
 - `node pruebas/clips.mjs`: recorre todas las animaciones y cuenta articulaciones fuera de tope, giros imposibles y partes bajo el césped. No necesita navegador.
+- `node pruebas/personalidad.cjs`: mide cómo juega cada rival.
+- `node pruebas/clima.cjs`: compara desvío, bote y rodadura con cada clima, hacia los dos arcos.
+- `node pruebas/decisivo.cjs`: juega semifinal y final completas, con celebración, copa y mejor jugada.
+- `node pruebas/saque.cjs`: cuánto tarda en volver al juego un balón lento entre las líneas.
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
 - `node pruebas/publico.mjs`: nadie dentro del campo ni tapando los arcos, gente por copa, variedad y reparto repetible. No necesita navegador.
