@@ -13,6 +13,8 @@ const BANCO = {
   ui_toca: { v: .22 }, ui_elige: { v: .20 }, ui_entra: { v: .16 }, ui_vuelve: { v: .20 }, pausa: { v: .20 }, mejora: { v: .34 }, nivel: { v: .30 }, desbloqueo: { v: .42 },
   // público
   publico: { v: .1, amb: 1, P: 16.2 }, tension: { v: .09, amb: 1, P: 12 }, gol: { f: n('gol', 2), v: .19, amb: 1 }, gol_rival: { v: .12, amb: 1 }, uy: { f: n('uy', 2), v: .17, amb: 1 }, paradon: { v: .19, amb: 1 }, lamento: { f: n('lamento', 2), v: .14, amb: 1 }, campeon_publico: { v: .24, amb: 1 },
+  // clima
+  lluvia: { v: .10, amb: 1, P: 8 }, viento: { v: .11, amb: 1, P: 12 }, trueno: { f: n('trueno', 2), v: .34, amb: 1 },
   // música breve
   torneo: { v: .55 }, presenta: { v: .45 }, victoria: { v: .5 }, derrota: { v: .5 }, campeon: { v: .62 }
 };
