@@ -135,6 +135,7 @@ def pinta_guante(n, E, S):
     elif f == 'cuero': n1 = Bal.fbm3(P3 * 1.2, 5, 6); C[:] = np.where(dor[..., None], C * (.72 + .55 * n1)[..., None], C); h += dor * (Bal.ruido(P3 * 30) * .6 + n1 * .5)
     elif f == 'carbono': te = ((np.floor(a / .0028) + np.floor(b / .0028)) % 2) * 2 - 1; C[:] = np.where(dor[..., None], C * (1 + .28 * te)[..., None], C); h += dor * te * .22; z = np.abs(b - .006 - .010 * np.abs(((a / .022) % 1) * 2 - 1)); pon(dor * ss(.0016, .0008, z) * ~ded, E['v'])
     pon(dor * ded * ss(.0112, .0095, near), E['dedos']); h += dor * ded * (.5 + .5 * np.cos(b * 2 * math.pi / .0135)) * .8; C *= (1 - .18 * dor * ded * (.5 - .5 * np.cos(b * 2 * math.pi / .0135)))[..., None]
+    if callable(f): f(pon, dor, ded, a, b, C, M, h, near)          # dibujos de guantes_pro.py: cubren también los dedos
     sm = np.exp(-(d2 / .0014) ** 2) * ded; C *= (1 - .5 * sm)[..., None]; h -= sm * 1.4
     for x in (.0088,): pu = ded * ss(.0011, .0005, np.abs(near - x)) * (np.sin(b * 2 * math.pi / .0034) > -.2); C[:] = mezcla(C, pu, rgb(E['v'][0]), .75); h += pu * .9          # pespunte
     for pol, alto, gr in E['f'](S):

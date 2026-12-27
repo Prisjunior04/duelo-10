@@ -44,7 +44,7 @@ UNIF = dict(
  clasico=dict(f=clasico, tela=.96, base='#1f5a40', dark='#0f3324', acc='#efe0bd', num='1', name='CLÁSICO', br={}),
  voltio=dict(f=voltio, tela=.60, base='#1a1d26', dark='#0b0d13', acc='#ffe81c', num='21', name='VOLTIO', br={'#ffe81c': (.35, 0, .55), '#1d63d8': (.35, .2, .3)}))
 def hace(n, J):
-    U = UNIF[n]; r = os.path.join(TEX, f'kit_{n}_c.webp'); kit_texture(r, dict(base=C(U['base']), dark=C(U['dark']), acc=C(U['acc']), num=U['num'], name=U['name'], patron=U['f'], **(dict(tinta=C(U['tinta'])) if 'tinta' in U else {})), J); im = Image.open(r).convert('RGB'); im.save(r, quality=84, method=6)
+    U = UNIF[n]; r = os.path.join(TEX, f'kit_{n}_c.webp'); kit_texture(r, dict(base=C(U['base']), dark=C(U['dark']), acc=C(U['acc']), num=U['num'], name=U['name'], patron=U['f'], **{k: C(U[k]) for k in ('tinta', 'borde') if k in U}), J); im = Image.open(r).convert('RGB'); im.save(r, quality=84, method=6)
     a = np.asarray(im.resize((512, 256), Image.BOX), np.float32); M = np.zeros((256, 512, 3), np.float32); M[..., 0] = U['tela']
     for h, q in U['br'].items(): k = ss(74, 30, np.linalg.norm(a - rgb(h), axis=-1)); M = M + (np.array(q) - M) * k[..., None]
     Image.fromarray(np.clip(M * 255, 0, 255).astype(np.uint8)).save(os.path.join(TEX, f'kit_{n}_m.webp'), quality=90, method=6); print(n, os.path.getsize(r))

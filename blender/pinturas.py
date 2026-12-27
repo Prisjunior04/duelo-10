@@ -140,7 +140,8 @@ def kit_texture(path, K, J, W=2048, Hh=1024):
         t = t.resize((max(1, int(hm * w / h * PX)), max(1, int(hm * PZ))), Image.LANCZOS); img.paste(t, (X(xm, back) - t.width // 2, Z(zm) - t.height // 2), t)
     ch = sh.z - .12
     text(K['num'], 0, ch - .10, .22, True, wh, 9, dk); text(K['name'], 0, ch + .055, .040, True, wh)
-    text(K['num'], -.080, ch + .005, .050, False, wh); text('KEEPER RUSH', 0, ch - .10, .030, False, wh)
+    bo = K.get('borde'); q = (24, bo) if bo else (0, None)          # contorno de las letras del frente, para dibujos muy contrastados
+    text(K['num'], -.080, ch + .005, .050 if not bo else .058, False, wh, *q); text('KEEPER RUSH', 0, ch - .10, .030 if not bo else .037, False, wh, *q)
     cx, cz = X(.080, False), Z(ch + .005); r = int(.026 * PZ); dr.polygon([(cx - r, cz - r), (cx, cz - int(r * 1.25)), (cx + r, cz - r), (cx + r, cz + r // 3), (cx, cz + int(r * 1.3)), (cx - r, cz + r // 3)], fill=ac, outline=dk, width=3); dr.line([(cx, cz - r), (cx, cz + r)], fill=dk, width=4); dr.line([(cx - r + 3, cz - r // 4), (cx + r - 3, cz - r // 4)], fill=dk, width=4)
     text(K['num'], .13, hip - .17, .045, False, wh)
     img.save(path, quality=92)

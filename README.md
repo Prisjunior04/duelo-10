@@ -6,7 +6,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 ## Tienda
 
-58 productos de pago y tres diseños gratuitos (el balón, el uniforme y los controles originales). Todo es cosmético: no cambia la física, el tamaño del balón ni los atributos.
+98 productos de pago y tres diseños gratuitos (el balón, el uniforme y los controles originales). Todo es cosmético: no cambia la física, el tamaño del balón ni los atributos.
 
 | Archivo | Qué contiene |
 | --- | --- |
@@ -19,7 +19,14 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 Un partido solo descarga lo equipado; en la tienda, cada modelo se pide al mirarlo y se liberan los que quedan atrás.
 
-Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`), y los festejos, de `blender/02_animaciones.py -- tienda`. Los `.blend` están en `blender/blend/tienda/`.
+Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py` y los cuatro `*_pro.py`), y los festejos, de `blender/02_animaciones.py -- tienda`. Los `.blend` están en `blender/blend/tienda/`.
+
+### Skins Pro
+
+Cuarenta diseños más, diez por categoría, con modelos, texturas y relieve propios: `balones_pro.py`, `guantes_pro.py`, `uniformes_pro.py` y `guayos_pro.py`. Los guayos Pro tienen otra horma: baja y afilada, placa fina con tacos de hoja y cuello de punto; su dibujo se pinta en milímetros sobre el costado.
+
+    python blender/tienda/guayos_pro.py [diseño ...]                       # igual con los otros tres; necesita bpy, numpy, pillow y scipy
+    node pruebas/skins_pro.cjs balon|guante|kit|bota [url] [carpeta]       # vista previa, compra, equipar, recarga y partido de cada una
 
 ### Diseños de controles
 
