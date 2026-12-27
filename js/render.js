@@ -1,6 +1,7 @@
 // Motor gráfico propio en WebGL2: sombras, piel animada, césped, red e iluminación de campo abierto.
 import { M, V, clamp } from './mates.js';
 import { HUESOS } from './anim.js';
+import { GENTE } from './publicoGL.js';
 /** partes del cuerpo que dan sombra de contacto */
 export const SEGS = 7;
 const VERT_LIT = `out vec3 vP,vN;out vec2 vU;out vec4 vC;`;
@@ -36,8 +37,7 @@ float contacto(vec2 p){float b=1.;for(int k=0;k<4;k++){vec4 C=uCaja[k];vec2 e=p-
  float q=length(p-uBola.xy)/uBola.z;return b*(1.-uBola.w*exp(-q*q*2.2));}
 float raya(float d,float w){float h=max(.06,min(w*.62,.13));return 1.-smoothstep(h-w*.45,h+.005+w*.45,abs(d));}          // de lejos la línea nunca mide menos de un píxel: no se transparenta
 float lineas(vec2 p,vec2 w){vec2 q=abs(p);vec4 C=uCampo;if(q.x>C.x+.5||q.y>C.y+.5)return 0.;float l=raya(q.x-C.x,w.x)*step(q.y,C.y+.05);l=max(l,raya(q.y-C.y,w.y)*step(q.x,C.x+.05));l=max(l,raya(p.y,w.y)*step(q.x,C.x));
- l=max(l,raya(q.x-C.z,w.x)*step(C.y-C.w-.05,q.y));l=max(l,raya(q.y-C.y+C.w,w.y)*step(q.x,C.z+.05));l=max(l,raya(q.x-3.9,w.x)*step(C.y-2.25,q.y));l=max(l,raya(q.y-C.y+2.2,w.y)*step(q.x,3.95));
- float r=length(p);l=max(l,raya(r-3.5,dot(q/max(r,.01),w)));l=max(l,1.-smoothstep(.10,.12+max(w.x,w.y),r));vec2 e=q-C.xy;float re=length(e);return max(l,raya(re-.6,max(w.x,w.y))*step(e.x,0.)*step(e.y,0.));}
+ return max(l,raya(max(0.,abs(q.y-C.y+C.w)-.055),w.y)*step(q.x,C.x+.05));}          // el campo de un duelo de arqueros: bordes, medio campo y, más gruesas, las dos líneas que ningún arquero puede pasar
 float banda(float x,float w){return clamp(sin(x*1.2566)*min(9.,.9/max(w,.02)),-1.,1.);}
 vec3 pasto(vec2 p,vec2 w,float d,out float lin,out float corte){
  float n1=vn(p*.037+3.7),n2=vn(p*.14+vec2(9.1,2.3)),n3=mix(.5,vn(p*.62),smoothstep(70.,25.,d)),n4=mix(.5,vn(p*2.9),smoothstep(22.,6.,d));
@@ -48,6 +48,7 @@ vec3 pasto(vec2 p,vec2 w,float d,out float lin,out float corte){
  lin=clamp(lineas(p,w)*(.93+.12*n4),0.,1.);return mix(c,vec3(.96,.97,.95),lin);}
 `;
 const SRC = {
+  ...GENTE,
   piel: [`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;layout(location=3)in vec4 c;layout(location=4)in vec4 j;layout(location=5)in vec4 w;uniform vec4 uB[${HUESOS * 3}];uniform mat4 uVP;uniform int uMat;uniform float uShell,uTime;uniform vec4 uAire;out vec3 vP,vN,vL;out vec2 vU;out vec4 vC;
 void main(){vec3 q=p;if(uMat==3)q+=(n*uShell+vec3(0.,.0,.35)*uShell*uShell*step(p.z,.03))*.032*c.g;else if(uMat==0&&c.r>.01){float k=c.r*uAire.w;q+=n*k*(sin(p.y*17.+p.x*23.+uTime*11.)*.5+sin(p.y*31.-p.z*27.+uTime*17.)*.3)*.013;}
  mat3x4 m=mat3x4(0.);for(int i=0;i<4;i++){int k=int(j[i])*3;m+=mat3x4(uB[k],uB[k+1],uB[k+2])*w[i];}vP=vec4(q,1.)*m;if(uMat==0)vP-=uAire.xyz*c.r*c.r*.02;vN=vec4(n,0.)*m;vU=u;vC=c;vL=p;gl_Position=uVP*vec4(vP,1.);}`,

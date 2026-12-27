@@ -133,6 +133,19 @@ Un tiro que se va explica por qué (altura, efecto o dirección). Si no se elige
 
 El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: posición, gesto, amplitud aproximada del armado y tiempo; nunca la dirección ni el punto de contacto.
 
+## Cancha y límite del arquero
+
+Solo lleva el contorno, la línea del medio y dos líneas blancas más gruesas, a 6 m de cada arco. Ningún arquero pasa la suya, con balón o sin él (`limits()` en `js/arquero.js`); la carrera de un tiro puede rebasarla un poco al soltar el balón. Un balón que se queda parado entre las dos líneas vuelve al juego en 1,1 s.
+
+## Público
+
+Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publicoGL.js`). Solo aparece en los partidos y nunca cambia nada en ellos: tiene su propio azar, y la misma copa trae siempre a la misma gente.
+
+- **Cantidad** (`aforo`): en la carrera sube con cada copa y cada partido, de 13 a 235 personas; torneo: 46, 96 y 230; duelo rápido: 28; desafíos: 9; entrenamiento de precisión: nadie. Cuanto más importante es el partido, más gente se junta cerca de los arcos.
+- **Lugar** (`reparte`): grupos irregulares, siempre detrás de las vallas y con la zona de detrás de cada arco libre, para no tapar el balón.
+- **Reacciones** (`reacciona`): las llama `js/sonidos.js` con el mismo suceso que suena. Cada grupo anima a uno de los dos o a ninguno, y cada persona tiene su retraso, duración y gesto.
+- **Rendimiento**: un solo modelo con dos niveles de detalle, dibujado en dos llamadas; las poses están en una textura y durante el juego no se crea nada. Si el teléfono va justo, `adapt()` recorta primero el público (balanceo de los lejanos, luego de los cercanos y sombras, luego la mitad de los grupos) y solo después la nitidez del partido.
+
 ## Carpetas
 
     index.html, css/
@@ -160,6 +173,8 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
     js/golpeo.js      tiro del jugador: arrastre, balón ampliado y plazos
     js/controles.js   táctil, ratón y teclado
     js/render.js      WebGL2: sombras, césped, piel, malla, estela del balón
+    js/publico.js     espectadores: cantidad por copa, reparto y reacciones
+    js/publicoGL.js   dibujo de los espectadores y las vallas
     js/audio.js       motor de sonido: carga, mezcla, volúmenes y límite de voces
     js/sonidos.js     qué suena con cada contacto, animación, reacción del público y menú
     js/glb.js, mates.js
@@ -182,8 +197,10 @@ Con Blender 5.x, o `pip install bpy numpy pillow scipy` (Python 3.13):
     python blender/02_animaciones.py          # atajadas y movimientos
     python blender/02_animaciones.py tiros    # solo los tiros y sus variantes de golpeo, a 60 fps
     python blender/02_animaciones.py ceremonia  # saludo, entrada a la final y levantar la copa
+    python blender/02_animaciones.py publico    # esperas y reacciones de los espectadores (antes de 06)
     python blender/03_campo.py [arco] [campo] [balon] [trofeo] [foco] [texturas]
     python blender/04_ambiente.py [cesped] [arboles] [cielo]
+    python blender/06_publico.py        # espectadores: assets/models/publico.bin
     python blender/05_comprimir.py      # siempre al final: reduce el peso de los .glb
 
 Los retratos de `assets/retratos` son capturas del propio juego.
@@ -197,6 +214,7 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/clips.mjs`: recorre todas las animaciones y cuenta articulaciones fuera de tope, giros imposibles y partes bajo el césped. No necesita navegador.
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
+- `node pruebas/publico.mjs`: nadie dentro del campo ni tapando los arcos, gente por copa, variedad y reparto repetible. No necesita navegador.
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
 - `node pruebas/diarios.mjs`: reglas de los retos diarios (progreso, cambio de día, guardado). No necesita navegador.
 - `node pruebas/diarios_flujo.cjs [url] [carpeta]`: resumen del partido y retos con la interfaz real, incluidas recargas y cambio de día.

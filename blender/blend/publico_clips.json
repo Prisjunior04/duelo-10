@@ -1,0 +1,50 @@
+{
+ "relajado": {
+  "dur": 6.0,
+  "loop": true
+ },
+ "cruzados": {
+  "dur": 5.4,
+  "loop": true
+ },
+ "bolsillos": {
+  "dur": 4.8,
+  "loop": true
+ },
+ "graba": {
+  "dur": 4.2,
+  "loop": true
+ },
+ "charla": {
+  "dur": 5.0,
+  "loop": true
+ },
+ "brazos": {
+  "dur": 0.96,
+  "loop": true
+ },
+ "salta": {
+  "dur": 0.78,
+  "loop": true
+ },
+ "aplaude": {
+  "dur": 0.6,
+  "loop": true
+ },
+ "aplaude_alto": {
+  "dur": 0.72,
+  "loop": true
+ },
+ "cabeza": {
+  "dur": 1.9,
+  "loop": true
+ },
+ "boca": {
+  "dur": 2.0,
+  "loop": true
+ },
+ "puno": {
+  "dur": 0.66,
+  "loop": true
+ }
+}
