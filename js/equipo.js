@@ -7,11 +7,11 @@ import { producto } from './catalogo.js';
 import { TIRAS } from './mandos.js';
 const RUTA = 'assets/tienda/';
 const trae = async (u, como) => { const r = await fetch(RUTA + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[como](); }, foto = (n, d = 'texturas') => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${RUTA}${d}/${n}.webp`; });
-/** luz de cada estadio: horizonte, cenit, suelo, color del sol y estrellas */
+/** luz de cada estadio: horizonte, cenit, suelo, color del sol, estrellas y corte del césped (0 franjas, 1 ajedrez, 2 rombos, 3 anillos) */
 export const TEMAS = {
-  volcan: { h: [.95, .30, .10], c: [.10, .025, .05], s: [.032, .024, .022], l: [1.06, .86, .72], e: .25 }, orbital: { h: [.10, .06, .34], c: [.004, .004, .030], s: [.012, .015, .050], l: [.86, .90, 1.06], e: 1 },
-  catedral: { h: [.72, .80, .88], c: [.20, .38, .66], s: [.17, .155, .135], l: [1.02, .98, .92], e: 0 }, nova: { h: [.10, .13, .30], c: [.008, .012, .040], s: [.040, .046, .060], l: [.92, .97, 1.08], e: .6 }, puerto: { h: [1.0, .66, .42], c: [.13, .34, .66], s: [.36, .27, .16], l: [1.12, .97, .78], e: 0 },
-  palacio: { h: [.98, .72, .44], c: [.16, .36, .72], s: [.42, .31, .17], l: [1.08, .98, .84], e: 0 }, glaciar: { h: [.66, .86, .98], c: [.07, .24, .56], s: [.62, .74, .84], l: [.96, 1.0, 1.06], e: .15 }
+  volcan: { h: [.95, .30, .10], c: [.10, .025, .05], s: [.032, .024, .022], l: [1.06, .86, .72], e: .25, g: 3 }, orbital: { h: [.10, .06, .34], c: [.004, .004, .030], s: [.012, .015, .050], l: [.86, .90, 1.06], e: 1, g: 3 },
+  catedral: { h: [.72, .80, .88], c: [.20, .38, .66], s: [.085, .150, .040], l: [1.02, .98, .92], e: 0, g: 1 }, nova: { h: [.10, .13, .30], c: [.008, .012, .040], s: [.040, .046, .060], l: [.92, .97, 1.08], e: .6, g: 2 }, puerto: { h: [1.0, .66, .42], c: [.13, .34, .66], s: [.36, .27, .16], l: [1.12, .97, .78], e: 0, g: 0 },
+  palacio: { h: [.98, .72, .44], c: [.16, .36, .72], s: [.42, .31, .17], l: [1.08, .98, .84], e: 0, g: 2 }, glaciar: { h: [.66, .86, .98], c: [.07, .24, .56], s: [.62, .74, .84], l: [.96, 1.0, 1.06], e: .15, g: 0 }
 };
 export class Equipo {
   constructor(RX, skin, clips) { this.RX = RX; this.skin = skin; this.clips = clips; this.r = new Map(); }
@@ -25,7 +25,7 @@ export class Equipo {
     if (cat === 'guante' || cat === 'bota' || cat === 'acc') { const [g, tex] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), this.mapas(id)]); return { g, tex, en: new Map() }; }
     if (cat === 'kit') { const [c, m] = await Promise.all([foto(id + '_c'), foto(id + '_m')]); return { tex: [RX.texture(c), RX.texture(m, { srgb: false })] }; }
     if (cat === 'efecto') return { tex: [RX.texture(await foto('destello_' + clave))] };
-    if (cat === 'estadio') { const [g, b, h] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), trae(`modelos/${id}.bin`, 'arrayBuffer'), foto('hinchas')]), t = RX.texture(h), o = RX.hinchada(b); return { mallas: [...g.meshes.map(RX.mesh)], hinchas: { ...o, tex: t }, tex: [t], tema: TEMAS[clave], suelta: o }; }
+    if (cat === 'estadio') { const gente = clave === 'nova', [g, b, h] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), gente && trae(`modelos/${id}.bin`, 'arrayBuffer'), gente && foto('hinchas')]), e = { mallas: g.meshes.map(RX.mesh), tex: [], tema: TEMAS[clave] }; if (gente) { const t = RX.texture(h), o = RX.hinchada(b); e.hinchas = { ...o, tex: t }; e.tex = [t]; e.suelta = o; } return e; }          // solo Arena Nova tiene tribunas con público
     if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
     if (cat === 'mandos') return { clave, img: await Promise.all(TIRAS.map(async t => { const i = await foto(`${clave}_${t}`, 'mandos'); if (i.decode) await i.decode().catch(() => {}); return i; })) };          // se guardan las imágenes para que el navegador no las suelte en mitad del partido
     if (cat === 'tarjeta') await foto(id); return {};

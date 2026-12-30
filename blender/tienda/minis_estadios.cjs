@@ -1,0 +1,10 @@
+// Miniaturas de los estadios, fotografiadas dentro del propio juego.   node blender/tienda/minis_estadios.cjs [url]
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'); const url = process.argv[2] || 'http://localhost:8000/index.html#prueba';
+const IDS = { catedral: [[-9, 3.4, 21], [3, 5.2, -14]], nova: [[-7, 5.0, 21], [2, 8.6, -14]], puerto: [[9, 6.4, 25], [-2, 4.4, -14]], volcan: [[-9, 5.0, 21], [6, 9.6, -14]], glaciar: [[-10, 8.4, 25], [2, 7.2, -14]], palacio: [[-11, 4.0, 21], [2, 9.2, -14]], orbital: [[-8, 4.0, 21], [9, 10.6, -14]] };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 960, height: 720 } })).newPage(); await p.addInitScript(() => localStorage.setItem('duelo10-calidadFija', '2')); await p.goto(url); await p.waitForFunction(() => window.__d, null, { timeout: 90000 });
+  const im = await p.evaluate(async IDS => {
+    const d = __d, R = d.RX, cam = R.camera, gl = R.gl.canvas, o = {}; d.tienda.puesto = () => null; await d.api.mira('estadio_catedral'); await new Promise(r => setTimeout(r, 300)); document.getElementById('ui') && (document.getElementById('ui').style.display = 'none');
+    for (const n in IDS) { d.sim(1 / 60); d.sim(1 / 60); d.G.vit.id = 'estadio_' + n; await d.equipo.pide(d.G.vit.id); await d.api.equipa(); const [e, t] = IDS[n]; R.camera = () => cam.call(R, e, t, 1.05, 4 / 3); d.captura(); d.camera(.016); d.render(); const c = document.createElement('canvas'); c.width = 480; c.height = 360; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(gl, 0, 0, gl.width, gl.height, 0, 0, 480, 360); o[n] = c.toDataURL('image/webp', .86); } return o;
+  }, IDS); for (const n in im) fs.writeFileSync(path.join(__dirname, `../../assets/tienda/mini/estadio_${n}.webp`), Buffer.from(im[n].split(',')[1], 'base64')); await b.close();
+})().catch(e => { console.log(e); process.exit(1); });

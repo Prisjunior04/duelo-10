@@ -136,7 +136,7 @@ def esfera(E, x, y, z, r, col, n=20, k=12, m=LISO, luz=0., def_=0., s=0):
         f = []
         for i in range(n): a, b = math.pi * j / k, PI2 * i / n; v = np.array((sen(a) * cos(b), sen(a) * sen(b), cos(a))); q = r * (1 + (def_ * (fbm3(v[None] * 1.7 + s, 3, s)[0] * 2 - 1) if def_ else 0)); f.append((x + v[0] * q, y + v[1] * q, z + v[2] * q))
         G.append(f)
-    v = E.macizo; E.macizo = True; E.rejilla(G, col, m, True, True, False, (lambda i, j: luz) if luz else None); E.macizo = v
+    v = E.macizo; E.macizo = True; E.rejilla(G[::-1], col, m, True, True, False, (lambda i, j: luz) if luz else None); E.macizo = v
 def arbol(E, x, y, h, col, tronco, r, copa=3, m=HOJA):
     E.tubo((x, y, -.1), (x, y, h * .45), h * .028, tronco, 5, MADERA, h * .018)
     for k in range(copa): a = r.uniform(0, PI2); q = h * r.uniform(.17, .25); esfera(E, x + cos(a) * h * .13, y + sen(a) * h * .13, h * (.52 + .20 * k / max(1, copa - 1)) + q * .3, q, np.clip(col * r.uniform(.75, 1.25), 0, 1), 8, 5, m, 0, .35, int(r.integers(1, 99)))
@@ -173,7 +173,7 @@ def vallas_led(E, C, col, d=-1.2, alto=.95, lados=None):
 OJOS = [Vector((x, y, z)) for x in (-15, 0, 15, 24) for y in (-22, 0, 22) for z in (.4, 5, 24)]
 def termina(E, n):
     """hornea la oclusión y el sol, quita lo que nunca se ve desde el campo y exporta"""
-    V = np.array(E.V); r = np.random.default_rng(9); T = BVHTree.FromPolygons([tuple(v) for v in V], E.F, epsilon=0.); suelo = [Vector(p) for p in ((-400, -400, -.3), (400, -400, -.3), (400, 400, -.3), (-400, 400, -.3))]
+    V = np.array(E.V); r = np.random.default_rng(9); T = BVHTree.FromPolygons([tuple(v) for v in V], [f for f, m in zip(E.F, E.M) if m != LAVA], epsilon=0.);
     dirs = r.normal(size=(18, 3)); dirs /= np.linalg.norm(dirs, axis=1)[:, None]; soles = [Vector(SOL + r.normal(size=3) * .035).normalized() for _ in range(5)]; caras, colores, uv, nor, grupos = [], [], [], [], []; memo = {}
     for f, m, g, dos, mac in zip(E.F, E.M, E.S, E.D, E.X):
         P = [Vector(V[i]) for i in f]; c = sum(P, Vector()) / len(P); N = Vector((0, 0, 0))
@@ -183,6 +183,8 @@ def termina(E, n):
         if dos: N = N if N.dot(Vector((0, 0, 9)) - c) > 0 else -N
         elif mac:
             if max(d) <= 0: continue          # la cara de atrás de un cuerpo cerrado: nadie la ve
+        elif m in (ROCA, NIEVE, HOJA, AGUA):          # terreno: siempre mira al cielo
+            if N.z < 0: N = -N
         elif N.z < -.6 or abs(N.z) <= .6 and N.dot(Vector((0, 0, 6)) - c) < 0: N = -N          # láminas: el piso mira arriba y el muro, al campo
         F_ = []
         for i, p in zip(f, P):
@@ -216,4 +218,5 @@ def termina(E, n):
     G = np.array(E.gente) if E.gente else np.zeros((0, 3)); G = G[r.permutation(len(G))]; d = bytearray(struct.pack('<I', len(G)))
     for x, y, z in G:
         p = Vector((x, y, z + 1.1)); a = np.mean([T.ray_cast(p, Vector((abs(v[0]) * -np.sign(x) * .6, abs(v[1]) * -np.sign(y) * .6, abs(v[2]) + .2)).normalized(), 24)[0] is None for v in dirs[:8]]); s = np.mean([T.ray_cast(p, v, 120)[0] is None for v in soles[:3]]); d += struct.pack('<hhhBB', round(x * 100), round(z * 100), round(-y * 100), int(255 * (.35 + .65 * a)), int(255 * s))
-    open(os.path.join(MOD, f'estadio_{n}.bin'), 'wb').write(d); tr = sum(len(f) - 2 for f in caras); print('ESTADIO', n, 'caras', len(E.F), 'tris', tr, 'gente', len(G), 'glb', os.path.getsize(os.path.join(MOD, f'estadio_{n}.glb')) // 1024, 'KB')
+    if len(G): open(os.path.join(MOD, f'estadio_{n}.bin'), 'wb').write(d)          # solo si tiene público en tribunas
+    tr = sum(len(f) - 2 for f in caras); print('ESTADIO', n, 'caras', len(E.F), 'tris', tr, 'gente', len(G), 'glb', os.path.getsize(os.path.join(MOD, f'estadio_{n}.glb')) // 1024, 'KB')
