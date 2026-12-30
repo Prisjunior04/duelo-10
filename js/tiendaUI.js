@@ -1,5 +1,5 @@
 // Pantalla de la tienda: categorías, filtros, rejilla de productos, vista previa y confirmación. La economía está en tienda.js.
-import { PRODUCTOS, CATEGORIAS, RAREZAS, producto } from './catalogo.js';
+import { PRODUCTOS, CATEGORIAS, RAREZAS, ZONAS, enZona, producto } from './catalogo.js';
 import { PREMIOS } from './precios.js';
 import { TEXTOS } from './anuncios.js';
 import { arquero } from './rivales.js';
@@ -11,24 +11,27 @@ const ERROR = { saldo: 'No te alcanzan las monedas', repetido: 'Ya lo tienes', p
 export const carta = (marco, id) => { const a = arquero(id); return `<div class="tj" style="--k:${a.c[0]};--k2:${a.c[1]}"><img src="assets/retratos/${id}.webp" alt=""><img src="assets/tienda/texturas/${marco}.webp" alt=""><b>${a.n}</b></div>`; };
 export class MenuTienda {
   constructor(menus) {
-    this.m = menus; this.api = menus.api; this.cat = 'pack'; this.id = 'pack_lava'; const T = this.t = this.api.tienda;
+    this.m = menus; this.api = menus.api; this.cat = 'pack'; this.id = 'pack_lava'; this.zona = ''; const T = this.t = this.api.tienda;
     $('tiC').innerHTML = [['mio', 'Mi colección'], ...CATEGORIAS].map(([k, t]) => `<button role="tab" data-cat="${k}">${t}</button>`).join('');
+    $('tiZ').innerHTML = ZONAS.map(([k, t]) => `<button data-z="${k}">${t}</button>`).join('');
     $('tiR').insertAdjacentHTML('beforeend', RAREZAS.map((r, i) => `<option value="${i}">${r}</option>`).join(''));
     const clic = (i, s, f) => $(i).addEventListener('click', e => { const b = e.target.closest(s); if (b && !b.disabled) { this.api.sonido(); f(b); } });
-    clic('tiC', '[data-cat]', b => { this.cat = b.dataset.cat; this.rejilla(true); }); clic('tiG', '[data-id]', b => this.mira(b.dataset.id)); clic('tiF', '[data-id]', b => this.mira(b.dataset.id)); clic('tiF', '[data-acc]', b => this.accion(b.dataset.acc));
+    clic('tiC', '[data-cat]', b => { this.cat = b.dataset.cat; this.rejilla(true); this.centra(); }); clic('tiZ', '[data-z]', b => { this.zona = b.dataset.z; this.rejilla(true); }); clic('tiG', '[data-id]', b => this.mira(b.dataset.id)); clic('tiF', '[data-id]', b => this.mira(b.dataset.id)); clic('tiF', '[data-acc]', b => this.accion(b.dataset.acc));
     for (const i of ['tiE', 'tiR']) $(i).addEventListener('change', () => this.rejilla()); clic('tiS', 'button', () => this.ganar()); clic('tiA', 'button', () => { this.api.anuncios.muestra(); });
     $('tiD').addEventListener('click', e => { if (e.target === $('tiD')) return this.cierra(); const b = e.target.closest('[data-d]'); if (!b) return; this.api.sonido(); b.dataset.d === 'si' ? this.confirma() : this.cierra(); });
     const V = $('tiV'); if (window.ResizeObserver) new ResizeObserver(() => ajusta(V)).observe(V); let q = null; V.addEventListener('pointerdown', e => { if (e.target.closest('.mv')) return; V.setPointerCapture(e.pointerId); q = [e.clientX, e.clientY]; $('p-tienda').classList.add('gira'); }); V.addEventListener('pointermove', e => { if (!q) return; this.api.gira(e.clientX - q[0], e.clientY - q[1]); q = [e.clientX, e.clientY]; }); for (const x of ['pointerup', 'pointercancel']) V.addEventListener(x, () => { q = null; $('p-tienda').classList.remove('gira'); });
     T.alCambiar(() => { this.saldo(); if (this.m.p === 'tienda') this.refresca(); });
   }
-  entra() { this.m.en = 'tienda'; this.saldo(); this.rejilla(true); this.mira(this.id); this.api.anuncios.prepara(); this.anuncio(); }
+  entra() { this.m.en = 'tienda'; this.saldo(); this.rejilla(true); this.mira(this.id); this.centra(); this.api.anuncios.prepara(); this.anuncio(); }
   /** saldo en la portada y en la cabecera */
   saldo() { const s = n(this.t.saldo); $('tiB').querySelector('b').textContent = s; $('inT').querySelector('em b').textContent = s; }
   rejilla(arriba) {
-    const E = $('tiE').value, R = $('tiR').value, mio = this.cat === 'mio', L = PRODUCTOS.filter(p => (mio ? !p.piezas && this.t.tiene(p.id) : p.cat === this.cat) && (!E || (E === 'comprado' ? this.t.tiene(p.id) : this.t.estado(p.id) === E)) && (R === '' || p.rareza === +R)); if (mio) L.sort((a, b) => this.t.equipado(b.id) - this.t.equipado(a.id));
-    for (const b of $('tiC').children) b.setAttribute('aria-selected', b.dataset.cat === this.cat);
+    const E = $('tiE').value, R = $('tiR').value, mio = this.cat === 'mio', L = PRODUCTOS.filter(p => (mio ? !p.piezas && this.t.tiene(p.id) : p.cat === this.cat && (this.cat !== 'acc' || enZona(p, this.zona))) && (!E || (E === 'comprado' ? this.t.tiene(p.id) : this.t.estado(p.id) === E)) && (R === '' || p.rareza === +R)); if (mio) L.sort((a, b) => this.t.equipado(b.id) - this.t.equipado(a.id));
+    for (const b of $('tiC').children) b.setAttribute('aria-selected', b.dataset.cat === this.cat); $('tiZ').hidden = this.cat !== 'acc'; for (const b of $('tiZ').children) b.setAttribute('aria-pressed', b.dataset.z === this.zona);
     $('tiG').innerHTML = L.map(p => `<button class="prod r${p.rareza}" data-id="${p.id}"><img src="${p.mini}" alt="" width="480" height="360" loading="lazy" decoding="async"><b>${p.nombre}</b><span></span></button>`).join('') || '<p>No hay productos con estos filtros.</p>'; if (arriba) $('tiG').scrollTop = 0; this.marcas();
   }
+  /** deja a la vista la categoría elegida */
+  centra() { const b = $('tiC').querySelector('[aria-selected=true]'); if (b) b.scrollIntoView({ block: 'nearest' }); }
   marcas() { for (const b of $('tiG').querySelectorAll('[data-id]')) { const id = b.dataset.id, e = this.t.estado(id), t = e === 'disponible' ? MO + n(this.t.precio(id)) : ESTADO[e]; b.dataset.e = e; b.setAttribute('aria-pressed', id === this.id); const s = b.lastElementChild; if (s.dataset.t !== t) { s.innerHTML = t; s.dataset.t = t; } } }
   refresca() { this.marcas(); this.ficha(); }
   async mira(id) {

@@ -1,5 +1,5 @@
-"""Destellos de atajada (hojas de 4 sprites), marcos de tarjeta, estadios y fotos de celebraciones y paquetes.
-   python blender/tienda/extras.py  destellos | tarjetas | estadios | festejos | paquetes  [nombre ...]"""
+"""Destellos de atajada (hojas de 4 sprites), marcos de tarjeta y fotos de celebraciones y paquetes.
+   python blender/tienda/extras.py  destellos | tarjetas | festejos | paquetes  [nombre ...]"""
 from comun import *
 import bmesh
 from mathutils import Vector, Matrix
@@ -131,103 +131,6 @@ def tarjeta(n):
 def busto():
     import uniformes as U; U.arquero('arquero_a', None); U.posa(30); estudio((-.35, -3, 1.72), (0, 0, 1.50), 118, W=460, H=520, esc=1.1); bpy.context.scene.render.filepath = '/tmp/busto.png'; bpy.ops.render.render(write_still=True)
 
-# ---------- estadios ----------
-class Esc:
-    """malla de colores por vértice; el alfa del color es la luz propia"""
-    def __init__(s): s.V, s.F, s.C = [], [], []
-    def cara(s, P, c, luz=0.): o = len(s.V); s.V += [tuple(p) for p in P]; s.F.append(tuple(range(o, o + len(P)))); s.C += [(*c, luz)] * len(P)
-    def torno(s, x, y, perfil, n, col, giro=0., esc=(1, 1), ruido_=0., r=None):
-        """superficie de revolución: perfil [(radio, alto, color, luz)]"""
-        R_ = [[(x + p[0] * esc[0] * math.cos(t) * (1 + (r.uniform(-ruido_, ruido_) if r is not None else 0)), y + p[0] * esc[1] * math.sin(t) * (1 + (r.uniform(-ruido_, ruido_) if r is not None else 0)), p[1] + (r.uniform(-ruido_, ruido_) * p[0] * .4 if r is not None and p[1] > .5 else 0)) for t in giro + np.linspace(0, 2 * math.pi, n + 1)[:-1]] for p in perfil]
-        for a, b, q in zip(R_, R_[1:], perfil):
-            for i in range(n):
-                k = [a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]]; c, l = (q[2] if q[2] is not None else col), q[3]; c = np.array(c) * (1 + (r.uniform(-.12, .12) if r is not None else 0)); s.cara(k, np.clip(c, 0, 1), l)
-    def caja(s, c, d, col, giro=0., luz=0.):
-        q = Matrix.Rotation(giro, 3, 'Z'); v = [Vector(c) + q @ Vector((d[0] * a, d[1] * b, d[2] * e)) for a in (-.5, .5) for b in (-.5, .5) for e in (0, 1)]
-        for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3)): s.cara([v[i] for i in f], col, luz)
-    def obj(s, nombre='escenario'):
-        me = bpy.data.meshes.new(nombre); me.from_pydata(s.V, [], s.F); ca = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER'); k = 0
-        for p in me.polygons:
-            for l, v in zip(p.loop_indices, p.vertices): ca.data[l].color = s.C[v]
-        me.color_attributes.active_color = ca; o = bpy.data.objects.new(nombre, me); bpy.context.collection.objects.link(o); m = bpy.data.materials.new(nombre); m.use_nodes = True; n = m.node_tree; b = n.nodes['Principled BSDF']; v = n.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'Color'; n.links.new(v.outputs[0], b.inputs['Base Color']); n.links.new(v.outputs[0], b.inputs['Emission Color']); q = n.nodes.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = 1.6; n.links.new(v.outputs[1], q.inputs[0]); n.links.new(q.outputs[0], b.inputs['Emission Strength']); b.inputs['Roughness'].default_value = .8; me.materials.append(m); return o
-def L_(h): return np.array(lin(h))
-def cordillera(E, r0, r1, alto, n, col, nieve, s, luz=None):
-    """anillo de montañas de baja poligonización"""
-    r = np.random.default_rng(s); A_ = np.linspace(0, 2 * math.pi, n + 1)[:-1]; z = alto * (.35 + .65 * np.abs(np.sin(A_ * 2.5 + s) * np.cos(A_ * 3.7 + s * 2)) ** .7) * r.uniform(.7, 1.15, n); z[::2] *= .55; P = [[(r_ * math.cos(a), r_ * math.sin(a), zz) for a, zz in zip(A_, h)] for r_, h in ((r0, np.zeros(n) - .5), ((r0 * .6 + r1 * .4), z * .45), (r1, z))]
-    for a, b, k in zip(P, P[1:], (0, 1)):
-        for i in range(n):
-            j = (i + 1) % n
-            for t in (((a[i], a[j], b[i])), ((a[j], b[j], b[i]))): zz = max(q[2] for q in t) / alto; c = nieve if nieve is not None and zz > .55 else col; g = luz is not None and k == 1 and r.random() < .10; E.cara(t, luz if g else np.clip(c * r.uniform(.8, 1.2), 0, 1), .8 if g else 0)
-def e_volcan(E):
-    ro, os_, la, am = (L_(h) for h in ('#4a3a36', '#241c1b', '#ff4a08', '#ffb030')); r = np.random.default_rng(1); cordillera(E, 62, 92, 17, 64, ro, None, 3, la)
-    for y, x, k in ((118, 26, 1.), (-124, -30, .92), (20, -135, .7)):
-        N = 28; H = [(52, -1), (38, 9), (27, 20), (18, 33), (11, 44), (7.5, 47)]; A_ = np.linspace(0, 2 * math.pi, N + 1)[:-1]; co = r.uniform(0, 1, N); P = [[(x + k * R_ * math.cos(a) * r.uniform(.94, 1.06), y + k * R_ * math.sin(a) * r.uniform(.94, 1.06), k * h) for a in A_] for R_, h in H]
-        for q, (a, b) in enumerate(zip(P, P[1:])):
-            for i in range(N): c = co[i] > .74 and q >= (co[i] * 97 % 3) // 1.2; E.cara([a[i], a[(i + 1) % N], b[(i + 1) % N], b[i]], la if c else np.clip((ro if q % 2 else os_ * 1.6) * r.uniform(.8, 1.2), 0, 1), .95 if c else 0)
-        E.cara(P[-1], am, 1.)
-    for a in np.linspace(0, 2 * math.pi, 27)[:-1]:          # columnas de basalto junto al campo
-        R_ = r.uniform(43, 50); x, y = R_ * math.cos(a), R_ * math.sin(a)
-        for _ in range(4): dx, dy = r.uniform(-2.4, 2.4, 2); h = r.uniform(1.4, 6.5); E.torno(x + dx, y + dy, [(1.25, -.3, os_ * 1.9, 0), (1.2, h, ro * 1.35, 0), (0, h + .05, ro, 0)], 6, ro, r.uniform(0, 1))
-        if r.random() < .6: E.torno(x * 1.05, y * 1.05, [(3.4, .03, la, .95), (0, .06, am, 1.)], 9, la, 0, (1, .7), .12, r)
-def e_orbital(E):
-    me, os_, cy, ma, bl = (L_(h) for h in ('#8d95b8', '#20264a', '#3fe0ff', '#ff4fc8', '#e8ecff')); r = np.random.default_rng(2); N = 24
-    for i in range(N):          # anillo de la plataforma con arcos de luz
-        a = 2 * math.pi * i / N; x, y = 46 * math.cos(a), 46 * math.sin(a); E.caja((x, y, -.2), (3.0, 11.6, 1.7), os_ * 1.7, a); E.caja((x * .965, y * .965, .6), (.25, 11.4, .35), cy if i % 2 else ma, a, 1.)
-        if i % 2 == 0:
-            pr = None
-            for t in np.linspace(0, 1, 8):
-                R_ = 47 + 5 * math.sin(t * 2.2); h = 15 * t; w = 1.5 * (1 - .7 * t); q = [(R_ * math.cos(a) - g * w * math.sin(a) + e * .8 * math.cos(a), R_ * math.sin(a) + g * w * math.cos(a) + e * .8 * math.sin(a), h) for g, e in ((-1, 0), (1, 0), (1, 1), (-1, 1))]
-                if pr: [E.cara([pr[k], pr[(k + 1) % 4], q[(k + 1) % 4], q[k]], cy if k == 3 and t > .5 else me, .9 if k == 3 and t > .5 else 0) for k in range(4)]
-                pr = q
-            E.torno(R_ * math.cos(a), R_ * math.sin(a), [(0, 14.6, bl, 1), (.9, 15.4, bl, 1), (0, 16.3, bl, 1)], 6, bl)
-    for x, y, z, R_, c1, c2, an in ((70, 190, 62, 34, '#ff8ac8', '#7a3fd8', True), (-120, -170, 70, 24, '#5fd0ff', '#1f58c8', False), (-160, 90, 48, 12, '#ffd27a', '#c8602a', False)):
-        U_, V_ = 22, 12; c1, c2 = L_(c1), L_(c2); G_ = [[(x + R_ * math.sin(math.pi * j / V_) * math.cos(2 * math.pi * i / U_), y + R_ * math.sin(math.pi * j / V_) * math.sin(2 * math.pi * i / U_), z + R_ * math.cos(math.pi * j / V_)) for i in range(U_)] for j in range(V_ + 1)]
-        for j in range(V_):
-            t = .5 + .5 * math.sin(j * 1.9)
-            for i in range(U_): q = [G_[j][i], G_[j][(i + 1) % U_], G_[j + 1][(i + 1) % U_], G_[j + 1][i]]; E.cara(q[::-1], c1 * t + c2 * (1 - t), .28)
-        if an:
-            for i in range(48):
-                a, b = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48; f = lambda t, k: (x + k * R_ * math.cos(t), y + k * R_ * .9 * math.sin(t), z + k * R_ * .42 * math.cos(t + .6))
-                for k0, k1, c in ((1.4, 1.62, bl), (1.68, 1.95, L_('#ffb8e8'))): q = [f(a, k0), f(b, k0), f(b, k1), f(a, k1)]; E.cara(q, c, .35); E.cara(q[::-1], c, .35)
-    for i in range(26): a = r.uniform(0, 2 * math.pi); R_ = r.uniform(75, 110); k = r.uniform(1.2, 4); E.torno(R_ * math.cos(a), R_ * math.sin(a), [(0, 6 * k, me * .5, 0), (k, 7 * k, me * .6, 0), (k * .9, 7.8 * k, me * .7, 0), (0, 8.6 * k, me * .5, 0)], 6, me, 0, (1, 1), .25, r)
-def e_palacio(E):
-    pi_, so, oro, ve, te = (L_(h) for h in ('#efe0c0', '#c9ab78', '#ffb42a', '#8a1230', '#2a5a78')); r = np.random.default_rng(3); X, Y = 46, 58
-    def col(x, y, h=9.): E.caja((x, y, -.1), (2.0, 2.0, .8), so); E.torno(x, y, [(.75, .6, pi_, 0), (.62, h, pi_, 0)], 10, pi_); E.caja((x, y, h), (1.9, 1.9, .7), oro)
-    for s in (-1, 1):
-        for i in range(17): col(s * X, -Y + 2 * Y * i / 16)
-        for i in range(1, 13): col(-X + 2 * X * i / 13, s * Y)
-        E.caja((s * X, 0, 9.7), (2.8, 2 * Y + 3, 1.6), pi_); E.caja((s * X, 0, 11.3), (3.3, 2 * Y + 3.4, .4), oro); E.caja((0, s * Y, 9.7), (2 * X + 3, 2.8, 1.6), pi_); E.caja((0, s * Y, 11.3), (2 * X + 3.4, 3.3, .4), oro); E.caja((s * (X + 5), 0, 0), (1, 2 * Y + 12, 9.6), so); E.caja((0, s * (Y + 5), 0), (2 * X + 12, 1, 9.6), so)
-        for i in range(8): y = -Y + 2 * Y * (i + .5) / 8 * 1.0; E.caja((s * (X - .2), y, 3.2), (.16, 2.4, 6.0), ve); E.caja((s * (X - .3), y, 6.2), (.14, 1.0, 1.0), oro)
-        # palacio con cúpula en cada fondo
-        y0 = s * (Y + 34); E.caja((0, y0, 0), (70, 22, 20), pi_); E.caja((0, y0, 20), (72, 24, 1.2), oro)
-        for i in range(11): E.caja((-30 + 6 * i, y0 - s * 11.1, 4), (2.4, .3, 9), te, 0, .25); E.caja((-30 + 6 * i, y0 - s * 11.1, 15), (1.8, .3, 2.6), te, 0, .25)
-        E.torno(0, y0, [(13, 20, pi_, 0), (13, 28, pi_, 0), (14, 28.2, oro, 0), (13.2, 31, oro, 0), (11, 36, oro, 0), (7.5, 40.5, oro, 0), (2.2, 43.5, oro, 0), (1.4, 47, pi_, 0), (0, 53, oro, 0)], 24, oro)
-        for q in (-1, 1): E.torno(q * 40, y0, [(6.5, -.5, pi_, 0), (6, 30, pi_, 0), (7.4, 30.5, oro, 0), (7, 32, ve, 0), (0, 46, oro, 0)], 14, pi_); E.torno(q * 40, y0 - s * 0, [(6.6, 22, te, .2), (6.6, 25, te, .2)], 14, te)
-    for q in range(26): a = 2 * math.pi * q / 26; x, y = 41 * math.cos(a) * 1.0, 52 * math.sin(a); E.torno(x, y, [(1.3, 0, L_('#1f5a34'), 0), (1.5, 1.6, L_('#2a7342'), 0), (.9, 4.2, L_('#2f8049'), 0), (0, 6.6, L_('#38945a'), 0)], 8, pi_, 0, (1, 1), .06, r)
-def e_glaciar(E):
-    hi, bl, az, cy = (L_(h) for h in ('#a8dcf6', '#f3fbff', '#2f7fd0', '#6fe6ff')); r = np.random.default_rng(4); cordillera(E, 66, 104, 40, 72, L_('#7fb4dc'), bl, 5); cordillera(E, 58, 74, 9, 90, bl * .92, bl, 8)
-    for a in np.linspace(0, 2 * math.pi, 33)[:-1]:          # cristales
-        R_ = r.uniform(43, 52)
-        for _ in range(3): x, y = R_ * math.cos(a) + r.uniform(-3, 3), R_ * math.sin(a) + r.uniform(-3, 3); h = r.uniform(3, 13); w = h * .13; q = len(E.V); E.torno(0, 0, [(w, -.5, az, .10), (w * 1.05, h * .72, hi, .16), (0, h, bl, .22)], 6, hi, r.uniform(0, 1), (1, 1), .05, r); T = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(r.uniform(-.35, .35), 4, 'X') @ Matrix.Rotation(r.uniform(-.35, .35), 4, 'Y'); E.V[q:] = [tuple(T @ Vector(v)) for v in E.V[q:]]
-    for s in (-1, 1):          # arco de hielo tras cada portería
-        P = [[(R_ * math.cos(t) + r.uniform(-.8, .8), s * (62 + d) + r.uniform(-.8, .8), 1.05 * R_ * math.sin(t) - 1) for t in np.linspace(0, math.pi, 15)] for R_, d in ((22, 0), (30, -2), (31, 7), (23, 6))]
-        for k in range(4):
-            for i in range(14): q = [P[k][i], P[k][i + 1], P[(k + 1) % 4][i + 1], P[(k + 1) % 4][i]]; q = q if s > 0 else q[::-1]; E.cara(q, np.clip((bl, hi, az, hi)[k] * r.uniform(.85, 1.1), 0, 1), .10)
-    for i in range(20): a = r.uniform(0, 6.28); R_ = r.uniform(40, 44); E.torno(R_ * math.cos(a), R_ * math.sin(a), [(2.8, -.2, bl, 0), (1.9, .8, bl, 0), (0, 1.3, bl, 0)], 9, bl, 0, (1, .8), .15, r)
-ESTA = dict(volcan=(e_volcan, ('#ff8a4a', '#2a0f1c'), 1.5), orbital=(e_orbital, ('#3a2a90', '#05061c'), 2.2), palacio=(e_palacio, ('#ffd9a0', '#5a8fd0'), 3.2), glaciar=(e_glaciar, ('#c8f0ff', '#2a68b8'), 3.0))
-def estadio(n):
-    f, (h0, c0), sol = ESTA[n]; limpia(); E = Esc(); f(E); o = E.obj(); tr = sum(len(p.vertices) - 2 for p in o.data.polygons); exporta(os.path.join(MOD, f'estadio_{n}.glb')); print('ESTADIO', n, tr)
-    # foto: campo sencillo, porterías y cielo del estadio
-    ve = [mat('v1', '#2f8a34', .9), mat('v2', '#287a2e', .9)]; bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=64, radius=400); g = obj('suelo', bm, mat('s', dict(volcan='#2a2220', orbital='#141a3a', palacio='#c9ab78', glaciar='#e6f4fc')[n], .8)); g.location.z = -.06
-    for i in range(14): bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=.5); q = obj('f', bm, ve[i % 2]); q.scale = (42, 3.6, 1); q.location = (0, -23.4 + 3.6 * i, -.02 + .001 * i)
-    bla = mat('b', '#ffffff', .6)
-    for a, b in (((-13, -12.5), (13, -12.5)), ((13, -12.5), (13, 12.5)), ((13, 12.5), (-13, 12.5)), ((-13, 12.5), (-13, -12.5)), ((-13, 0), (13, 0))): tubo([(*a, .02), (*b, .02)], .07, bla)
-    for s in (-1, 1): tubo([(-3.72, s * 12.5, 0), (-3.72, s * 12.5, 2.5), (3.72, s * 12.5, 2.5), (3.72, s * 12.5, 0)], .08, bla)
-    estudio((9, -31, 6.5), (0, 20, 9.5), 27, muestras=28, esc=1); sc = bpy.context.scene; sc.camera.data.clip_end = 3000; sc.camera.data.clip_start = .1; [bpy.data.objects.remove(x) for x in list(bpy.data.objects) if x.type == 'LIGHT']; l = bpy.data.lights.new('sol', 'SUN'); l.energy = sol; l.angle = .03; l.color = dict(volcan=(1, .7, .5), orbital=(.75, .8, 1), palacio=(1, .9, .72), glaciar=(.9, .96, 1))[n]; s_ = bpy.data.objects.new('sol', l); bpy.context.collection.objects.link(s_); s_.rotation_euler = (.75, .35, .5)
-    w = sc.world.node_tree; b = w.nodes['Background']; b.inputs[1].default_value = 1.; tc = w.nodes.new('ShaderNodeTexCoord'); se = w.nodes.new('ShaderNodeSeparateXYZ'); ra = w.nodes.new('ShaderNodeValToRGB'); ra.color_ramp.elements[0].color = (*lin(h0), 1); ra.color_ramp.elements[1].color = (*lin(c0), 1); ra.color_ramp.elements[1].position = .55; w.links.new(tc.outputs['Generated'], se.inputs[0]); w.links.new(se.outputs[2], ra.inputs[0]); w.links.new(ra.outputs[0], b.inputs[0]); sc.render.film_transparent = False; foto(os.path.join(MINI, f'estadio_{n}.webp'), 84)
-
-# ---------- fotos de celebraciones y paquetes ----------
-FEST = dict(erupcion=(1.06, 'magma', (-.5, 1.06)), orbita=(1.35, 'cosmos', (-.4, .92)), reverencia=(1.10, 'real', (-1.3, .78)), muralla=(1.30, 'glaciar', (-.5, .95)), latido=(1.55, 'clasico', (-.7, 1.05)))
 def festejo(n):
     import uniformes as U; t, kit, (ox, cz) = FEST[n]; U.arquero.__globals__; bpy.ops.wm.open_mainfile(filepath=os.path.join(BL, 'blend', 'celebraciones.blend')); rig = bpy.data.objects['RigArquero']
     for o in list(bpy.data.objects):
@@ -244,5 +147,5 @@ def paquete(n):
 if __name__ == '__main__':
     q, N = sys.argv[1], sys.argv[2:]
     if q == 'tarjetas' and not os.path.exists('/tmp/busto.png'): busto()
-    F, D = dict(destellos=(destello, DEST), tarjetas=(tarjeta, TARJ), estadios=(estadio, ESTA), festejos=(festejo, FEST), paquetes=(paquete, PACK))[q]
+    F, D = dict(destellos=(destello, DEST), tarjetas=(tarjeta, TARJ), festejos=(festejo, FEST), paquetes=(paquete, PACK))[q]
     for n in N or D: F(n)

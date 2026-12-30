@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { existsSync } from 'node:fs';
 import { Tienda, lee } from '../js/tienda.js';
-import { PRODUCTOS, CATEGORIAS, producto } from '../js/catalogo.js';
+import { PRODUCTOS, CATEGORIAS, producto, ZONAS, enZona } from '../js/catalogo.js';
 import { PRECIOS, PREMIOS } from '../js/precios.js';
 import { Anuncios } from '../js/anuncios.js';
 const disco = (o = {}) => ({ o, get(k) { return this.o[k] ?? null; }, set(k, v) { this.o[k] = v; } }), rico = (s, d = disco()) => { d.set('tienda', JSON.stringify({ v: 1, saldo: s })); return d; };
@@ -14,7 +14,9 @@ for (const p of PRODUCTOS) { const c = p.clave, f = { balon: [`modelos/${p.id}.g
 console.log(`1. catálogo: ${pago.length} productos de pago y ${PRODUCTOS.length - pago.length} gratuitos, todos con precio, miniatura y archivos`);
 // skins Pro: diez más por categoría sobre las que ya había, y ninguna de las anteriores se pierde ni cambia de precio
 { const ANTES = { balon: { retro: 400, rayo: 550, hielo: 650, lava: 700, galaxia: 800, oro: 1000 }, guante: { clasico: 450, voltio: 600, glaciar: 700, magma: 750, cosmos: 800, real: 950 }, kit: { clasico: 500, voltio: 650, glaciar: 750, magma: 800, cosmos: 850, real: 1100 }, bota: { retro: 450, hielo: 600, lava: 700, cosmos: 750, real: 900 } };
-  for (const c in ANTES) { const L = PRODUCTOS.filter(p => p.cat === c && !p.gratis), v = Object.keys(ANTES[c]); for (const k of v) assert.equal(producto(`${c}_${k}`).precio, ANTES[c][k]); assert.equal(L.length - v.length, 10, c); assert.equal(new Set(L.map(p => p.nombre)).size, L.length, c + ': nombres repetidos'); for (const p of L) assert(!('st' in p) && !('atributos' in p)); } console.log('   skins Pro: exactamente 10 nuevas en balones, guantes, uniformes y guayos'); }
+  for (const c in ANTES) { const L = PRODUCTOS.filter(p => p.cat === c && !p.gratis), v = Object.keys(ANTES[c]); for (const k of v) assert.equal(producto(`${c}_${k}`).precio, ANTES[c][k]); assert.equal(L.length - v.length, c === 'kit' ? 10 : 20, c); assert.equal(new Set(L.map(p => p.nombre)).size, L.length, c + ': nombres repetidos'); for (const p of L) assert(!('st' in p) && !('atributos' in p)); } console.log('   skins Pro: 10 Pro por categoría y otras 10 en balones, guantes y guayos'); }
+// accesorios y estadios de la gran actualización; los de antes siguen con su precio
+{ const acc = PRODUCTOS.filter(p => p.cat === 'acc'), est = PRODUCTOS.filter(p => p.cat === 'estadio'); assert.equal(acc.length, 29); assert.equal(est.length, 7); assert.equal(new Set(acc.map(p => p.nombre)).size, 29); for (const p of acc) assert(ZONAS.some(([z]) => z && enZona(p, z)), p.id + ' no sale en ninguna zona'); for (const [k, v] of Object.entries({ acc_cinta: 150, acc_capitan: 200, acc_braga: 220, acc_rodilleras: 280, acc_gorra: 320, acc_casco: 400, estadio_glaciar: 1200, estadio_volcan: 1300, estadio_palacio: 1500, estadio_orbital: 1800 })) assert.equal(producto(k).precio, v, k); }
 // compra
 let d = rico(800), t = new Tienda(d); assert.equal(t.compra('balon_oro').error, 'saldo'); assert.equal(t.saldo, 800); assert.equal(t.compra('balon_lava', 600).error, 'precio'); assert.equal(t.saldo, 800); assert(t.compra('balon_lava', 700).ok); assert.equal(t.saldo, 100); assert.equal(t.compra('balon_lava').error, 'repetido'); assert.equal(t.compra('balon_original').error, 'repetido'); assert.equal(t.compra('nada').error, 'producto'); assert.equal(t.saldo, 100);
 assert.equal(t.estado('balon_lava'), 'comprado'); assert.equal(t.equipa('balon_oro').error, 'falta'); assert(t.equipa('balon_lava').ok); assert.equal(t.estado('balon_lava'), 'equipado'); assert.equal(t.estado('balon_original'), 'comprado'); let t2 = new Tienda(d); assert.equal(t2.puesto('balon'), 'balon_lava'); assert.equal(t2.saldo, 100); t2.quita('balon_lava'); assert(t2.tiene('balon_lava') && t2.equipado('balon_original'));

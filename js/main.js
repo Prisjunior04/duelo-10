@@ -277,7 +277,7 @@ const api = {
   tienda, get anuncios() { return anuncios; }, equipa: () => equipa(),
   /** enseña un producto: suelto, puesto en el arquero o como estadio */
   mira(id) {
-    const p = producto(id), c = p.cat, S = ESCENAS.tienda.v, modo = c === 'estadio' ? 'estadio' : c === 'kit' || c === 'fest' || c === 'pack' ? 'cuerpo' : 'objeto', nuevo = !G.vit || G.vit.modo !== modo || S.balon !== (c === 'pack') || G.esc !== ESCENAS.tienda; G.vit = { id, modo, cat: c, gira: true, t: 0 }; Object.assign(S, { modo, balon: c === 'pack', yaw: c === 'fest' ? 0 : modo === 'cuerpo' ? -.25 : 0, pitch: 0, fest: null });
+    const p = producto(id), c = p.cat, S = ESCENAS.tienda.v, modo = c === 'estadio' ? 'estadio' : c === 'kit' || c === 'fest' || c === 'pack' || c === 'acc' ? 'cuerpo' : 'objeto', nuevo = !G.vit || G.vit.modo !== modo || S.balon !== (c === 'pack') || G.esc !== ESCENAS.tienda; G.vit = { id, modo, cat: c, gira: true, t: 0 }; Object.assign(S, { modo, sitio: c === 'acc' ? p.sitio : '', balon: c === 'pack', yaw: c === 'fest' ? 0 : modo === 'cuerpo' ? -.25 : 0, pitch: 0, fest: null });
     if (nuevo) escena('tienda', modo === 'cuerpo' ? [ui.yo] : [], 1, 'Tienda'); else equipa(); if (c === 'fest') equipo.pide(id).then(d => { if (G.vit && G.vit.id === id) S.fest = d.clip; }).catch(() => {}); return p.piezas ? Promise.all(p.piezas.map(q => equipo.pide(q))) : p.gratis ? Promise.resolve() : equipo.pide(id);
   },
   gira(dx, dy) { if (!G.vit) return; const S = ESCENAS.tienda.v; G.vit.gira = false; S.yaw += dx * .011 * (S.modo === 'estadio' ? -.35 : 1); S.pitch = clamp(S.pitch + dy * .008, -1.1, 1.1); },
@@ -405,7 +405,6 @@ function pintaVitrina() {
   const m = s => {
     if (v.cat === 'guante') { const k = s || 'l', { fd, pn } = an['a' + k], sg = k === 'l' ? 1 : -1, z = V.norm(V.mad(pn, fd, -V.dot(pn, fd))), xx = V.cross(fd, z), Z = [0, 0, -sg], X = V.cross([0, 1, 0], Z), R_ = new Float32Array(16); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R_[j * 4 + i] = X[i] * xx[j] + (i === 1 ? 1 : 0) * fd[j] + Z[i] * z[j]; R_[15] = 1; return M.mul(G_, M.mul(T([-sg * .29, 0, 0], 2.75), M.mul(R_, T(V.mul(c(k), -1))))); }
     if (v.cat === 'bota') { const k = s || 'l', sg = k === 'l' ? 1 : -1, a = -.85; return M.mul(G_, M.mul(M.tq([sg * .17, sg * .13, -sg * .16], [0, Math.sin(a), 0, Math.cos(a)], 2.75), T(V.mul(c(k), -1)))); }
-    const a = q.cen.l, b = q.cen.r, w = v.id === 'acc_capitan', lo = [0, 1, 2].map(i => w ? a.a[i] : Math.min(a.a[i], b.a[i])), hi = [0, 1, 2].map(i => w ? a.b[i] : Math.max(a.b[i], b.b[i])), e = .86 / Math.max(...hi.map((h, i) => h - lo[i])), r = w ? .8 : .28; return M.mul(G_, M.mul(M.tq([0, 0, 0], [Math.sin(.10), 0, 0, Math.cos(.10)], 1), M.mul(M.tq([0, 0, 0], [0, Math.sin(r), 0, Math.cos(r)], e), T(V.mul(V.lerp(lo, hi, .5), -1)))));
   };
   const u = RX.use('piel'); gl.uniform4fv(u.uB, sueltas(A.model.skin, m, BV)); gl.uniform4fv(u.uAire, AIRE0); gl.uniform1f(u.uShell, 0); gl.uniform1i(u.uMat, 6); for (let i = 0; i < 3; i++) RX.bind(i + 1, q.tex[i]); gl.disable(gl.CULL_FACE); for (const p of q.parts) RX.draw(p); gl.enable(gl.CULL_FACE);
 }

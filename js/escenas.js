@@ -12,6 +12,8 @@ const VIDA = [['desafio', 6.8], ['espera', 4.6], ['firme', 5.6], ['espera', 3.4]
 const respira = (t, k) => { if (!k || !k.guion) return; let u = t % 20.4, i = 0; while (u >= VIDA[i][1]) u -= VIDA[i++][1]; const c = VIDA[i][0]; if (k.guion.clip !== c && !(k.guion.clip === 'saludo' && t < 2.4)) k.actua(c, { yaw: k.guion.yaw, fade: .5 }); };
 /** plano principal de los menús: cámara algo alta, casi todo el fondo es césped. `off` coloca al arquero en la franja libre; el vaivén es lento y corto */
 const hero = (t, asp, off, { d = 6.5, alto = 1.95, mira = .95, fov = .365, giro = 0 } = {}) => { const a = giro + Math.sin(t * .23) * .075, y = alto + Math.sin(t * .31) * .05; return encuadra([Math.sin(a) * d, y, 1 + Math.cos(a) * d], [0, mira, 1], fov, off, asp); };
+/** encuadre de cada accesorio en la tienda: altura y apertura */
+const PLANOS = { cabeza: [1.57, .13], cara: [1.55, .13], cuello: [1.38, .17], brazo: [1.02, .25], antebrazo: [.88, .28], interior: [1.0, .28], piernas: [.40, .26], media: [.16, .23], licra: [.42, .29] };          // algo por debajo de la pieza: la ficha tapa el tercio de abajo
 export const ESCENAS = {
   // portada: el arquero del jugador, con su apodo pintado en el césped
   inicio: {
@@ -34,6 +36,7 @@ export const ESCENAS = {
     paso(t, dt, K) { const k = K[0], v = this.v; if (!k || !k.guion) return; if (v.fest && (v.fest !== this.fest || t - this.tF > 4.2)) { this.fest = v.fest; this.tF = t; k.guion = null; k.actua(v.fest, { yaw: v.yaw, fade: .15, luego: 'desafio' }); } else if (!v.fest) this.fest = null; k.guion.yaw = v.yaw; },
     cam(t, asp) {
       const v = this.v, off = .60; if (v.modo === 'estadio') { const a = v.yaw + t * .05; return { key: 'tiE', ...encuadra([Math.sin(a) * 10, 2.6, Math.cos(a) * 10], [-Math.sin(a) * 20, 6.4, -Math.cos(a) * 20], .95, .34, asp) }; }
+      if (v.sitio) { const [y, fov] = PLANOS[v.sitio] || [.84, .44]; return { key: 'tiA', ...encuadra([0, y + .18, 7], [0, y, 0], fov, off, asp) }; }          // accesorio: puesto en el arquero y de cerca
       if (v.modo === 'cuerpo') return { key: 'tiC', ...encuadra([0, 1.35, 7], [0, .84, 0], .44, off, asp) };
       return { key: 'tiO', ...encuadra([0, 1.32, 4.6], [0, 1.04, 0], .42, off, asp) };
     }
