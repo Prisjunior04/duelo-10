@@ -13,7 +13,7 @@ export class Practica {
     this.prepara(); m.avisa(this.E.aviso, 2200);
   }
   /** deja a los arqueros como estaban: los usan también los partidos y los menús */
-  sal() { this.m.A.onShot = this.antes.A; for (const { k, ...o } of this.antes.k) { Object.assign(k, o); k.libre = false; k.has = false; k.shot = k.carga = k.puesto = null; k.reset(true); } }
+  sal() { this.m.A.onShot = this.antes.A; this.m.A.frente = false; for (const { k, ...o } of this.antes.k) { Object.assign(k, o); k.libre = false; k.has = false; k.shot = k.carga = k.puesto = null; k.reset(true); } }
   get tiro() { return this.serie[this.i]; }
   get rend() { return rendimiento(this.hechos); }
   get paradas() { return this.hechos.filter(h => h.como !== 'gol').length; }
@@ -68,6 +68,7 @@ export class Practica {
     if ((this.fase === 'pausa' || this.fase === 'listo') && A.has) { // la aparta hacia la banda y sigue
       this.conBola = (this.conBola || 0) + dt; if (!A.shot && this.conBola > .45 && (!A.busy || A.state === 'atajada' || A.state === 'levantarse')) A.lanza('raso', { dir: (A.p[0] > 0 ? 1 : -1) * 1.1, power: 0, toque: [0, .75] }); if (this.conBola > 5) { A.has = false; A.shot = null; ball.free = true; }
     } else this.conBola = 0;
+    A.frente = ball.free && (this.fase === 'listo' || this.fase === 'pausa' && ball.p[2] > A.p[2] - .2);          // el que ya entró o quedó atrás no se sigue mirando
     this.cumple(); if (this.fase === 'listo') {
       const t = this.tiro, q = this.T[t.de], k = q.k; if (t.finta !== undefined && t.finta !== null && !this.amago && this.t > t.espera * .35) { const o = this.T[t.finta].k; if (o.has && !o.busy) { this.amago = o; o.startCharge('mano', this.T[t.finta].b); } else this.amago = true; }
       if (k.has && !k.busy && Math.abs(q.x - k.p[0]) < .25 && this.t > t.espera && !A.has && (!A.busy && (!this.quieto || Math.hypot(A.p[0], st.linea - .8 - A.p[2]) < .4) || this.t > 4)) { this.amago = null; this.arma(); } return;
