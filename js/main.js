@@ -380,10 +380,11 @@ function captura() {
   const E = G.mode === 'menu' || G.mode === 'campeon' || G.mode === 'intro' ? enEscena : [A, B]; VW.quien = E; VW.pies = []; VW.aire = []; VW.p = ball.p; VW.q = ball.q; VW.red = null;
   for (const k of E) { VW[k.id].set(k.rig.matrices()); for (const p of k.feet()) VW.pies.push(p.slice()); const v = k.bodies[0].va, l = V.len(v); k.air = k.air || [0, 0, 0, .15]; for (let i = 0; i < 3; i++) k.air[i] += (clamp(v[i] - (i ? 0 : AMB.viento * .7), -7, 7) - k.air[i]) * .18; k.air[3] += (clamp(.12 + l * .22, .12, 1.1) - k.air[3]) * .12; VW.aire.push(k.air.slice()); }
 }
+const ENTERO = [9, 0], SUELTO = new Float32Array(8), CORTA = new Float32Array([0, 0, 0, 9, 0, 0, 0, 9]);          // pelo sin gorro ni cinta
 function drawKeeper(k, shadow) {
   const M_ = VW[k.id], lle = k === A && !k.ajeno && k.ropa || null, otro = p => lle && (p.name === 'guantes' && lle.guantes || p.name === 'botas' && lle.botas), u = RX.use(shadow ? 'sombraPiel' : 'piel'), gl = RX.gl, L = LV[gq.lvl], far = V.dist(G.cam.eye, VW.pies[k.vi * 3 + 2]) * G.cam.fov > L.lod; gl.uniform4fv(u.uB, M_);
   if (shadow) { gl.uniformMatrix4fv(u.uVP, false, RX.SMVP); for (const p of k.model.lod) if (p.name !== 'ojos' && !otro(p)) RX.draw(p); if (lle) for (const q of lle.piezas) for (const p of q.lod) RX.draw(p); return; }
-  gl.uniform3fv(u.uPelo, k.model.pelo); gl.uniform4fv(u.uAire, VW.aire[k.vi]); gl.uniform1f(u.uShell, 0); gl.uniform1f(u.uCorte, lle ? lle.corte : 9); gl.uniform1f(u.uMapa, lle && lle.kit ? 1 : 0); if (lle && lle.kit) RX.bind(3, lle.kit[1]);
+  gl.uniform3fv(u.uPelo, k.model.pelo); gl.uniform4fv(u.uAire, VW.aire[k.vi]); gl.uniform1f(u.uShell, 0); gl.uniform2fv(u.uCorte, lle ? lle.corte : ENTERO); gl.uniform4fv(u.uPrensa, lle ? lle.prensa : SUELTO); gl.uniform1f(u.uLicra, lle ? lle.licra : -9); gl.uniform4fv(u.uManga, lle && lle.manga || CORTA); gl.uniform1f(u.uMapa, lle && lle.kit ? 1 : 0); if (lle && lle.kit) RX.bind(3, lle.kit[1]);
   for (const p of far ? k.model.lod : k.model.parts) {
     if (otro(p)) continue; const m = MAT[p.name]; gl.uniform1i(u.uMat, m); RX.bind(2, m >= 4 ? tex.equipo_normal : tex.tela_normal); RX.bind(1, m === 0 ? lle && lle.kit ? lle.kit[0] : k.model.kit : m === 1 ? k.model.piel : m === 2 ? tex.ojos : k.model.equipo);
     if (m === 0) gl.disable(gl.CULL_FACE); if (m !== 3) { RX.draw(p); if (m === 0) gl.enable(gl.CULL_FACE); continue; }          // la tela se ve también por dentro

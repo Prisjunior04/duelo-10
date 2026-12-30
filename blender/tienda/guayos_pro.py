@@ -71,10 +71,11 @@ def bota(H, J, s, E):
             if hueso: v[dl][gi[hueso]] = 1
             for c in v.link_loops: c[ul].uv = q
     # cuello de punto: ajustado al tobillo, con el borde doblado hacia dentro
-    N, top = 20, E.get('cana', .112); an = None; gr = .0035 if E.get('acolchado') else 0; an_ = float(ss(.112, .150, np.float64(top))) * .004
-    for j, (z, rx, ry, dz) in enumerate(((.052, .0325, .0540, .0), (.080, .0350, .0570, .3), (top - gr, .0335 + gr + an_, .0475 + gr + an_, 1), (top + .0012, .0310 + an_, .0450 + an_, 1), (top - .014, .0295, .0435, 1), (.066, .0290, .0460, 0))):
+    N, top = 20, E.get('cana', .112); an = None; gr = .0035 if E.get('acolchado') else 0
+    an2 = float(top > .125); an_ = 0; aro_ = lambda rx, ry, k: (rx + (.0100 + .0 * rx) * an2 * k, ry + .0135 * an2 * k)          # caña alta: envuelve la media del uniforme
+    for j, (z, rx, ry, dz) in enumerate(((.052, .0325, .0540, .0), (.080, *aro_(.0350, .0570, 1.05), .7 if an2 else .3), (top - gr, *aro_(.0335 + gr, .0475 + gr, 1), 1), (top + .0012, *aro_(.0310, .0450, 1), 1), (top - .014, *aro_(.0295, .0435, 1), 1), (.066, .0290, .0460, 0))):
         q = []
-        for r in range(N): t = 2 * math.pi * r / N; l = -.0105 + .0045 * dz + ry * math.cos(t); x = .0060 + rx * math.sin(t); zz = z + dz * (.006 * math.cos(t) + .004 * math.cos(2 * t)); v = bm.verts.new(en(l, x, zz)); pesos(v, l, zz); q.append(v)
+        for r in range(N): t = 2 * math.pi * r / N; l = -.0105 + (.0045 + .0030 * an2) * dz + ry * math.cos(t); x = .0060 - .0035 * an2 * dz + rx * math.sin(t); zz = z + dz * (.006 * math.cos(t) + .004 * math.cos(2 * t)); v = bm.verts.new(en(l, x, zz)); pesos(v, l, zz); q.append(v)
         if an:
             for r in range(N):
                 f = bm.faces.new([an[r], an[(r + 1) % N], q[(r + 1) % N], q[r]])

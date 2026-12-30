@@ -55,14 +55,16 @@ const SRC = {
   piel: [`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 u;layout(location=3)in vec4 c;layout(location=4)in vec4 j;layout(location=5)in vec4 w;uniform vec4 uB[${HUESOS * 3}];uniform mat4 uVP;uniform int uMat;uniform float uShell,uTime;uniform vec4 uAire;out vec3 vP,vN,vL;out vec2 vU;out vec4 vC;
 void main(){vec3 q=p;if(uMat==3)q+=(n*uShell+vec3(0.,.0,.35)*uShell*uShell*step(p.z,.03))*.032*c.g;else if(uMat==0&&c.r>.01){float k=c.r*uAire.w;q+=n*k*(sin(p.y*17.+p.x*23.+uTime*11.)*.5+sin(p.y*31.-p.z*27.+uTime*17.)*.3)*.013;}
  mat3x4 m=mat3x4(0.);for(int i=0;i<4;i++){int k=int(j[i])*3;m+=mat3x4(uB[k],uB[k+1],uB[k+2])*w[i];}vP=vec4(q,1.)*m;if(uMat==0)vP-=uAire.xyz*c.r*c.r*.02;vN=vec4(n,0.)*m;vU=u;vC=c;vL=p;gl_Position=uVP*vec4(vP,1.);}`,
-  `in vec3 vP,vN,vL;in vec2 vU;in vec4 vC;uniform sampler2D tA,tN,tR;uniform int uMat;uniform vec3 uPelo;uniform float uShell,uMapa,uCorte;out vec4 o;
+  `in vec3 vP,vN,vL;in vec2 vU;in vec4 vC;uniform sampler2D tA,tN,tR;uniform int uMat;uniform vec3 uPelo;uniform float uShell,uMapa;uniform vec2 uCorte;uniform vec4 uPrensa[2];uniform float uLicra;uniform vec4 uManga[2];out vec4 o;
+const vec3 NEGRO=vec3(.0055,.0060,.0072);          // lo que queda bajo la ropa de compresión se tiñe: así nunca asoma otro color
+bool manga(){vec3 q=vec3(abs(vL.x),vL.yz);return q.x>.30&&dot(q,uManga[0].xyz)>uManga[0].w&&dot(q,uManga[1].xyz)<uManga[1].w;}
 void main(){vec3 N=normalize(vN);bool dentro=uMat==0&&!gl_FrontFacing;if(dentro)N=-N;float sh=dentro?0.:shadow(vP,N);vec3 E=normalize(uCam-vP);float ao=vC.a*mix(1.,.55+.45*smoothstep(.0,.30,vP.y),.8);vec3 c;          // cerca del césped llega menos luz
  if(dentro){c=lit(texture(tA,vU).rgb*.40,N,vP,.95,.01,.5,0.,.2);}
- else if(uMat==0){vec3 t=texture(tN,vU*vec2(9.,4.6)).xyz*2.-1.;N=bump(N,vP,vU,t,.55);vec3 a=texture(tA,vU).rgb;c=uMapa>.5?prem(a,texture(tR,vU).rgb,N,vP,ao,sh,.06):lit(a,N,vP,.70,.035,ao,sh,.06);c+=a*pow(1.-max(dot(N,E),0.),3.)*vec3(.30,.36,.46)*ao;}
- else if(uMat==1){vec3 a=texture(tA,vU).rgb;c=lit(a,N,vP,.52,.030,ao,sh,.22);float n=dot(N,SOL);c+=a*vec3(.80,.30,.16)*smoothstep(-.30,.02,n)*smoothstep(.42,.05,n)*.14*sh*ao;}
+ else if(uMat==0){vec3 t=texture(tN,vU*vec2(9.,4.6)).xyz*2.-1.;N=bump(N,vP,vU,t,.55);vec3 a=manga()?NEGRO:texture(tA,vU).rgb;c=uMapa>.5?prem(a,texture(tR,vU).rgb,N,vP,ao,sh,.06):lit(a,N,vP,.70,.035,ao,sh,.06);c+=a*pow(1.-max(dot(N,E),0.),3.)*vec3(.30,.36,.46)*ao;}
+ else if(uMat==1){vec3 a=vL.y<uLicra?NEGRO:texture(tA,vU).rgb;c=lit(a,N,vP,.52,.030,ao,sh,.22);float n=dot(N,SOL);c+=a*vec3(.80,.30,.16)*smoothstep(-.30,.02,n)*smoothstep(.42,.05,n)*.14*sh*ao;}
  else if(uMat==2){c=lit(texture(tA,vU).rgb*.8,N,vP,.10,.05,.7,sh,.1);}
  else if(uMat==6){vec3 t=texture(tN,vU).xyz*2.-1.;N=bump(N,vP,vU,t,1.);c=prem(texture(tA,vU).rgb,texture(tR,vU).rgb,N,vP,ao,sh,.06);}
- else if(uMat==3){if(vL.y>uCorte)discard;vec2 g=vec2(atan(vL.x,vL.z+.01)*62.,vL.y*430.);vec2 id=floor(g);float r=h21(id),r2=h21(id+7.7);float alto=.35+.65*r;if(vC.b<.06+.55*r2*(1.-vC.b*.6))discard;if(uShell>0.&&(uShell>alto||length(fract(g)-.5)>.66*(1.15-uShell/alto)))discard;
+ else if(uMat==3){if(vL.y>uCorte.x+uCorte.y*vL.z)discard;for(int i=0;i<2;i++){vec4 q=uPrensa[i];float d=abs(vL.y+q.z*vL.z-q.x+q.w*vL.x*vL.x)/max(q.y+q.w*.45*vL.x*vL.x,1e-4);if(d<(uShell>.26?1.:.72))discard;}vec2 g=vec2(atan(vL.x,vL.z+.01)*62.,vL.y*430.);vec2 id=floor(g);float r=h21(id),r2=h21(id+7.7);float alto=.35+.65*r;if(vC.b<.06+.55*r2*(1.-vC.b*.6))discard;if(uShell>0.&&(uShell>alto||length(fract(g)-.5)>.66*(1.15-uShell/alto)))discard;
   vec3 T=normalize(cross(N,vec3(1.,.2,0.)));vec3 H=normalize(SOL+E);float th=dot(T,H),sp=pow(sqrt(max(0.,1.-th*th)),48.);vec3 a=uPelo*vC.r*(.55+.9*r2)*(.42+.75*uShell);c=lit(a,N,vP,.75,.02,ao*(.45+.55*uShell),sh,.15)+LS*sh*sp*.06*(uPelo*3.+.08)*max(dot(N,SOL),0.);}
  else{vec3 t=texture(tN,vU).xyz*2.-1.;N=bump(N,vP,vU,t,uMat==4?1.1:.8);vec3 a=texture(tA,vU).rgb;c=lit(a,N,vP,uMat==4?.62:.36,uMat==4?.035:.05,ao,sh,uMat==4?.10:.0);}
  o=vec4(outc(c,vP),1.);}`],

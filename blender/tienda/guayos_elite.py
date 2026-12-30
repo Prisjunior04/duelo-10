@@ -52,13 +52,13 @@ MARCO = par([(150, .30), (176, .32), (200, .30)], (6, 8, 5), 2.0, 'r1') + [([(20
 LAZO = par([(94, .60), (58, .52), (22, .60), (2, .50)], (4, 6, 6, 5), 2.2, 'r1') + par([(250, .92), (276, .60), (286, .22)], (3, 6, 4), 1.8, 'r2')
 GUAYOS = dict(
  maestro=P_(maestro, q('#f3ead6', .46), q('#7a1022', .30), q('#7a1022', .45), '#7a1022', '#7a1022', '#5a3a22', '#c9ced6', cordon=6, sinlazo=True, tacos='seis', cana=.098, acolchado=True, piezas=PLIEGUE + FLECO, r1=q('#f3ead6', .46), r2=q('#7a1022', .45)),
- halcon=P_(halcon, q('#f4ecdc', .34), q('#f2b01e', .26), q('#4a3220', .4), '#4a3220', filo='#3a2617', cana=.118, piezas=ALAS, r1=q('#8a5d35', .36), r2=q('#f4ecdc', .36)),
+ halcon=P_(halcon, q('#f4ecdc', .34), q('#f2b01e', .26), q('#4a3220', .4), '#4a3220', filo='#3a2617', cana=.104, piezas=ALAS, r1=q('#8a5d35', .36), r2=q('#f4ecdc', .36)),
  titan=P_(titan, q('#7b8794', .74), q('#23262c', .5), q('#ff7a1a', .5), '#2b2f36', '#ff7a1a', '#17181d', '#ff7a1a', cordon=4, sinlazo=True, tacos='hexa', cana=.134, acolchado=True, piezas=CORREA + TALON + PUNTERA, r1=q('#2b2f36', .66), r2=q('#ff7a1a', .42), r3=q('#3c424b', .5)),
  zarpa=P_(zarpa, q('#11131a', .46), q('#c7ff2e', .25), q('#c7ff2e', .3), '#11131a', '#c7ff2e', filo='#12309c', tacos='triangulo', cana=.112, piezas=NERVIOS, r1=q('#c7ff2e', .40), r2=q('#f2f5ff', .42)),
  telar=P_(telar, q('#1d2b5e', .85), q('#e8553d', .3), q('#f4ead6', .8), '#1d2b5e', '#f4ead6', '#e8553d', '#f4ead6', cana=.138),
  colmena=P_(colmena, q('#1c1712', .42), q('#ffb81f', .18), q('#ffb81f', .3), '#1c1712', '#ffd35a', filo='#1c1712', cordon=5, tacos='hexa', cana=.112, piezas=ESCUDO, r1=q('#ffb81f', .22), r2=q('#1c1712', .30)),
  barrio=P_(barrio, q('#1f5a46', .88), q('#c58a4e', .58), q('#f6efdf', .5), '#1f5a46', '#f6efdf', '#e9dcc0', '#a9713a', cordon=6, tacos='cancha', cana=.096, acolchado=True),
- jaula=P_(jaula, q('#ff5fa2', .60), q('#14121c', .26), q('#14121c', .4), '#14121c', '#ffffff', '#14121c', '#ff5fa2', cordon=5, cana=.120, piezas=TIRANTES, r1=q('#14121c', .24), r2=q('#ffffff', .30)),
+ jaula=P_(jaula, q('#ff5fa2', .60), q('#14121c', .26), q('#14121c', .4), '#14121c', '#ffffff', '#14121c', '#ff5fa2', cordon=5, cana=.104, piezas=TIRANTES, r1=q('#14121c', .24), r2=q('#ffffff', .30)),
  serpiente=P_(serpiente, q('#c9b98a', .34), q('#3c3a22', .30), q('#a3272a', .4), '#3c3a22', '#a3272a', '#2a2917', '#a3272a', cordon=5, tacos='triangulo', cana=.110, piezas=MARCO, r1=q('#3c3a22', .30)),
  tropico=P_(tropico, q('#fbfaf5', .34), q('#ff4f7b', .24), q('#0f7a5a', .35), '#0f7a5a', '#ff4f7b', '#0b5a55', '#ffce2e', cordon=5, tacos='seis', cana=.108, piezas=LAZO, r1=q('#ff4f7b', .30), r2=q('#ffce2e', .3)))
 Gp.GUAYOS.update(GUAYOS)

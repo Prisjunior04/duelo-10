@@ -5,6 +5,7 @@ export const PREMIOS = { victoria: 50, campeonato: 250, reto: 60, anuncio: 100 }
 export const PRECIOS = {
   // accesorios
   acc_cinta: 150, acc_capitan: 200, acc_braga: 220, acc_rodilleras: 280, acc_gorra: 320, acc_casco: 400,
+  acc_banda: 150, acc_pulseras: 150, acc_munequeras: 180, acc_vendas: 180, acc_visera: 200, acc_orejera: 200, acc_aros: 220, acc_rombos: 240, acc_calentadores: 240, acc_laurel: 260, acc_muslera: 260, acc_mangas: 280, acc_deportivas: 280, acc_licra: 300, acc_camiseta: 320, acc_bufanda: 280, acc_panuelo: 300, acc_sensor: 300, acc_gafas: 320, acc_gorro: 340, acc_coderas: 360, acc_espinilleras: 380, acc_mascara: 400,
   // tarjetas de jugador
   tarjeta_lava: 350, tarjeta_hielo: 350, tarjeta_cosmos: 450, tarjeta_real: 600,
   // celebraciones
@@ -14,12 +15,15 @@ export const PRECIOS = {
   // guayos
   bota_retro: 450, bota_hielo: 600, bota_lava: 700, bota_cosmos: 750, bota_real: 900,
   bota_vertice: 450, bota_coral: 500, bota_citrico: 500, bota_vapor: 600, bota_atlas: 600, bota_pixel: 650, bota_turbo: 700, bota_fenix: 800, bota_obsidiana: 800, bota_cromo: 850,
+  bota_maestro: 450, bota_barrio: 450, bota_tropico: 500, bota_telar: 600, bota_halcon: 650, bota_colmena: 650, bota_zarpa: 750, bota_jaula: 800, bota_serpiente: 800, bota_titan: 900,
   // guantes
   guante_clasico: 450, guante_voltio: 600, guante_glaciar: 700, guante_magma: 750, guante_cosmos: 800, guante_real: 950,
   guante_duna: 450, guante_pulso: 500, guante_selva: 500, guante_marea: 600, guante_oxido: 650, guante_boreal: 700, guante_circuito: 750, guante_prisma: 800, guante_titanio: 850, guante_eclipse: 950,
+  guante_centinela: 450, guante_felino: 500, guante_vendaval: 500, guante_bastion: 600, guante_flash: 650, guante_acorazado: 650, guante_origami: 700, guante_telarana: 800, guante_dragon: 850, guante_samurai: 950,
   // balones
   balon_retro: 400, balon_rayo: 550, balon_hielo: 650, balon_lava: 700, balon_galaxia: 800, balon_oro: 1000,
   balon_orbita: 400, balon_ribetes: 450, balon_mosaico: 500, balon_trenza: 550, balon_mareas: 600, balon_jaguar: 600, balon_prisma: 650, balon_radar: 750, balon_cometa: 800, balon_cuarzo: 850,
+  balon_clasico: 400, balon_potrero: 400, balon_playa: 450, balon_alas: 550, balon_brisa: 550, balon_sala: 600, balon_nevada: 600, balon_tricolor: 650, balon_nocturno: 800, balon_copa: 950,
   // uniformes
   kit_clasico: 500, kit_voltio: 650, kit_glaciar: 750, kit_magma: 800, kit_cosmos: 850, kit_real: 1100,
   kit_cebra: 500, kit_arena: 550, kit_monzon: 600, kit_vector: 650, kit_retro90: 700, kit_delta: 700, kit_arlequin: 750, kit_aurora: 800, kit_cobre: 850, kit_eclipse: 1000,
