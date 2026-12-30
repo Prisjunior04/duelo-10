@@ -2,7 +2,7 @@
 
 Juega: https://prisjunior04.github.io/duelo-10/
 
-Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión, estiradas, blocajes y reflejos. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
 
 ## Tienda
 
@@ -102,6 +102,14 @@ Una mejora sube 2 y cuesta 1 punto hasta 40, 2 hasta 60, 3 hasta 75, 4 hasta 90 
 **Desafíos.** Racha de tiros: raso, con efecto y libre. Todos tienen que ser gol. Cada ronda combina más requisitos (potencia, altura, lado, sentido de la curva), sube las exigencias y mejora al arquero. El primer fallo termina la racha y se guarda la mejor. `Medidor` (js/retos.js) deduce el tipo de tiro del recorrido real del balón: altura en el tramo final, metros que se aparta de la recta de salida y velocidad.
 
 **Entrenamiento.** Cinco tiros por ronda a tres zonas de 50, 100 y 150 puntos que cambian de sitio en cada intento; centrarlos da hasta un 50 % más. Registra aciertos, precisión (cercanía media a una zona) y puntos. El arquero puede atajar o quedarse quieto.
+
+**Entrenamientos de portero.** En la misma pantalla de Entrenamiento, con tres niveles cada uno. Los tiros salen del gesto y de la física de siempre (`startShot`), y el jugador solo ataja.
+
+- **Estiradas**: doce tiros repartidos por las seis zonas del arco (bajo, medio y alto, a los dos lados). Dos, tres o cuatro van junto al palo, llevan aro dorado y valen el doble. Mejora Estirada (Agilidad) y Alcance (Colocación).
+- **Blocajes**: un entrenador lanza doce balones y pide atrapar (aro verde) o despejar (naranja; botón Despejar o tecla F). En fácil lo dice antes del lanzamiento, en medio al armarlo y en difícil al soltarlo. Puntúan la acción correcta y el momento de pulsar. Mejora Blocaje (Atajada) y Control.
+- **Reflejos**: catorce tiros de tres tiradores al azar, cada vez más rápidos, con amagos desde el nivel medio. Nada se ataja solo; reaccionar antes da más puntos y adelantarse al tiro, menos. Mejora Reflejos.
+
+`js/entrenos.js` tiene las reglas (tiros, nota de cada parada, premios y marcas) y `js/practica.js` lleva la ronda: los tiradores son el rival y los dos arqueros extra de las escenas, con el campo `libre` para poder estar en cualquier sitio, y cada uno tiene su propio balón. El botón cuenta desde que se pulsa, pero la estirada sale cuando el balón está a .56 s: mientras tanto el arquero da el paso hacia ese lado. Se juega con el arquero y los atributos de la carrera; si no hay carrera, la primera ronda la crea. El premio (`PREMIO`) es experiencia y avance de atributos según el rendimiento: un punto pide 100 de avance por su costo en la carrera, lo que sobra se guarda en `carrera.ent`, y cada nivel entrena hasta 50, 75 o 100.
 
 Durante el partido no hay letreros de gol: festejo de 2 segundos y se sigue. Al terminar se repite la mejor jugada; en Pausa se puede pedir ver además todos los goles y atajadas, solo los goles, o nada. Tocar la pantalla las salta. En la final, después de la copa.
 
@@ -219,7 +227,7 @@ La malla cede con el balón, no con el cuerpo del arquero. Las vallas y el públ
 
 Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publicoGL.js`). Solo aparece en los partidos y nunca cambia nada en ellos: tiene su propio azar, y la misma copa trae siempre a la misma gente.
 
-- **Cantidad** (`aforo`): en la carrera sube con cada copa y cada partido, de 13 a 235 personas; torneo: 46, 96 y 230; duelo rápido: 28; desafíos: 9; entrenamiento de precisión: nadie. Cuanto más importante es el partido, más gente se junta cerca de los arcos.
+- **Cantidad** (`aforo`): en la carrera sube con cada copa y cada partido, de 13 a 235 personas; torneo: 46, 96 y 230; duelo rápido: 28; desafíos: 9; entrenamientos: nadie. Cuanto más importante es el partido, más gente se junta cerca de los arcos.
 - **Lugar** (`reparte`): grupos irregulares, siempre detrás de las vallas y con la zona de detrás de cada arco libre, para no tapar el balón.
 - **Reacciones** (`reacciona`): las llama `js/sonidos.js` con el mismo suceso que suena. Cada grupo anima a uno de los dos o a ninguno, y cada persona tiene su retraso, duración y gesto.
 - **Rendimiento**: un solo modelo con dos niveles de detalle, dibujado en dos llamadas; las poses están en una textura y durante el juego no se crea nada. Si el teléfono va justo, `adapt()` recorta primero el público (balanceo de los lejanos, luego de los cercanos y sombras, luego la mitad de los grupos) y solo después la nitidez del partido.
@@ -247,6 +255,8 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/red.js         malla del arco: tela simulada que choca con el balón y malla hexagonal cosida a ella
     js/ia.js          rival y niveles
     js/retos.js       desafíos y entrenamiento: medición del tiro, requisitos, zonas y puntos
+    js/entrenos.js    estiradas, blocajes y reflejos: tiros, puntos y premios
+    js/practica.js    una ronda de esos entrenamientos: tiradores, balones y fases
     js/mandos.js      aspecto de los mandos del partido y su vista previa
     js/anim.js        mezcla de animaciones, IK de manos, mirada
     js/anatomia.js    topes de cada articulación y medición del esqueleto
@@ -308,6 +318,8 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/trayectoria.mjs`: premios, reputación, logros, carreras anteriores y guardados dañados. No necesita navegador.
 - `node pruebas/museo_flujo.cjs carrera|torneo|guardado [url] [carpeta] [ancho] [alto]`: museo, gala, reputación y pago de los retos con la interfaz real, incluidas las recargas.
 - `node pruebas/rastrero.cjs [url]`: balones que ruedan cerca del arquero después de un rebote; cuenta cuántos recoge y cuántas veces se agacha.
+- `node pruebas/entrenos.mjs`: reglas de los entrenamientos de portero (tiros, puntos, premios y marcas). No necesita navegador.
+- `node pruebas/entrenos_flujo.cjs estiradas|blocajes|reflejos [url] [carpeta] [ancho] [alto] [nivel]`: una ronda completa con los botones reales, resultados, premios guardados y vuelta a los otros modos.
 - `node pruebas/diarios.mjs`: reglas de los retos diarios (progreso, cambio de día, guardado). No necesita navegador.
 - `node pruebas/diarios_flujo.cjs [url] [carpeta]`: resumen del partido y retos con la interfaz real, incluidas recargas y cambio de día.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.

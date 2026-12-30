@@ -58,3 +58,5 @@
 .mv :is(.bot,.m-atq){position:static;transform:none;flex:none}
 @media (max-height:350px){#def.mandos button{font-size:13px}#def.mandos #sj{font-size:15px}}
 @media (max-width:700px){#atq{--b:62px}#atq.mandos button{font-size:12px}}
+/* Despejar solo existe en el entrenamiento de blocajes: usa el marco del botón derecho y su propio icono */
+.mandos #dp{--n:2}.mandos #dp svg{display:block;width:32px;height:30px;stroke-width:3.4;filter:drop-shadow(0 1px 1px #000c)}[data-modo=blocajes] #def.mandos :is(#sj,#dp) span{font-size:14px}[data-modo=blocajes] #def.mandos #sj span{font-size:0}

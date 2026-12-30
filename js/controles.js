@@ -12,7 +12,7 @@ export class Controles {
     });
     const up = e => { if (this.st && this.st.id === e.pointerId) this.reset(); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) Z.addEventListener(n, up);
     for (const b of all('[data-gesto]')) b.addEventListener('pointerdown', e => { e.preventDefault(); api.gesto(b.dataset.gesto); });
-    const tap = (i, f) => $(i).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); tap('dl', () => api.dive(-1)); tap('dr', () => api.dive(1)); tap('sj', () => api.jump());
+    const tap = (i, f) => $(i).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); tap('dl', () => api.dive(-1)); tap('dr', () => api.dive(1)); tap('sj', () => api.jump()); tap('dp', () => api.despeja());
     canvas.addEventListener('pointerdown', e => { this.sw.set(e.pointerId, { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now() }); });
     canvas.addEventListener('pointermove', e => {
       const s = this.sw.get(e.pointerId); if (!s) return;
@@ -22,7 +22,7 @@ export class Controles {
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { this.sw.delete(e.pointerId); });
     addEventListener('keydown', e => {
       if (e.repeat || e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const k = e.key.toLowerCase(); if (G.mode === 'intro' && (k === ' ' || k === 'enter' || k === 'escape')) { e.preventDefault(); api.saque(); return; } if (G.repe) { e.preventDefault(); api.finRep(); return; } if (G.festejo) { e.preventDefault(); api.sigueFestejo(); return; }
-      this.k.add(k); if (k === 'p' || k === 'escape') api.pausa(!G.pausa); if (k === 'c' && G.mode === 'juego') api.camara(); if (k === 'q') api.dive(-1); if (k === 'e') api.dive(1);
+      this.k.add(k); if (k === 'p' || k === 'escape') api.pausa(!G.pausa); if (k === 'c' && G.mode === 'juego') api.camara(); if (k === 'q') api.dive(-1); if (k === 'e') api.dive(1); if (k === 'f') api.despeja();
       if (G.mode !== 'juego') return; if (k === ' ') { e.preventDefault(); if (!api.hasBall()) api.jump(); } api.tecla(k, true); if (TECLAS[k]) api.gesto(TECLAS[k]);
     });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.k.delete(k); api.tecla(k, false); }); addEventListener('blur', () => { this.k.clear(); this.reset(); });
