@@ -2,7 +2,7 @@
 
 Juega: https://prisjunior04.github.io/duelo-10/
 
-Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión, estiradas, blocajes y reflejos. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión, esquinas, estiradas, blocajes y reflejos. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
 
 ## Tienda
 
@@ -102,6 +102,8 @@ Una mejora sube 2 y cuesta 1 punto hasta 40, 2 hasta 60, 3 hasta 75, 4 hasta 90 
 **Desafíos.** Racha de tiros: raso, con efecto y libre. Todos tienen que ser gol. Cada ronda combina más requisitos (potencia, altura, lado, sentido de la curva), sube las exigencias y mejora al arquero. El primer fallo termina la racha y se guarda la mejor. `Medidor` (js/retos.js) deduce el tipo de tiro del recorrido real del balón: altura en el tramo final, metros que se aparta de la recta de salida y velocidad.
 
 **Entrenamiento.** Cinco tiros por ronda a tres zonas de 50, 100 y 150 puntos que cambian de sitio en cada intento; centrarlos da hasta un 50 % más. Registra aciertos, precisión (cercanía media a una zona) y puntos. El arquero puede atajar o quedarse quieto.
+
+**Esquinas.** Una diana de red en cada esquina del arco rival y veinte intentos para meter un gol en las cuatro; termina al completarlas. Cuenta que el centro del balón cruce la línea dentro del aro, aunque antes toque al arquero o un palo. La marca es el número de esquinas y, con las cuatro, los intentos. Reglas y dibujo en `js/dianas.js`; prueba: `node pruebas/esquinas.cjs [url] [carpeta]`.
 
 **Entrenamientos de portero.** En la misma pantalla de Entrenamiento, con tres niveles cada uno. Los tiros salen del gesto y de la física de siempre (`startShot`), y el jugador solo ataja.
 

@@ -12,7 +12,7 @@ const semilla = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ 
 /** Gente según la copa. `total`: personas · `cerca`: qué parte se junta junto a las porterías · `final`: bufandas y más hinchas.
     Carrera: crece con cada una de las veinte copas y un poco en cada partido; la final siempre es el día grande. Torneo: cuartos, semifinal y final */
 export function aforo(p) {
-  if (!p || p.modo === 'precision' || esEntreno(p.modo)) return { total: 0, cerca: 0, final: false };
+  if (!p || p.modo === 'precision' || p.modo === 'esquinas' || esEntreno(p.modo)) return { total: 0, cerca: 0, final: false };
   const final = p.ronda === 2; if (p.modo === 'desafio') return { total: 9, cerca: .3, final: false }; if (p.modo === 'duelo') return { total: 28, cerca: .4, final: false };
   if (p.modo === 'torneo') return { total: [46, 96, 230][p.ronda], cerca: [.45, .6, .72][p.ronda], final };
   const t = p.t || 0, i = p.i || 0, n = 13 + t * 4.4 + i * (1.5 + t * .3); return { total: Math.round(Math.min(MAX, final ? n * 1.6 + 34 : n)), cerca: clamp(.32 + t * .018 + (final ? .15 : 0), 0, .74), final };

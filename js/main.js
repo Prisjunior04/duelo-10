@@ -23,6 +23,7 @@ import * as Y from './trayectoria.js';
 import { ESCENAS, encuadra } from './escenas.js';
 import { Menus } from './menus.js';
 import { Reto } from './retos.js';
+import { Esquinas, pinta as pintaDianas } from './dianas.js';
 import { Practica } from './practica.js';
 import { esEntreno, premia as premiaEntreno } from './entrenos.js';
 import { Tienda } from './tienda.js';
@@ -48,7 +49,7 @@ const tienda = new Tienda(store), uid = () => Date.now().toString(36) + '-' + Ma
 let diario = D.nuevo(), hecho = [];
 /** premios, temporadas y reputación (trayectoria.js); `fama`: lo que cambió con el último partido */
 let tray = Y.nueva(), fama = null;
-const esReto = p => !!p && (p.modo === 'desafio' || p.modo === 'precision' || esEntreno(p.modo));
+const esReto = p => !!p && (p.modo === 'desafio' || p.modo === 'precision' || p.modo === 'esquinas' || esEntreno(p.modo));
 /** entrenamiento de portero en marcha (practica.js): el jugador solo ataja y los tiradores los mueve la práctica */
 const practica = () => reto && reto.guarda ? reto : null, sinReto = () => { if (practica()) reto.sal(); reto = null; };
 /** `racha`: atajadas seguidas ahora mismo · `mejor`: la racha más larga · `vpar`: km/h del tiro más fuerte detenido · `angulo`: atajadas arriba, junto al palo */
@@ -162,9 +163,9 @@ function limpia() { G.pausa = son.enPausa = false; son.limpia(); G.repe = null; 
 const piezas = {
   get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get st() { return st; }, G, store, sirve: () => { G.tuvo = false; serve(A); }, avisa: (s, ms) => toast(s, ms), pinta: r => ui.reto(r),
   /** `suave` 0..1: por debajo de fácil, para las primeras rondas y para entrenar */
-  nivel(d, suave) { const q = perfil(arquero(P.rival), d); if (P.modo === 'precision') { q.mu *= 1.2; q.vel *= .85; q.apr = 0; } q.mu *= 1 + .4 * suave; q.noise *= 1 + .3 * suave; q.vel *= 1 - .2 * suave; q.skill *= 1 - .1 * suave; ia.set(q); ia.solo = true; ia.quieto = P.modo === 'precision' && P.arquero === 'quieto'; },
+  nivel(d, suave) { const q = perfil(arquero(P.rival), d); if (P.modo !== 'desafio') { q.mu *= 1.2; q.vel *= .85; q.apr = 0; } q.mu *= 1 + .4 * suave; q.noise *= 1 + .3 * suave; q.vel *= 1 - .2 * suave; q.skill *= 1 - .1 * suave; ia.set(q); ia.solo = true; ia.quieto = P.modo !== 'desafio' && P.arquero === 'quieto'; },
   exito() { son.acierto(); G.hype = 1; G.flash = .25; vib([40, 40, 90]); },
-  fin(r) { ui.monedas([]); G.mode = 'fin'; G.live = false; tiro.cancela(); ctl.reset(); $('toast').className = ''; son.finReto(r.record); for (const k of [A, B]) { k.has = k.pies = false; k.shot = k.carga = k.puesto = null; } document.body.className = 'fin'; ui.finReto(r); if (r.record || r.tipo === 'precision' && r.aciertos > 2) festeja(A, .3); else A.play('lamento', { fade: .3 }); }
+  fin(r) { ui.monedas([]); G.mode = 'fin'; G.live = false; tiro.cancela(); ctl.reset(); $('toast').className = ''; son.finReto(r.record); for (const k of [A, B]) { k.has = k.pies = false; k.shot = k.carga = k.puesto = null; } document.body.className = 'fin'; ui.finReto(r); if (r.record || r.completo || r.tipo === 'precision' && r.aciertos > 2) festeja(A, .3); else A.play('lamento', { fade: .3 }); }
 };
 /** lo mismo para los entrenamientos de portero. Los tiros salen del gesto y de la física de siempre */
 const piezasP = {
@@ -192,7 +193,7 @@ async function start(p, parcial) {
   document.body.dataset.modo = p.modo; ui.marcador(p); hud(); if (esReto(p)) { G.mode = 'intro'; saque(); return true; } G.foco = -1; G.esc = ESCENAS[p.ronda === 2 ? 'final' : p.deci ? 'semi' : 'previa']; G.escT = 0; enEscena = [A, B]; G.esc.arma(enEscena, G.X, st.linea); ball.p = G.X.balon.slice(); G.mode = 'intro'; document.body.className = 'intro'; ui.presenta(p, G.esc.dur); son.presenta(p.entra && !parcial, p.ronda === 2); return true;
 }
 /** fin de la presentación (sola o porque el jugador la salta) */
-function saque() { if (G.mode !== 'intro') return; const s = G.score, c = G.clock, g = G.gold; limpia(); G.score = s; G.clock = c; G.gold = g; G.mode = 'juego'; document.body.className = 'juego'; hud(); if (G.gold) toast('Gol de oro: el próximo gana'); else if (clima.c.di && !esReto(P)) toast(clima.c.di, 2600); son.comienza(esReto(P)); if (esEntreno(P.modo)) { reto = new Practica(P, piezasP); return; } serve(A); if (esReto(P)) { reto = new Reto(P.modo, piezas); return; } guardaParcial(); if (G.score[0] !== G.score[1] && (G.gold || P.regla === 'goles' && Math.max(...G.score) >= P.meta)) finish(); }          // un partido guardado justo en el gol decisivo ya está terminado
+function saque() { if (G.mode !== 'intro') return; const s = G.score, c = G.clock, g = G.gold; limpia(); G.score = s; G.clock = c; G.gold = g; G.mode = 'juego'; document.body.className = 'juego'; hud(); if (G.gold) toast('Gol de oro: el próximo gana'); else if (clima.c.di && !esReto(P)) toast(clima.c.di, 2600); son.comienza(esReto(P)); if (esEntreno(P.modo)) { reto = new Practica(P, piezasP); return; } serve(A); if (esReto(P)) { reto = P.modo === 'esquinas' ? new Esquinas(piezas) : new Reto(P.modo, piezas); return; } guardaParcial(); if (G.score[0] !== G.score[1] && (G.gold || P.regla === 'goles' && Math.max(...G.score) >= P.meta)) finish(); }          // un partido guardado justo en el gol decisivo ya está terminado
 /** el torneo se guarda durante el partido: cerrar el juego no borra el marcador */
 function guardaParcial() {
   if (!P || !['juego', 'gol'].includes(G.mode)) return;
@@ -459,6 +460,7 @@ function render() {
   RX.bind(1, tex.cielo); RX.sky(); RX.bind(1, tex.arboles); { const t = RX.use('arbol'); gl.uniform3fv(t.uCam2, G.cam.eye); } if (!estad) RX.drawTrees(arboles); if (gente && (G.mode !== 'campeon' || G.repe)) publico.vallas();
   if (gq.lvl > 0) for (const o of nets) netS(o);
   nets.forEach((o, i) => { if (!(tras[i] && juego)) netD(o, .95); }); nets.forEach((o, i) => { if (!tras[i] || !juego) return; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); goalD(o, 1); gl.depthMask(true); gl.disable(gl.BLEND); netD(o, G.vista === 'travesano' ? .8 : .22); });          // tu arco, visto desde atrás: marco blanco sólido y malla clara que deja ver la jugada; desde arriba la malla se ve entera
+  if (reto && reto.L && G.mode === 'juego') pintaDianas(RX, reto.L, st);
   if (reto && G.mode === 'juego' && reto.zonas.length) for (const z of reto.zonas) RX.zona([z.x, z.y, -st.linea - .02], z.r, COLOR_ZONA[z.i], z.i + 1, reto.dado === z ? reto.luz : 0, reto.fase === 'pausa' && reto.dado !== z ? .45 : 1);
   if (X.confeti !== undefined && G.escT > X.confeti) RX.confeti([0, 0, .8], G.escT - X.confeti); if (F.noche > 0) { RX.brillo(3.4, .85); RX.brillo(.9, .5); }
   if (G.fx && fxE && !G.repe && equipo.ya(fxE)) { const e = clamp(V.dist(G.cam.eye, G.fx.p) * .13, 1, 1.9); RX.destello(equipo.ya(fxE).tex[0], G.fx.p, G.fx.t / DURA, e, GIRAN[fxE], GIRAN[fxE]); const u = RX.use('solido'); gl.depthFunc(gl.LEQUAL); gl.uniform1f(u.uAlpha, 1); gl.uniformMatrix4fv(u.uM, false, bm); pintaBalon(u); gl.depthFunc(gl.LESS); }          // el balón se repinta encima: el destello nunca lo tapa
