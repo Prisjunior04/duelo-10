@@ -6,6 +6,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 from PIL import ImageDraw
+from scipy.ndimage import gaussian_filter
 import balones as Bal
 _s = importlib.util.spec_from_file_location('arqueros', os.path.join(BL, '01_arqueros.py')); G = importlib.util.module_from_spec(_s); _s.loader.exec_module(G)
 from pinturas import fbm
@@ -105,8 +106,15 @@ def mano(H, J, s, E):
     bm = bmesh.new(); dl = bm.verts.layers.deform.new(); ul = bm.loops.layers.uv.new('UV')
     for pol, alto, _ in E['f'](S): placa(bm, dl, ul, bvh, kd, src, (w, sdv, fd, pn), pol, alto, E['plano'], uv)
     # muñequera: lengüeta con hebilla sobre el dorso
-    for pol, h in ((mm((-24, -52), (22, -52), (26, -36), (22, -20), (-24, -20)), 2.6), (mm((-13, -46), (9, -46), (11, -36), (9, -26), (-13, -26)), 4.6)): placa(bm, dl, ul, bvh, kd, src, (w, sdv, fd, pn), pol, h, False, uv)
+    for pol, h, *_ in CIERRES[E.get('cierre', 'clasico')]: placa(bm, dl, ul, bvh, kd, src, (w, sdv, fd, pn), pol, h, False, uv)
     pl = G.finish(bm, f'placas_{s}', bpy.data.materials['guantes'], H); return base, pl, alta, S
+# cierres: (contorno en mm, alto, color que lleva: None = el de la tira, 'h' = hebilla, 'v' = vivo)
+CIERRES = dict(
+ clasico=((mm((-24, -52), (22, -52), (26, -36), (22, -20), (-24, -20)), 2.6, None), (mm((-13, -46), (9, -46), (11, -36), (9, -26), (-13, -26)), 4.6, 'h')),
+ punto=(),
+ doble=((mm((-26, -33), (24, -33), (27, -25), (24, -17), (-26, -17)), 2.8, None), (mm((-27, -55), (20, -55), (23, -47), (20, -39), (-27, -39)), 2.8, None), (mm((4, -30), (17, -30), (19, -25), (17, -20), (4, -20)), 4.6, 'h'), (mm((-20, -52), (-7, -52), (-5, -47), (-7, -42), (-20, -42)), 4.6, 'h')),
+ cruzado=((mm((-27, -55), (-15, -57), (26, -23), (22, -15), (12, -16)), 2.6, None), (mm((27, -55), (15, -57), (-26, -23), (-22, -15), (-12, -16)), 3.6, 'v'), (mm((-8, -36), (0, -44), (8, -36), (0, -28)), 5.4, 'h')),
+ ancho=((mm((-28, -57), (17, -57), (27, -47), (27, -27), (17, -17), (-28, -17)), 3.0, None), (mm((-22, -51), (12, -51), (20, -43), (20, -40), (-22, -40)), 4.4, 'v'), (mm((-22, -35), (20, -35), (20, -31), (12, -23), (-22, -23)), 4.4, 'h')))
 def dentro(A_, B_, pol, sup=1):
     """máscara suave de un polígono en metros sobre la rejilla (a, b) del dorso"""
     im = Image.new('L', (W * 2, HH * 2)); f = lambda p: ((.5 + .5 * (p[0] + .115) / .25) * W * 2, (1 - (p[1] + .09) / .32) * HH * 2); ImageDraw.Draw(im).polygon([f(p) for p in pol], fill=255); return np.asarray(im.resize((W, HH), Image.BOX), np.float32) / 255
@@ -143,10 +151,19 @@ def pinta_guante(n, E, S):
         if E[gr][2] < .5: C[:] = mezcla(C, m, C * (.80 + .4 * n1)[..., None]); h += m * n1 * (2.2 if E['plano'] and f == 'magma' else .5)
         else: M[..., 0] += m * (n1 - .5) * .25
     # muñequera elástica, tira y hebilla
-    wr = b < -.010; pon(wr, E['correa']); h += wr * .35 * np.sin(a * 2100); st = ss(-.013, -.016, b) * ss(-.060, -.057, b); pon(st, E['correa']); C[:] = mezcla(C, st, rgb(E['correa'][0]) * 1.25 + 6)
-    for y in (-.0205, -.0525): pon(st * ss(.0019, .0010, np.abs(b - y)), E['v'])
-    te = (np.sin(a * 1700) * np.sin(b * 1700)) * st; h += te * .5; heb = dentro(a, b, mm((-13, -46), (9, -46), (11, -36), (9, -26), (-13, -26))); pon(heb, (E['hebilla'], *E['p'][1:])); h -= heb * ss(.35, .6, np.sin(a * 1500)) * .8
-    from scipy.ndimage import gaussian_filter; mapas('guante_' + n, C, normal(gaussian_filter(h, .6), 1.1), M[..., 0], M[..., 1], M[..., 2])
+    if E.get('cierre', 'clasico') == 'clasico':
+        wr = b < -.010; pon(wr, E['correa']); h += wr * .35 * np.sin(a * 2100); st = ss(-.013, -.016, b) * ss(-.060, -.057, b); pon(st, E['correa']); C[:] = mezcla(C, st, rgb(E['correa'][0]) * 1.25 + 6)
+        for y in (-.0205, -.0525): pon(st * ss(.0019, .0010, np.abs(b - y)), E['v'])
+        te = (np.sin(a * 1700) * np.sin(b * 1700)) * st; h += te * .5; heb = dentro(a, b, mm((-13, -46), (9, -46), (11, -36), (9, -26), (-13, -26))); pon(heb, (E['hebilla'], *E['p'][1:])); h -= heb * ss(.35, .6, np.sin(a * 1500)) * .8
+    elif E['cierre'] == 'punto':          # sin tira: manga de punto acanalado con dos anillos de color
+        wr = b < -.010; pon(wr, E['correa']); ca = .5 + .5 * np.sin(a * 2 * math.pi / .0052); h += wr * ca * 1.5; C *= (1 - .22 * wr * (1 - ca))[..., None]
+        for y, w in ((-.0185, .0032), (-.0640, .0045), (-.0560, .0012)): pon(wr * ss(w, w - .0006, np.abs(b - y)), E['v'])
+    else:
+        wr = b < -.010; pon(wr, E['correa']); h += wr * .35 * np.sin(a * 2100); C[:] = np.where(wr[..., None], C * .82, C); pon(wr * ss(.0014, .0008, np.abs(b + .0125)), E['v']); pon(wr * ss(.0014, .0008, np.abs(b + .0635)), E['v'])
+        for pol, _, k in CIERRES[E['cierre']]:
+            m = dor * dentro(a, b, pol); q = (E['hebilla'], *E['p'][1:]) if k == 'h' else E['v'] if k == 'v' else E['correa']; pon(m, q); C[:] = mezcla(C, m, rgb(q[0]) * (1. if k else 1.25) + (0 if k else 6)); h = h * (1 - m) + m * ((np.sin(a * 1700) * np.sin(b * 1700)) * .5 if k != 'h' else ss(.35, .6, np.sin(a * 1500)) * -.8)
+            bo = m - gaussian_filter(m, 3.2); pon(ss(.10, .30, bo) * m, E['v'] if not k else E['correa'], .8)
+    mapas('guante_' + n, C, normal(gaussian_filter(h, .6), 1.1), M[..., 0], M[..., 1], M[..., 2])
 def paneles_2d(a, b, n, s, caja=(-.06, .07, -.02, .19)): from scipy.spatial import cKDTree; r = np.random.default_rng(s); P = np.stack([r.uniform(*caja[:2], n * 3), r.uniform(*caja[2:], n * 3)], 1); d = cKDTree(P).query(np.stack([a, b], -1), 2)[0]; return d[..., 1] - d[..., 0]
 
 # ---------- guayos ----------
@@ -258,7 +275,7 @@ def pinta_bota(n, E):
     gr = np.sin(l * 330) * np.sin(v * 330); h += (l > .62) * (e < .30) * ss(.1, .5, gr) * (.9 if dib != 'cuero' else 0)
     for (a_, b_), q in (((0, .025), E['suela']), ((.0, .0), E['vivo'])): pass
     pon(v < .03, E['suela']); pon((l < .02) & (np.abs(v - .5) < .1), E['vivo']); pon((l > .975) & (np.abs(v - .5) < .1), (dict(b_real='#ffffff', b_hielo='#ffffff', b_retro='#f7f0de').get(n, E['vivo'][0]), .75, 0, 0))
-    from scipy.ndimage import gaussian_filter; mapas('bota_' + n[2:], C, normal(gaussian_filter(h, .6), 1.0), M[..., 0], M[..., 1], M[..., 2])
+    mapas('bota_' + n[2:], C, normal(gaussian_filter(h, .6), 1.0), M[..., 0], M[..., 1], M[..., 2])
 
 def sombra(objs, extra=()):
     """oclusión por vértice en el alfa del color, igual que en 01_arqueros.py"""

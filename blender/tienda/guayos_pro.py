@@ -21,7 +21,7 @@ CUELLO = _c((0, 88), (.04, 87), (.10, 77), (.20, 66), (.28, 67), (.36, 82), (.42
 NS, NU, PL = 42, 13, .0052
 VH = np.r_[0, .035, .075, .105, .112, .128, np.linspace(.134, .5, NU)]          # reparto de la textura en medio contorno: suela, canto y empeine
 ANILLO = np.r_[VH, 1 - VH[-2:0:-1]]; NR = len(ANILLO); ALTO = .80          # la franja de arriba de la textura guarda cuello, cordones, tacos y forro
-Z_ = {'cordon': (.60, .91), 'taco': (.70, .91), 'filo': (.80, .91), 'forro': (.92, .91)}
+Z_ = {'cordon': (.60, .88), 'taco': (.70, .88), 'filo': (.80, .88), 'forro': (.92, .88), 'r1': (.60, .974), 'r2': (.73, .974), 'r3': (.88, .974)}
 def estaciones():
     """más cortes en la punta, el talón y la boca del guayo"""
     t = np.linspace(0, 1, 400); d = 1 + 2.4 * np.exp(-(t / .06) ** 2) + 2.6 * np.exp(-((t - 1) / .06) ** 2) + 1.1 * np.exp(-((t - .38) / .10) ** 2); c = np.r_[0, np.cumsum((d[1:] + d[:-1]) / 2)]; return np.interp(np.linspace(0, 1, NS), c / c[-1], t)
@@ -38,6 +38,12 @@ def medio(u, lado):
     for l_, x, z, fo in P: h = float(1 - ss(0, .22, np.float64(u))); o.append((l_ + h * (.0065 * math.exp(-((z - .070) / .020) ** 2) - .0025 * math.exp(-((z - .034) / .016) ** 2) + .004 * float(ss(.030, .014, np.float64(z)))), x, z, fo))          # talón anatómico
     return o
 def horma(): U = estaciones(); return U, np.array([(lambda a, b: a + b[-2:0:-1])(medio(u, 1), medio(u, -1)) for u in U])          # [corte, punto, (largo, ancho, alto, forro)]
+HOJAS = ((.075, -14, -.30, 1), (.075, 19, .30, 1), (.205, -17, .30, 1), (.205, 25, -.30, 1), (.585, -26, .45, .95), (.580, 37, -.45, .95), (.690, -33, .30, 1), (.690, 36, -.30, 1), (.655, 4, 0, .8), (.800, -32, .15, .95), (.800, 23, -.35, .95), (.885, -20, 0, .85))
+SEIS = ((.090, -14, 0, 1), (.090, 20, 0, 1), (.590, -24, 0, 1), (.590, 34, 0, 1), (.780, -30, 0, .95), (.770, 26, 0, .95))
+# huella: (largo, ancho en mm, giro, tamaño) · taco: (estirado, estrechado, lados, radio de la punta, radio de la base)
+HUELLA = dict(hoja=HOJAS, seis=SEIS, triangulo=HOJAS, hexa=((.080, -15, 0, 1), (.080, 20, 0, 1), (.215, -18, 0, .9), (.215, 26, 0, .9), (.575, -24, 0, 1), (.575, 35, 0, 1), (.690, -32, 0, 1), (.690, 35, 0, 1), (.800, -30, 0, .95), (.800, 20, 0, .95)),
+              cancha=tuple((u, x + (4 if i % 2 else -4), 0, 1) for i, u in enumerate((.055, .115, .175, .235, .54, .60, .66, .72, .78, .84, .90)) for x in ((-14, 3, 20) if u < .3 else (-28, -9, 10, 29) if u < .75 else (-29, -11, 8))))
+TACO = dict(hoja=(1.55, .58, 8, .0050, .0092), seis=(1, 1, 12, .0052, .0098), triangulo=(1.25, .92, 3, .0062, .0112), hexa=(1.05, 1.05, 6, .0058, .0096), cancha=(1, 1, 6, .0034, .0050))
 def bota(H, J, s, E):
     a, b = np.array(J[f'foot_{s}']), np.array(J[f'ball_{s}']); ax = b - a; ax[2] = 0; ax /= np.linalg.norm(ax); sd = np.array([-ax[1], ax[0], 0]); mi = 1 if s == 'l' else -1; ankle = a[2]; gi = {n: i for i, n in enumerate(H.names)}; lb = float(np.dot(b - a, ax)); smooth = lambda p, q, x: float(ss(p, q, np.float64(x)))
     U, S = horma(); bm = bmesh.new(); dl = bm.verts.layers.deform.new(); ul = bm.loops.layers.uv.new('UV')
@@ -65,8 +71,8 @@ def bota(H, J, s, E):
             if hueso: v[dl][gi[hueso]] = 1
             for c in v.link_loops: c[ul].uv = q
     # cuello de punto: ajustado al tobillo, con el borde doblado hacia dentro
-    N, top = 20, E.get('cana', .112); an = None
-    for j, (z, rx, ry, dz) in enumerate(((.052, .0325, .0540, .0), (.080, .0350, .0570, .3), (top, .0335, .0475, 1), (top + .0012, .0310, .0450, 1), (top - .014, .0295, .0435, 1), (.066, .0290, .0460, 0))):
+    N, top = 20, E.get('cana', .112); an = None; gr = .0035 if E.get('acolchado') else 0; an_ = float(ss(.112, .150, np.float64(top))) * .004
+    for j, (z, rx, ry, dz) in enumerate(((.052, .0325, .0540, .0), (.080, .0350, .0570, .3), (top - gr, .0335 + gr + an_, .0475 + gr + an_, 1), (top + .0012, .0310 + an_, .0450 + an_, 1), (top - .014, .0295, .0435, 1), (.066, .0290, .0460, 0))):
         q = []
         for r in range(N): t = 2 * math.pi * r / N; l = -.0105 + .0045 * dz + ry * math.cos(t); x = .0060 + rx * math.sin(t); zz = z + dz * (.006 * math.cos(t) + .004 * math.cos(2 * t)); v = bm.verts.new(en(l, x, zz)); pesos(v, l, zz); q.append(v)
         if an:
@@ -77,9 +83,9 @@ def bota(H, J, s, E):
     pinta([], None); f = bm.faces.new(an)
     for c in f.loops: c[ul].uv = Z_['forro']
     # tacos de hoja: dos pares en el talón y ocho delante, orientados para frenar y girar
-    for u, x, g, k in ((.075, -14, -.30, 1), (.075, 19, .30, 1), (.205, -17, .30, 1), (.205, 25, -.30, 1), (.585, -26, .45, .95), (.580, 37, -.45, .95), (.690, -33, .30, 1), (.690, 36, -.30, 1), (.655, 4, 0, .8), (.800, -32, .15, .95), (.800, 23, -.35, .95), (.885, -20, 0, .85)):
-        l = L0 + LL * u; zb = float(BASE(u)) + .0016; p = en(l, x / 1000, zb / 2); M_ = Matrix.Translation(p) @ Matrix.Rotation(math.atan2(ax[1], ax[0]) + g * mi, 4, 'Z') @ Matrix.Diagonal((1.55 * k, .58 * k, 1, 1)); h = f'ball_{s}' if u > .55 else f'foot_{s}'
-        v = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=.0050, radius2=.0092, depth=zb, matrix=M_)['verts']; pinta(v, Z_['taco'], h)
+    for u, x, g, k in HUELLA[E.get('tacos', 'hoja')]:
+        l = L0 + LL * u; zb = float(BASE(u)) + .0016; h = f'ball_{s}' if u > .55 else f'foot_{s}'; tp, (sx, sy, seg, r1, r2) = E.get('tacos', 'hoja'), TACO[E.get('tacos', 'hoja')]; p = en(l, x / 1000, zb / 2); M_ = Matrix.Translation(p) @ Matrix.Rotation(math.atan2(ax[1], ax[0]) + g * mi, 4, 'Z') @ Matrix.Diagonal((sx * k, sy * k, 1, 1))
+        v = bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=zb, matrix=M_)['verts']; pinta(v, Z_['taco'], h)
         for w in v:
             if w.co.z < zb * .5:
                 for c in w.link_loops: c[ul].uv = Z_['filo']
@@ -98,9 +104,27 @@ def bota(H, J, s, E):
     n = E.get('cordon', 0)
     for i in range(n):          # cordones planos y finos, en paralelo y muy pegados al empeine
         u = .475 + .165 * i / (n - 1); l = L0 + LL * u; cx = float(MED(u) + LAT(u)) / 2 * .55 - .002; tubo([sobre(l + .003 * q, cx + .0155 * q, .0008 + .0006 * (1 - q * q)) for q in np.linspace(-1, 1, 5)], .0027, 5, .42)
-    if n:
+    if n and not E.get('sinlazo'):
         u = .475; l = L0 + LL * u; c0 = sobre(l, float(MED(u) + LAT(u)) / 2 * .55 - .002, .003)
         for g in (-1, 1): tubo([c0 + Vector(ax * (.008 * math.sin(t)) + sd * g * .0125 * (1 - math.cos(t)) + np.array((0, 0, -.0075 * math.sin(t / 2) ** 2))) for t in np.linspace(0, 2 * math.pi * .94, 8)], .0014, 4)
+    # piezas de goma o cuero sobre la capellada. cada una es una banda: puntos (mm desde el talón, vuelta) con vuelta -1 = suela por fuera, 0 = empeine y 1 = suela por dentro
+    piel_ = RegularGridInterpolator((U, np.r_[ANILLO, 1]), np.concatenate([S, S[:, :1]], 1)[..., :3])
+    def banda(P, an, al, color, puntas=True, sub=5):
+        P = np.array(P, float); t = np.r_[0, np.cumsum(np.hypot(np.diff(P[:, 0]) / 50, np.diff(P[:, 1])))]; m = (len(P) - 1) * sub + 1 if len(P) > 2 else 6; T = np.linspace(0, t[-1], m); I = PchipInterpolator(t, P)(T); an = np.interp(T, np.linspace(0, t[-1], len(np.atleast_1d(an))), np.atleast_1d(an)) / 1000; al = np.interp(T, np.linspace(0, t[-1], len(np.atleast_1d(al))), np.atleast_1d(al)) / 1000; F = []
+        for x, w in I: q = bvh.find_nearest(en(*piel_((np.clip(x / (LL * 1000), 0, 1), .5 + .366 * np.clip(w, -1, 1)))[:3])); F.append((q[0], q[1]))
+        ant = None; vs = []
+        for i, (p, n_) in enumerate(F):
+            d = (F[min(i + 1, m - 1)][0] - F[max(i - 1, 0)][0]).normalized(); sd_ = n_.cross(d).normalized(); fila = []; pt_ = .35 if puntas and i in (0, m - 1) else 1
+            for k, h_ in ((-1, -.35), (-.98, .6), (-.72, 1), (0, 1.12), (.72, 1), (.98, .6), (1, -.35)):
+                q = bvh.find_nearest(p + sd_ * k * an[i] * pt_ / 2); v = bm.verts.new(q[0] + q[1] * (al[i] * h_ * pt_ if h_ > 0 else -.0006)); j = kd.find(q[0])[1]
+                for g, x in src[j].items(): v[dl][g] = x
+                fila.append(v)
+            vs += fila
+            if ant: [bm.faces.new([ant[k], ant[k + 1], fila[k + 1], fila[k]]) for k in range(6)]
+            else: bm.faces.new(fila)
+            ant = fila
+        bm.faces.new(ant[::-1]); pinta(vs, Z_[color])
+    for b_ in E.get('piezas', ()): banda(*b_)
     for f in bm.faces: f.smooth = True
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return G.finish(bm, f'bota_{s}', bpy.data.materials['botas'], H)
 
@@ -180,6 +204,8 @@ def pinta(n, E):
     # franja de piezas: cuello de punto, cordones, tacos y forro
     fr = ~c.casco; U, V = c.Uu, c.Vv; k = fr & (U < .5); pu = np.sin(U * 2 * math.pi * 150) * .5 + .5; c.pinta(k, q(E['punto'], .92)); c.C *= np.where(k, .86 + .22 * pu, 1.)[..., None]; c.h += k * pu * 1.3; c.pinta(k & (V > .955), E['vivo'])
     for a, b_, t in ((.55, .65, q(E['hilo'], .7)), (.65, .75, E['suela']), (.75, .86, q(E['filo'], .25)), (.86, 1, q(E['forro'], .9))): c.pinta(fr & (U >= a) & (U < b_), t)
+    for i, k in enumerate(('r1', 'r2', 'r3')):          # muestras de color de las piezas en relieve
+        if k in E: a, b_ = ((.5, .665), (.665, .80), (.80, 1))[i]; m = fr & (U >= a) & (U < b_) & (V > .945); c.pinta(m, E[k]); c.h *= ~m
     mapas('bota_' + n, c.C, normal(gaussian_filter(c.h, .55), 1.), c.M[..., 0], c.M[..., 1], c.M[..., 2])
 def hace(n):
     E = GUAYOS[n]; pinta(n, E); rig, H, J = Eq.esqueleto(); bpy.data.materials.new('botas'); L = [bota(H, J, s, E) for s in 'lr']
