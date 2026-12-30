@@ -10,6 +10,7 @@ const trae = async (u, como) => { const r = await fetch(RUTA + u); if (!r.ok) th
 /** luz de cada estadio: horizonte, cenit, suelo, color del sol y estrellas */
 export const TEMAS = {
   volcan: { h: [.95, .30, .10], c: [.10, .025, .05], s: [.032, .024, .022], l: [1.06, .86, .72], e: .25 }, orbital: { h: [.10, .06, .34], c: [.004, .004, .030], s: [.012, .015, .050], l: [.86, .90, 1.06], e: 1 },
+  catedral: { h: [.72, .80, .88], c: [.20, .38, .66], s: [.17, .155, .135], l: [1.02, .98, .92], e: 0 }, nova: { h: [.10, .13, .30], c: [.008, .012, .040], s: [.040, .046, .060], l: [.92, .97, 1.08], e: .6 }, puerto: { h: [1.0, .66, .42], c: [.13, .34, .66], s: [.36, .27, .16], l: [1.12, .97, .78], e: 0 },
   palacio: { h: [.98, .72, .44], c: [.16, .36, .72], s: [.42, .31, .17], l: [1.08, .98, .84], e: 0 }, glaciar: { h: [.66, .86, .98], c: [.07, .24, .56], s: [.62, .74, .84], l: [.96, 1.0, 1.06], e: .15 }
 };
 export class Equipo {
@@ -24,7 +25,7 @@ export class Equipo {
     if (cat === 'guante' || cat === 'bota' || cat === 'acc') { const [g, tex] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), this.mapas(id)]); return { g, tex, en: new Map() }; }
     if (cat === 'kit') { const [c, m] = await Promise.all([foto(id + '_c'), foto(id + '_m')]); return { tex: [RX.texture(c), RX.texture(m, { srgb: false })] }; }
     if (cat === 'efecto') return { tex: [RX.texture(await foto('destello_' + clave))] };
-    if (cat === 'estadio') return { mallas: (await trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB)).meshes.map(RX.mesh), tex: [], tema: TEMAS[clave] };
+    if (cat === 'estadio') { const [g, b, h] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), trae(`modelos/${id}.bin`, 'arrayBuffer'), foto('hinchas')]), t = RX.texture(h), o = RX.hinchada(b); return { mallas: [...g.meshes.map(RX.mesh)], hinchas: { ...o, tex: t }, tex: [t], tema: TEMAS[clave], suelta: o }; }
     if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
     if (cat === 'mandos') return { clave, img: await Promise.all(TIRAS.map(async t => { const i = await foto(`${clave}_${t}`, 'mandos'); if (i.decode) await i.decode().catch(() => {}); return i; })) };          // se guardan las imágenes para que el navegador no las suelte en mitad del partido
     if (cat === 'tarjeta') await foto(id); return {};
@@ -46,7 +47,7 @@ export class Equipo {
     return l;
   }
   /** libera lo que no está puesto ni a la vista */
-  poda(vivos, modelo) { for (const [id, q] of this.r) { if (!q.d) continue; if (vivos.has(id)) { if (q.d.en) for (const [k, e] of q.d.en) if (k !== modelo) { this.RX.suelta([...e.parts, ...e.lod], []); q.d.en.delete(k); } continue; } const d = q.d, m = []; if (d.malla) m.push(d.malla); if (d.mallas) m.push(...d.mallas); if (d.en) for (const e of d.en.values()) m.push(...e.parts, ...e.lod); this.RX.suelta(m, d.tex || []); this.r.delete(id); } }
+  poda(vivos, modelo) { for (const [id, q] of this.r) { if (!q.d) continue; if (vivos.has(id)) { if (q.d.en) for (const [k, e] of q.d.en) if (k !== modelo) { this.RX.suelta([...e.parts, ...e.lod], []); q.d.en.delete(k); } continue; } const d = q.d, m = []; if (d.suelta) m.push(d.suelta); if (d.malla) m.push(d.malla); if (d.mallas) m.push(...d.mallas); if (d.en) for (const e of d.en.values()) m.push(...e.parts, ...e.lod); this.RX.suelta(m, d.tex || []); this.r.delete(id); } }
 }
 /** planos que limitan la manga interior teñida, en fracción del brazo de hombro a mano (igual que `armu` en blender/pinturas.py, donde se pinta el borde de la manga corta) */
 function manga(s, t0, t1) { const P = n => { const h = s.names.indexOf(n) * 16, I = invert(s.ibm.subarray(h, h + 16)); return [Math.abs(I[12]), I[13]]; }, a = P('upperarm_l'), c = P('hand_l'), d = [c[0] - a[0], c[1] - a[1], 0], e = t => [...d, d[0] * (a[0] + d[0] * t) + d[1] * (a[1] + d[1] * t)]; return new Float32Array([...e(t0), ...e(t1)]); }

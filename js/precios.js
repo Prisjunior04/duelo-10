@@ -30,7 +30,7 @@ export const PRECIOS = {
   // diseños de controles
   mandos_espectral: 600, mandos_hielo: 700, mandos_lava: 800, mandos_tormenta: 900, mandos_oro: 500,
   // estadios
-  estadio_glaciar: 1200, estadio_volcan: 1300, estadio_palacio: 1500, estadio_orbital: 1800,
+  estadio_glaciar: 1200, estadio_volcan: 1300, estadio_palacio: 1500, estadio_puerto: 1400, estadio_catedral: 1600, estadio_nova: 1800, estadio_orbital: 1800,
   // paquetes: precio completo. Si ya tienes piezas, se descuenta su parte
   pack_leyenda: 1600, pack_tormenta: 1900, pack_hielo: 2400, pack_lava: 2600, pack_cosmos: 2900, pack_real: 3000
 };
