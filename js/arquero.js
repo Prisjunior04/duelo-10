@@ -131,7 +131,7 @@ export class Arquero {
     const T = TIROS[kind], c = this.C[T.clip]; if (this.carga && this.carga.kind === kind && this.state === 'carga') this.rate = T.rate; else { this.play(T.clip, { fade: .13, rate: T.rate }); this.pw = s.power; this.puesto = null; this.vr = 0; this.tPrep = 0; }
     this.carga = null; this.state = 'tiro'; this.toque = s.toque; this.shot = { kind, c, key: c.contacto || c.suelta, rel: false, hit: false, ...s }; if (this.puesto) this.apoya(c);
   }
-  cancelCharge() { if (this.state !== 'carga') return; this.carga = null; this.puesto = null; this.toMove(this.pies ? .42 : .22); }
+  cancelCharge() { if (this.state !== 'carga') return; if (this.carga.kind === 'volea') this.settle(); /* la volea se arma medio paso atrás: se queda ahí, no resbala */ this.carga = null; this.puesto = null; this.toMove(this.pies ? .42 : .22); }
   /** deja el balón en el césped delante de los pies */
   baja() { if (!this.has || this.pies || this.busy && this.state !== 'levantarse' || this.shot) return false; this.pw = 0; this.play('tiro_suelo', { fade: .12, rate: 1.5, state: 'bajar' }); return true; }
   /** lo recoge con las manos: el mismo gesto al revés */
@@ -205,7 +205,7 @@ export class Arquero {
     const F = this.C[c.name + '_f'], k = lerp(.65, 1, this.pw) * vr; sample(F, this.t, this.tmp); for (const n in W) { const v = this.C[c.name + '_' + n]; if (v && W[n] > .02) suma(this.mix, this.tmp, sample(v, this.t - v.desde, this.hold), W[n] * k); }
   }
   /** la línea blanca gruesa es el límite: ningún arquero la pasa. Solo la carrera de un tiro puede rebasarla unos centímetros al soltar el balón, y después no avanza más */
-  limits() { const z = this.p[2] * this.side; const L = this.st.linea; const X = this.st.banda - .6; this.p[0] = clamp(this.p[0], -X, X); if (z < this.zona && !this.shot && !this.carga && !(this.has && this.clip)) { this.p[2] = Math.max(z, Math.min(this.zona, this.zAnt ?? this.zona)) * this.side; if (this.vel[1] * this.side < 0) this.vel[1] = 0; } else this.p[2] = clamp(z, .45, L - .18) * this.side; this.zAnt = this.p[2] * this.side; }
+  limits() { const z = this.p[2] * this.side; const L = this.st.linea; const X = this.st.banda - .6; this.p[0] = clamp(this.p[0], -X, X); if (z < this.zona && !this.shot && !this.carga && !(this.has && this.clip)) { this.p[2] = Math.max(z, Math.min(this.zona, this.zAnt ?? this.zona)) * this.side; if (this.vel[1] * this.side < 0) this.vel[1] = 0; } else this.p[2] = clamp(z, .45, L - .18) * this.side; { const X = this.st.arco.X, x = this.p[0], v = this.diving ? this.diveDir || 0 : 0, a = Math.min(...[-X, X].map(q => Math.abs(q - clamp(q, Math.min(x - v * .5, x + v * 1.5), Math.max(x - v * .5, x + v * 1.5))))), m = L - lerp(.62, .18, smooth(.30, .70, a)), y = this.p[2] * this.side; if (y > m) this.p[2] = Math.max(m, y - .055) * this.side; } /* junto a un poste el cuerpo pasa por delante, no a través */ this.zAnt = this.p[2] * this.side; }
   /** hasta dónde puede adelantarse: justo detrás de su línea */
   get zona() { return this.st.linea - this.st.area[1] + .35; }
   yawAim(k) { const x = this.aimX || 0, dx = x - this.p[0], dz = -this.side * this.st.linea - this.p[2]; let a = Math.atan2(dx, dz) - this.yaw0; a = ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return this.yaw0 + clamp(a * k, -.62, .62); }
@@ -223,8 +223,8 @@ export class Arquero {
     const m = this.manos, on = m && m.n === 0 && this.state === 'atajada'; let P = null, soon = 9; if (on && ball.free && this.cool <= 0) { const f = this.rig.empeine(m.s); let bd = 9; for (const q of path) { if (q[0] > .4) break; const d = Math.hypot(q[1] - f[0], q[2] - f[1], q[3] - f[2]) + q[0] * .3; if (d < bd) { bd = d; P = q; soon = q[0]; } } if (P) { const d = V.norm(ball.v); P = [P[1] + d[0] * (R + .03), Math.max(.05, P[2] - .02), P[3] + d[2] * (R + .03)]; if (V.dist(P, f) > .55 || soon === 0 && V.dot(ball.v, V.sub(ball.p, f)) > 0) P = null; } }
     this.piW = damp(this.piW || 0, P ? smooth(.34, .08, soon) : 0, P ? 24 : 10, dt); if (P) { this.piP = this.piP ? V.lerp(this.piP, P, 1 - Math.exp(-26 * dt)) : P; this.piS = m.s; } if (this.piW > .01 && this.piP) this.rig.kick(this.piP, this.piW, this.piS, .32); else this.piP = null;
   }
-  /** los clips de tiro avanzan con la pelvis: se traslada ese avance al arquero para que no "salte" al volver */
-  settle() { const x = this.out.p[0], z = this.out.p[2], o = this.L([x, 0, z]); this.p[0] += o[0]; this.p[2] += o[2]; for (const q of [this.outA, this.out]) { q.p[0] -= x; q.p[2] -= z; } this.limits(); }
+  /** los clips de tiro avanzan con la pelvis: se traslada ese avance al arquero para que no "salte" al volver. También en `mix`: la pose de este fotograma ya está calculada y si no, el avance contaría dos veces */
+  settle() { const x = this.out.p[0], z = this.out.p[2], o = this.L([x, 0, z]); this.p[0] += o[0]; this.p[2] += o[2]; for (const q of [this.outA, this.out, this.mix]) { q.p[0] -= x; q.p[2] -= z; } this.limits(); }
   /** la mano va hacia donde debe tan rápido como puede un brazo, no más. Se mide respecto al pecho */
   lleva_(s, P, dt) { const S = this.rig.X[this.rig.ix.spine_03], a = this.rot[s] || V.sub(s === 'l' ? this.lp : this.rp, S), d = V.sub(V.sub(P, S), a), l = V.len(d), m = VMANO * dt; return V.add(S, this.rot[s] = l > m ? V.mad(a, d, m / l) : V.add(a, d)); }
   arms(dt, ball, path) {
