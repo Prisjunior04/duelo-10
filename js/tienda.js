@@ -43,6 +43,7 @@ export class Tienda {
   }
   equipa(id) { const p = producto(id); return this.cambia(n => { if (!p || !this.tiene(id)) return { ok: false, error: 'falta' }; if (p.gratis) delete n.puesto[p.sitio]; else for (const q of p.piezas || [id]) n.puesto[producto(q).sitio] = q; return {}; }); }
   quita(id) { const p = producto(id); return this.cambia(n => { if (!p) return { ok: false, error: 'producto' }; for (const q of p.piezas || [id]) { const h = producto(q).sitio; if (n.puesto[h] === q) delete n.puesto[h]; } return {}; }); }
+  pagado(clave) { return this.s.pagos.includes(clave); }
   /** paga una sola vez por `clave` */
   paga(clave, tipo) { const c = PREMIOS[tipo]; return this.cambia(n => { if (!clave || !c || n.pagos.includes(clave)) return { ok: false, error: 'pagado' }; n.pagos.push(clave); if (n.pagos.length > PAGOS) n.pagos.splice(0, n.pagos.length - PAGOS); n.saldo += c; return { monedas: c }; }); }
 }

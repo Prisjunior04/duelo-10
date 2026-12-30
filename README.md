@@ -96,7 +96,22 @@ El rival recuerda por dónde llegaron tus últimos ocho tiros del duelo (`IA.pat
 
 **Resumen del partido.** Al terminar se muestran tiros recibidos (atajadas más goles en contra), atajadas, goles recibidos, porcentaje de atajadas, mejor racha y el tiro más fuerte detenido. Si un balón atajado acaba entrando, se descuenta todo lo que había sumado. Sin tiros al arco, el porcentaje es una raya.
 
-**Retos diarios.** Tres al día, uno de cada clase: racha de atajadas, atajadas al ángulo (mitad de arriba del arco, a menos de 2 m del palo) y partido sin goles recibidos. Salen de la fecha del teléfono y cambian a medianoche. Suman los partidos terminados de Carrera, Torneo y Duelo rápido. No dan premio. Todo está en `js/diarios.js` y se guarda en `duelo10-diarios`; `registra` devuelve los retos recién cumplidos.
+**Retos diarios.** Tres al día, de cinco clases: racha de atajadas, atajadas al ángulo (mitad de arriba del arco, a menos de 2 m del palo), partido sin goles recibidos, atajadas sumadas entre partidos y enfrentamientos ganados. Salen de la fecha del teléfono y cambian a medianoche. Suman los partidos terminados de Carrera, Torneo y Duelo rápido. Cada uno paga 60 monedas (`PREMIOS.reto`, js/precios.js) al cumplirse, sin tener que reclamarlas, y la tienda no paga dos veces la misma clave (`reto:día:clase`). Todo está en `js/diarios.js` y se guarda en `duelo10-diarios`.
+
+**Balones sueltos.** Si el balón rueda despacio cerca, el arquero espera a tenerlo al alcance, se agacha una vez y acompaña el balón con el cuerpo. El botón Atajar hace lo mismo con un balón rastrero, en vez de saltar (`suelto`, `aTiro`, `agacha` y `acude`, js/arquero.js).
+
+## Museo, premios y reputación
+
+Todo sale de `js/trayectoria.js`, sin pantalla ni 3D, y se guarda en `duelo10-trayectoria`. Las pantallas están en `js/museo.js` y `css/museo.css`.
+
+- **Temporada**: una copa de la Carrera ganada o un Torneo jugado hasta el final, con sus estadísticas y premios.
+- **Museo**: perfil, 23 trofeos (20 copas de la Carrera y uno por dificultad del Torneo), campeonatos, premios, logros y temporadas. Se abre desde la Carrera o desde la chapa de reputación de la portada. Lo que falta se ve como silueta, con lo que hay que hacer para ganarlo.
+- **Gala**: al terminar la competición se presentan cuatro premios: mejor arquero, más atajadas, mejor efectividad y revelación. Se reparten con las estadísticas de la competición, incluidos los partidos perdidos. Si gana otro arquero, sale su nombre; si nadie cumple los requisitos, queda desierto. Los requisitos están en `MINIMOS` y `reparte`.
+- **Reputación**: siete etapas, de Promesa a Leyenda del fútbol (`ETAPAS`). Suma por victorias, títulos, rendimiento y premios. Repetir una copa ganada o jugar duelos rápidos no suma, cada título repetido del Torneo en la misma dificultad vale menos, y una derrota resta 3 sin bajar de etapa.
+- **Carreras anteriores**: al abrir el juego recuperan los trofeos de las copas que ya tenían. Los premios no, porque esas copas no guardaban las atajadas.
+- **Reiniciar carrera** borra lo de la Carrera y conserva lo del Torneo.
+
+Los trofeos se modelan y se dibujan con `blender/tienda/trofeos.py` (archivos en `blender/blend/museo`, imágenes en `assets/museo`).
 
 ## Interfaz
 
@@ -176,6 +191,8 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/carreraUI.js   pantallas de la carrera
     js/interfaz.js    lista de textos de los menús, números que suben y marcador de los resultados
     js/diarios.js     retos diarios y guardado
+    js/trayectoria.js reputación, premios, logros, temporadas y guardado
+    js/museo.js       museo de la carrera y gala de premios
     js/torneo.js      cuadro, simulación de partidos, estadísticas y guardado
     js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
@@ -243,6 +260,9 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
 - `node pruebas/publico.mjs`: nadie dentro del campo ni tapando los arcos, gente por copa, variedad y reparto repetible. No necesita navegador.
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
+- `node pruebas/trayectoria.mjs`: premios, reputación, logros, carreras anteriores y guardados dañados. No necesita navegador.
+- `node pruebas/museo_flujo.cjs carrera|torneo|guardado [url] [carpeta] [ancho] [alto]`: museo, gala, reputación y pago de los retos con la interfaz real, incluidas las recargas.
+- `node pruebas/rastrero.cjs [url]`: balones que ruedan cerca del arquero después de un rebote; cuenta cuántos recoge y cuántas veces se agacha.
 - `node pruebas/diarios.mjs`: reglas de los retos diarios (progreso, cambio de día, guardado). No necesita navegador.
 - `node pruebas/diarios_flujo.cjs [url] [carpeta]`: resumen del partido y retos con la interfaz real, incluidas recargas y cambio de día.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.

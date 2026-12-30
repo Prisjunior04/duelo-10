@@ -18,6 +18,7 @@ import { arquero, fisico, manos, perfil } from './rivales.js';
 import * as T from './torneo.js';
 import * as K from './carrera.js';
 import * as D from './diarios.js';
+import * as Y from './trayectoria.js';
 import { ESCENAS, encuadra } from './escenas.js';
 import { Menus } from './menus.js';
 import { Reto } from './retos.js';
@@ -42,6 +43,8 @@ let reto = null;
 const tienda = new Tienda(store), uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); let equipo, anuncios, bolaE = null, estadioE = null, fxE = null, festE = null, bolaF;
 /** retos del día (diarios.js); `hecho` es lo que se cumplió en el último partido */
 let diario = D.nuevo(), hecho = [];
+/** premios, temporadas y reputación (trayectoria.js); `fama`: lo que cambió con el último partido */
+let tray = Y.nueva(), fama = null;
 const esReto = p => !!p && (p.modo === 'desafio' || p.modo === 'precision');
 /** `racha`: atajadas seguidas ahora mismo · `mejor`: la racha más larga · `vpar`: km/h del tiro más fuerte detenido · `angulo`: atajadas arriba, junto al palo */
 const nuevaSuma = () => ({ goles: 0, atajadas: 0, palos: 0, tiros: 0, vmax: 0, racha: 0, mejor: 0, vpar: 0, angulo: 0 });
@@ -79,10 +82,12 @@ let turnoE = 0;
 async function equipa() { const n = ++turnoE, L = puestos(); viste(); await Promise.all(L.map(i => equipo.pide(i).catch(() => null))); if (n !== turnoE) return; viste(); for (const i of L) { const k = recientes.indexOf(i); if (k >= 0) recientes.splice(k, 1); recientes.push(i); } recientes.splice(0, Math.max(0, recientes.length - 12)); equipo.poda(new Set([...L, ...G.mode === 'menu' && G.vit ? recientes : []]), A.model.id); }
 /** el festejo del jugador es el que compró; el estado sigue siendo «celebrar» */
 const festeja = (k, fade) => k === A && festE && clips[festE] ? k.play(festE, { fade, state: 'celebrar' }) : k.play('celebrar', { fade });
+/** paga los retos de hoy ya cumplidos. La clave de cada uno impide cobrarlo dos veces, así que se puede llamar siempre: si una vez no se pudo guardar, se cobra a la siguiente */
+const cobraRetos = () => { const L = []; for (const r of D.hoy(leeDiario())) if (r.hecho && !tienda.pagado(D.pago(r))) { const q = tienda.paga(D.pago(r), 'reto'); if (q.ok) L.push([`Reto ${r.nombre}`, q.monedas]); } return L; };
 /** monedas del resultado. Se cobran antes de guardar el marcador: si el juego se cierra en medio, la clave impide pagar dos veces */
 function cobra(w) {
   const L = [], pon = (r, t) => { if (r.ok && r.monedas) L.push([t, r.monedas]); }; let k = null; if (P.modo === 'duelo') k = 'duelo:' + P.uid; else if (P.modo === 'torneo' && torneo && torneo.estado === 'curso' && T.actual(torneo).ronda === P.ronda) k = `torneo:${torneo.id}:${P.ronda}`; else if (P.modo === 'carrera' && carrera && K.actual(carrera).clave === P.clave) k = `carrera:${carrera.id}:${P.clave}`;
-  if (k) { if (w) { pon(tienda.paga(k, 'victoria'), 'Victoria'); if (P.ronda === 2) pon(tienda.paga(k + ':copa', 'campeonato'), 'Campeonato'); } } ui.monedas(L);
+  if (k) { if (w) { pon(tienda.paga(k, 'victoria'), 'Victoria'); if (P.ronda === 2) pon(tienda.paga(k + ':copa', 'campeonato'), 'Campeonato'); } } return L;
 }
 /** a los torneos y carreras de versiones anteriores les falta el identificador: se les da uno sin tocar nada más */
 function identifica() { if (torneo && !torneo.id) { torneo.id = uid(); guardaTorneo(); } if (carrera && !carrera.id) { carrera.id = uid(); guardaCarrera(); } }
@@ -147,7 +152,7 @@ const vib = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (_) 
 function serve(k) { if (reto) { k = A; if (B.has && !B.busy) B.toMove(.25); } ball.free = true; A.has = B.has = false; const s = k.p[0] > 0 ? 1 : -1, P = [k.p[0] + s * 10.5, 1.5, k.side * (st.linea - 3.4)], T = V.add(k.p, [0, 1.12, -k.side * .3]); estela.length = 0; ball.shoot(P, solveServe(P, T, 1.1)); ball.servicio = 1.2; ball.lastBy = null; ball.para = { k, p: k.p.slice() }; G.dead = 0; G.live = false; k.cool = 0; }
 const solveServe = (P, T, t) => { const d = V.sub(T, P); return [d[0] / t * 1.09, d[1] / t + .5 * 9.81 * t * 1.04, d[2] / t * 1.09]; };
 /** deja el campo limpio: nada pendiente del partido anterior */
-function limpia() { G.pausa = son.enPausa = false; son.limpia(); G.repe = null; G.cola = null; G.rep = G.cand = G.festejo = null; G.goal = null; G.prep = null; tiro.cancela(); G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.fx = null; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); marca(null); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
+function limpia() { G.pausa = son.enPausa = false; son.limpia(); G.repe = null; G.cola = null; G.rep = G.cand = G.festejo = G.gala = null; G.goal = null; G.prep = null; tiro.cancela(); G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.fx = null; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); marca(null); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
 /** lo que un desafío o un entrenamiento usa del partido */
 const piezas = {
   get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get st() { return st; }, G, store, sirve: () => { G.tuvo = false; serve(A); }, avisa: (s, ms) => toast(s, ms), pinta: r => ui.reto(r),
@@ -163,7 +168,7 @@ let turno = 0;
 async function start(p, parcial) {
   const n = ++turno; p.uid = uid(); G.vit = null; audio.start(); G.espera = true; document.body.classList.add('espera'); quieren = [p.yo, p.rival]; let a, b;
   try { [a, b] = await Promise.all([pideArquero(p.yo), pideArquero(p.rival), cubre(), ...puestos().map(i => equipo.pide(i).catch(() => null))]); } catch (e) { if (n === turno) { G.espera = false; document.body.classList.remove('espera'); descubre(); ui.aviso('No se pudo cargar al arquero. Revisa la conexión e inténtalo otra vez.'); } return false; }
-  if (n !== turno) return false; G.espera = false; document.body.classList.remove('espera'); descubre(); P = p; p.anotado = false; hecho = []; premio = null; A.ajeno = false; A.viste(a); B.viste(b); equipa(); if (p.azar) p.clima = alAzar(); clima.pon(dePartido(p), `${p.uid && p.modo === 'duelo' ? p.uid : p.copa || p.t}-${p.ronda}-${p.i ?? ''}-${p.rival}`, p.ronda === 2); p.tiempo = clima.id; p.deci = importancia(p); medidas(p.dist); limpia(); const ya = arquero(p.yo), el = arquero(p.rival); A.neutro(); B.neutro();
+  if (n !== turno) return false; G.espera = false; document.body.classList.remove('espera'); descubre(); P = p; p.anotado = false; hecho = []; premio = fama = null; A.ajeno = false; A.viste(a); B.viste(b); equipa(); if (p.azar) p.clima = alAzar(); clima.pon(dePartido(p), `${p.uid && p.modo === 'duelo' ? p.uid : p.copa || p.t}-${p.ronda}-${p.i ?? ''}-${p.rival}`, p.ronda === 2); p.tiempo = clima.id; p.deci = importancia(p); medidas(p.dist); limpia(); const ya = arquero(p.yo), el = arquero(p.rival); A.neutro(); B.neutro();
   if (p.modo === 'carrera') { Object.assign(A, K.cuerpo(p.st)); Object.assign(B, K.cuerpo(p.ficha.st)); ia.set(K.mente(p.ficha.st, p.ficha.estilo, p.ficha.lado)); } else { Object.assign(A, fisico(ya), manos(ya)); Object.assign(B, fisico(el)); ia.set(perfil(el, p.d)); }
   ia.olvida(parcial && parcial.mem); ia.solo = ia.quieto = false; G.piloto && G.pilotoN && G.piloto.set(G.pilotoN);
   cinta.borra(); cintaGol.borra(); G.ultimo = G.mejor = null; G.clips = []; G.tRep = -99; G.tShot = -9; simT = 0; G.S = { a: nuevaSuma(), b: nuevaSuma() }; G.repaso = false; Object.assign(G, { score: [0, 0], clock: p.regla === 'goles' ? Infinity : p.dur, gold: false });
@@ -183,7 +188,10 @@ const guardaCarrera = () => store.set('carrera', carrera ? K.guarda(carrera) : '
 /** lo último guardado manda: así dos pestañas abiertas no se pisan ni cobran dos veces */
 const leeDiario = () => { const t = store.get('diarios'); if (t) diario = D.lee(t) || diario; return diario; };
 /** suma el partido terminado a los retos de hoy, una sola vez por partido */
-function anotaDiario() { if (!P || P.anotado || esReto(P)) return; P.anotado = true; hecho = D.registra(leeDiario(), { mejor: G.S.a.mejor, angulo: G.S.a.angulo, atajadas: G.S.a.atajadas, recibidos: G.S.b.goles }); store.set('diarios', D.guarda(diario)); }
+function anotaDiario(gano) { if (!P || P.anotado || esReto(P)) return []; P.anotado = true; hecho = D.registra(leeDiario(), { mejor: G.S.a.mejor, angulo: G.S.a.angulo, atajadas: G.S.a.atajadas, recibidos: G.S.b.goles, gano }); store.set('diarios', D.guarda(diario)); return cobraRetos(); }
+const leeTray = () => { const t = store.get('trayectoria'); if (t) tray = Y.lee(t) || tray; return tray; }, guardaTray = () => store.set('trayectoria', Y.guarda(tray));
+/** al abrir el juego: recupera lo guardado y le suma las copas que se ganaron antes de que existiera el museo */
+function abreTray() { const t = store.get('trayectoria'); if (t && !Y.lee(t)) store.set('trayectoria-dañada', t); if (Y.enlaza(leeTray(), carrera)) guardaTray(); }
 const guardaTorneo = () => store.set('torneo', torneo ? T.guarda(torneo) : '');
 /** escena de fondo de cada pantalla del menú; los arqueros aparecen cuando terminan de cargar */
 let pedidoEsc = 0;
@@ -215,10 +223,10 @@ let marcaP = null;
 function marca(q = punto(P, G.score, G.clock, G.gold, ui && ui.rival)) { const s = q ? q.join('|') : '', antes = marcaP; if (s === (antes || '')) return false; marcaP = s || null; document.body.classList.toggle('punto', !!q); $('pto').textContent = q ? q[1] : ''; $('pto').dataset.de = q ? q[0] : ''; if (q && G.mode !== 'intro') audio.suena('desbloqueo', { v: .35, cada: 2 }); return !!q; }
 function golden() { G.gold = true; toast('Gol de oro: el próximo gana'); hud(); }
 function finish() {
-  const w = G.score[0] > G.score[1], oro = G.gold; if (G.cand) { G.cand.en = 0; anotaCand(); } marca(null); G.mode = 'fin'; son.final(); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = A.pies = B.pies = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; tiro.cancela(); cobra(w); anotaDiario();
-  if (P.modo === 'torneo' && torneo) { T.registra(torneo, { yo: { ...G.S.a }, el: { ...G.S.b }, oro }); guardaTorneo(); if (torneo.estado === 'campeon') return celebra(w, premia); }
-  if (P.modo === 'carrera' && carrera) { premio = K.registra(carrera, P.clave, { yo: G.S.a, el: G.S.b, oro }); guardaCarrera(); if (premio && premio.trofeo) return celebra(w, premia); }
-  const acta = () => { document.body.className = 'fin'; son.resultado(w, premio); if (hecho.length) audio.suena('desbloqueo', { en: 2.6 }); if (P.modo === 'carrera') ui.car.final(P, G.S, premio); else ui.final(P, G.S, oro, torneo); festeja(w ? A : B, .2); (w ? B : A).play('lamento', { fade: .3 }); };
+  const w = G.score[0] > G.score[1], oro = G.gold; if (G.cand) { G.cand.en = 0; anotaCand(); } marca(null); G.mode = 'fin'; son.final(); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = A.pies = B.pies = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; tiro.cancela(); ui.monedas([...cobra(w), ...anotaDiario(w)]);
+  if (P.modo === 'torneo' && torneo) { const vale = torneo.estado === 'curso' && torneo.ronda === P.ronda; T.registra(torneo, { yo: { ...G.S.a }, el: { ...G.S.b }, oro }); guardaTorneo(); if (vale) { fama = Y.partidoTorneo(leeTray(), torneo, P.ronda, { yo: G.S.a, el: G.S.b, oro }); guardaTray(); } if (torneo.estado === 'campeon') return celebra(w, premia); }
+  if (P.modo === 'carrera' && carrera) { premio = K.registra(carrera, P.clave, { yo: G.S.a, el: G.S.b, oro }); guardaCarrera(); if (premio) { fama = Y.partidoCarrera(leeTray(), carrera, premio, P.clave, { yo: G.S.a, el: G.S.b, oro }); guardaTray(); } if (premio && premio.trofeo) return celebra(w, premia); }
+  const acta = () => { if (gala(acta)) return; document.body.className = 'fin'; son.resultado(w, premio); if (hecho.length) audio.suena('desbloqueo', { en: 2.6 }); if (P.modo === 'carrera') ui.car.final(P, G.S, premio); else ui.final(P, G.S, oro, torneo); festeja(w ? A : B, .2); (w ? B : A).play('lamento', { fade: .3 }); };
   celebra(w, () => { document.body.className = ''; if (!montaje(acta)) acta(); });
 }
 /** una atajada entra en la lista cuando ya se vio cómo termina */
@@ -229,13 +237,17 @@ function celebra(w, sigue) {
   document.body.className = 'festejo'; $('ceT').textContent = w ? f ? '¡Final ganada!' : '¡A la final!' : f ? `${ui.rival} gana la final` : `${ui.rival} pasa a la final`; $('ceP').textContent = `${arquero(P.yo).n} ${G.score[0]}–${G.score[1]} ${ui.rival}`; son.celebra(w, f);
 }
 function sigueFestejo() { const q = G.festejo; if (!q) return; G.festejo = null; q.sigue(); }
+/** premios individuales de la competición que acaba de terminar, una sola vez. Los datos ya están guardados: aquí solo se enseñan. Devuelve si hay algo que enseñar */
+function gala(sigue) {
+  if (!fama || !fama.comp || !fama.comp.pr.length || fama.visto || G.mudo) return false; fama.visto = true; G.gala = true; document.body.className = 'gala'; ui.museo.gala(fama, () => { if (!G.gala) return; G.gala = null; document.body.className = G.mode === 'campeon' ? 'campeon' : ''; sigue(); }); return true;
+}
 /** ceremonia: copa y confeti, repetición del último gol y estadísticas del campeonato */
 function premia() { limpia(); G.mode = 'campeon'; G.panel = false; G.esc = ESCENAS.copa; G.escT = 0; enEscena = [A]; G.esc.arma(enEscena, G.X, st.linea); ball.p = G.X.balon.slice(); document.body.className = 'campeon'; fiesta(false); son.campeon(); vib([60, 60, 60, 60, 160]); }
 const fiesta = (panel, gol) => P && P.modo === 'carrera' ? ui.car.campeon(P, G.S, premio, panel, gol) : ui.campeon(torneo, panel, gol);
 /** pasa a la siguiente parte de la ceremonia */
-function sigueCopa() { if (G.mode !== 'campeon' || G.repe || G.panel) return; const x = G.X; enEscena = [A, B]; G.X = {}; G.xCopa = x; if (montaje(panelCampeon, true)) return; G.X = x; G.xCopa = null; enEscena = [A]; if (!verGol()) panelCampeon(); }
+function sigueCopa() { if (G.mode !== 'campeon' || G.gala || G.repe || G.panel) return; const x = G.X; enEscena = [A, B]; G.X = {}; G.xCopa = x; if (montaje(panelCampeon, true)) return; G.X = x; G.xCopa = null; enEscena = [A]; if (!verGol()) panelCampeon(); }
 function verGol() { const u = G.ultimo; if (!u) return false; enEscena = [A, B]; const x = G.X; G.X = {}; if (!lanzaRep(tomasGol(u.t, u.en), u.lado, 'final', cintaGol)) { G.X = x; enEscena = [A]; return false; } G.xCopa = x; document.body.classList.remove('panel'); return true; }
-function panelCampeon() { if (G.xCopa) { G.X = G.xCopa; G.xCopa = null; } enEscena = [A]; G.panel = true; G.cam = null; ball.p = G.X.balon.slice(); ball.q = [0, 0, 0, 1]; fiesta(true, !!G.ultimo); if (!G.X.dicho) { G.X.dicho = true; son.desbloqueo(P && P.modo === 'carrera' ? premio : null); if (hecho.length && !(premio && premio.abre !== null)) audio.suena('desbloqueo', { en: .25 }); } document.body.classList.add('panel'); }
+function panelCampeon() { if (G.xCopa) { G.X = G.xCopa; G.xCopa = null; } enEscena = [A]; ball.p = G.X.balon.slice(); if (gala(panelCampeon)) return; G.panel = true; G.cam = null; ball.p = G.X.balon.slice(); ball.q = [0, 0, 0, 1]; fiesta(true, !!G.ultimo); if (!G.X.dicho) { G.X.dicho = true; son.desbloqueo(P && P.modo === 'carrera' ? premio : null); if (hecho.length && !(premio && premio.abre !== null)) audio.suena('desbloqueo', { en: .25 }); } document.body.classList.add('panel'); }
 let tT; function toast(s, ms = 1300, tipo = '') { const e = $('toast'); e.textContent = s; e.className = 'on ' + tipo; clearTimeout(tT); tT = setTimeout(() => e.className = '', ms); } function big(s, ok) { const e = $('big'); e.textContent = s; e.className = s ? 'on ' + (ok ? 'ok' : 'no') : ''; }
 let turnoS = '';
 /** quién tiene la jugada: una línea bajo el marcador, que solo toca la página cuando cambia */
@@ -250,7 +262,7 @@ const ve = () => A.reflejo === undefined || !G.live || (A.awareT || 0) >= A.refl
 const lado = d => Math.abs(G.der[0]) > .5 ? d * Math.sign(G.der[0]) : d;          // izquierda y derecha según lo que muestra la cámara
 const api = {
   start, toast, pausa, finRep: () => finRep(true), dive(d, high) { if (!enJuego() || A.has) return; d = lado(d); const inc = ball.free && ball.v[2] > 2, i = inc && ve() ? A.read(ball, path) : null; A.dive(d, i && i.t < 1 && Math.sign(i.x - A.p[0]) === d ? i : null, high); },
-  jump() { if (!enJuego() || A.busy || A.has) return; const i = ball.free && ball.v[2] > 2 && ve() ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
+  jump() { if (!enJuego() || A.busy || A.has) return; if (A.suelto(ball) && A.aTiro(ball, 3.4)) return A.aTiro(ball, 1.7) ? A.agacha(ball) : undefined; /* balón que rueda cerca: se agacha a por él, no salta; si aún está lejos, corre */ const i = ball.free && ball.v[2] > 2 && ve() ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
   hasBall: () => A && A.has, contra: () => A.has && !A.pies && !A.shot && G.gesto === 'mano' && G.hold < (A.tContra || 1.9) && G.tuvo, tecla: (k, d) => { if (!d || enJuego() && A.has) tiro.tecla(k, d); },
   /** con qué se pega: 'mano' o 'volea' con el balón en las manos, 'suelo' con el balón a los pies */
   gesto(k) { if (!enJuego() || G.prep || A.shot) return; if (k === 'suelo') { if (A.has) A.baja(); return; } G.gesto = k; store.set('gesto', k); if (A.pies) A.sube(); }, gestoAct: () => A.pies || A.state === 'bajar' ? 'suelo' : G.gesto, audio, saque, sigueCopa, sigueFestejo, verGol, escena, store, sonido: () => audio.start(),
@@ -258,7 +270,9 @@ const api = {
   /** crea, abandona o continúa el torneo guardado */
   creaTorneo(c) { torneo = T.nuevo(c); torneo.id = uid(); guardaTorneo(); audio.suena('torneo', { v: .8 }); return torneo; }, dejaTorneo() { torneo = null; guardaTorneo(); }, juegaTorneo() { const c = T.actual(torneo); return start({ modo: 'torneo', ronda: c.ronda, fase: c.fase, entra: c.ronda === 0, copa: torneo.id, yo: torneo.yo, rival: c.rival, regla: torneo.regla, meta: torneo.meta, dur: torneo.dur, dist: 25, d: T.dificultad(torneo.nivel, c.ronda) }, torneo.parcial); },
   /** retos de hoy y los que se cumplieron en el último partido */
-  get diario() { return leeDiario(); }, get hecho() { return hecho; }, get suma() { return G.S; },
+  get diario() { return leeDiario(); }, get hecho() { return hecho; }, get suma() { return G.S; }, cobraRetos, cobrado: r => tienda.pagado(D.pago(r)),
+  /** premios, temporadas y reputación, y lo que cambió en el último partido */
+  get trayectoria() { return leeTray(); }, get fama() { return fama; },
   // ---------- tienda ----------
   tienda, get anuncios() { return anuncios; }, equipa: () => equipa(),
   /** enseña un producto: suelto, puesto en el arquero o como estadio */
@@ -269,7 +283,7 @@ const api = {
   gira(dx, dy) { if (!G.vit) return; const S = ESCENAS.tienda.v; G.vit.gira = false; S.yaw += dx * .011 * (S.modo === 'estadio' ? -.35 : 1); S.pitch = clamp(S.pitch + dy * .008, -1.1, 1.1); },
   // ---------- carrera ----------
   get carrera() { return carrera; },
-  creaCarrera(yo) { if (carrera) carrera.yo = yo; else { carrera = K.nueva(yo); carrera.id = uid(); } guardaCarrera(); }, borraCarrera() { carrera = null; guardaCarrera(); },
+  creaCarrera(yo) { if (carrera) carrera.yo = yo; else { carrera = K.nueva(yo); carrera.id = uid(); } guardaCarrera(); if (Y.enlaza(leeTray(), carrera)) guardaTray(); }, borraCarrera() { carrera = null; guardaCarrera(); Y.olvida(leeTray()); guardaTray(); },
   eligeTorneo(t) { const ok = K.elige(carrera, t); if (ok) guardaCarrera(); return ok; }, mejora(k, visto) { const r = K.mejora(carrera, k, visto); if (r) { guardaCarrera(); audio.suena('mejora'); } return r; },
   juegaCarrera() { const q = K.actual(carrera); return start({ modo: 'carrera', ronda: q.rival.final ? 2 : q.i ? 1 : 0, fase: `${q.torneo.n}, partido ${q.i + 1} de ${K.PARTIDOS}`, yo: carrera.yo, rival: q.rival.id, ficha: q.rival, st: { ...carrera.st }, clave: q.clave, t: q.t, i: q.i, entra: q.i === 0, regla: 'goles', meta: q.rival.meta, dur: 0, dist: 25, d: 0 }, q.parcial); },
   sal() { guardaParcial(); const m = P && P.modo; P = null; ui.ve(m === 'torneo' ? 'cuadro' : m === 'carrera' ? 'carrera' : 'inicio'); },
@@ -305,7 +319,7 @@ function motivo(x, y) {
 // ---------- simulación ----------
 function sim(dt) {
   simT += dt; if (G.mode === 'menu' || G.mode === 'intro' || G.mode === 'campeon') { // escenas: los arqueros actúan y el balón espera quieto
-    G.escT += dt; path = []; if (G.esc.paso) G.esc.paso(G.escT, dt, enEscena); if (G.mode === 'intro') { const f = G.esc.foco ? G.esc.foco(G.escT) : 0; if (f !== G.foco) $('pres').dataset.foco = G.foco = f; } for (const k of enEscena) k.update(dt, ball, path); if (G.mode === 'intro' && G.escT >= G.esc.dur) saque(); else if (G.mode === 'campeon' && !G.panel && G.escT > 7.5) sigueCopa(); updateNets(dt); return; }
+    G.escT += dt; path = []; if (G.esc.paso) G.esc.paso(G.escT, dt, enEscena); if (G.mode === 'intro') { const f = G.esc.foco ? G.esc.foco(G.escT) : 0; if (f !== G.foco) $('pres').dataset.foco = G.foco = f; } for (const k of enEscena) k.update(dt, ball, path); if (G.mode === 'intro' && G.escT >= G.esc.dur) saque(); else if (G.mode === 'campeon' && !G.panel && !G.gala && G.escT > 7.5) sigueCopa(); updateNets(dt); return; }
   if (G.mode === 'juego' && (P.modo === 'torneo' || P.modo === 'carrera') && (G.tGuarda = (G.tGuarda || 0) + dt) > 5) { G.tGuarda = 0; guardaParcial(); }
   if (ball.servicio > 0) { ball.servicio -= dt; }
   path = ball.free ? predict(ball, ball.p, ball.v, ball.w) : [];
@@ -459,5 +473,5 @@ function rastro() { const p = ball.p, u = estela[0]; if (!ball.free || V.len(bal
 new ResizeObserver(() => RX && resize()).observe(canvas); addEventListener('resize', () => RX && resize());          // el lienzo mide lo que ocupa de verdad: en iPhone las barras del navegador aparecen y desaparecen sin avisar a tiempo
  G.depura = /depura/.test(location.hash + location.search); addEventListener('keydown', e => { if (e.key === 'F9') G.depura = !G.depura; });          // vista de depuración: apagada salvo que se pida con ?depura o F9
  document.addEventListener('visibilitychange', () => { audio.pause(document.hidden || gira.matches); if (document.hidden) { guardaParcial(); if (G.mode === 'juego') pausa(true); } }); addEventListener('pagehide', guardaParcial);
-load().then(() => document.fonts ? Promise.race([Promise.all(['900 40px Archivo', '600 20px "Barlow Condensed"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0).then(() => { audio.carga(); torneo = T.lee(store.get('torneo')); carrera = K.lee(store.get('carrera')); identifica(); leeDiario(); addEventListener('storage', e => { if (e.key === 'duelo10-carrera') carrera = K.lee(e.newValue); if (e.key === 'duelo10-tienda') { tienda.recarga(); tienda.avisa(); equipa(); } }); anuncios = new Anuncios({ cobra: k => tienda.paga(k, 'anuncio'), silencia: s => audio.pause(s || document.hidden || gira.matches), cambia: () => ui && ui.ti.anuncio() }); mandos.prepara(); ui = new Menus(api, G); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { tienda, get publico() { return publico; }, get clima() { return clima; }, AMB, get equipo() { return equipo; }, get anuncios() { return anuncios; }, G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, K, get carrera() { return carrera; }, get reto() { return reto; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, son, audio, shot, caught, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, golpea, cruza, predict, mando, pantalla, get tiro() { return tiro; }, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });
+load().then(() => document.fonts ? Promise.race([Promise.all(['900 40px Archivo', '600 20px "Barlow Condensed"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0).then(() => { audio.carga(); torneo = T.lee(store.get('torneo')); carrera = K.lee(store.get('carrera')); identifica(); abreTray(); leeDiario(); addEventListener('storage', e => { if (e.key === 'duelo10-carrera') carrera = K.lee(e.newValue); if (e.key === 'duelo10-tienda') { tienda.recarga(); tienda.avisa(); equipa(); } }); anuncios = new Anuncios({ cobra: k => tienda.paga(k, 'anuncio'), silencia: s => audio.pause(s || document.hidden || gira.matches), cambia: () => ui && ui.ti.anuncio() }); mandos.prepara(); ui = new Menus(api, G); cobraRetos(); ui.ve('inicio'); if (!location.hash.includes('prueba')) requestAnimationFrame(t => { last = t; frame(t); }); window.__d = { tienda, Y, get tray() { return tray; }, get fama() { return fama; }, get publico() { return publico; }, get clima() { return clima; }, AMB, get equipo() { return equipo; }, get anuncios() { return anuncios; }, G, IA, ui, start, saque, medidas, pideArquero, mdl, finish, perfil, arquero, get P() { return P; }, get torneo() { return torneo; }, K, get carrera() { return carrera; }, get reto() { return reto; }, get cintaGol() { return cintaGol; }, get enEscena() { return enEscena; }, get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get ia() { return ia; }, get path() { return path; }, nets, step, sim, api, son, audio, shot, caught, gq, clips, captura, rastro, dib: () => { captura(); camera(.016); render(); }, estela, RX, V, resize, applyLevel, serve, goal, st, get cinta() { return cinta; }, golpea, cruza, predict, mando, pantalla, get tiro() { return tiro; }, CAMS, camera, render, pausa, finRep, get simT() { return simT; }, api }; }).catch(e => { console.error(e); $('err').textContent = String(e.message).includes('webgl2') ? 'Este navegador no tiene WebGL2. Actualiza el sistema o usa Safari 15+ o Chrome.' : 'No se pudieron cargar los modelos: ' + e.message + '. Abre el juego desde un servidor web, no con doble clic.'; document.body.className = 'error'; });
 if (/[?&]sonido/.test(location.search)) import('./diagnostico.js');          // pantalla para averiguar por qué un teléfono no suena

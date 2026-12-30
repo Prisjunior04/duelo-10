@@ -53,7 +53,7 @@ export class MenuTienda {
   confirma() { if (this.visto === null || this.visto === undefined) return; const r = this.t.compra(this.id, this.visto); this.cierra(); if (!r.ok) { this.refresca(); return this.m.aviso(ERROR[r.error] || 'No se pudo comprar'); } this.api.audio.suena('desbloqueo', { v: .7 }); this.m.aviso(`${producto(this.id).nombre} ya es tuyo`); }
   /** cómo se consiguen monedas; `falta`: lo que le falta para lo que quería comprar */
   ganar(falta) {
-    const f = (a, b) => `<div class="est"><span>${a}</span><em>${MO}${b}</em></div>`; this.dialogo(`<div><h3 id="tiDt">${falta ? `Te faltan ${n(falta)} monedas` : 'Cómo ganar monedas'}</h3>${f('Ganar un partido', PREMIOS.victoria)}${f('Ganar un torneo', PREMIOS.campeonato)}${f('Ver un anuncio completo, si quieres', PREMIOS.anuncio)}<p>Todo se puede conseguir jugando.</p></div><div class="dos"><button class="pri" data-d="no">Entendido</button></div>`);
+    const f = (a, b) => `<div class="est"><span>${a}</span><em>${MO}${b}</em></div>`; this.dialogo(`<div><h3 id="tiDt">${falta ? `Te faltan ${n(falta)} monedas` : 'Cómo ganar monedas'}</h3>${f('Ganar un partido', PREMIOS.victoria)}${f('Ganar un torneo', PREMIOS.campeonato)}${f('Cumplir un reto diario', PREMIOS.reto)}${f('Ver un anuncio completo, si quieres', PREMIOS.anuncio)}<p>Todo se puede conseguir jugando.</p></div><div class="dos"><button class="pri" data-d="no">Entendido</button></div>`);
   }
   anuncio() { const e = this.api.anuncios.estado, A = $('tiA'); A.querySelector('button').disabled = e !== 'listo'; A.querySelector('span').textContent = TEXTOS[e]; }
   /** monedas del resultado, en el acta y en la premiación */

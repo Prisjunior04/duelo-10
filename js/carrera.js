@@ -117,7 +117,8 @@ export function mejora(c, k, visto) {
 /** Anota un partido terminado y entrega el premio. Devuelve null si `clave` no es la del partido pendiente */
 export function registra(c, clave, { yo, el, oro }, fecha = Date.now()) {
   const q = actual(c); if (q.clave !== clave || yo.goles === el.goles) return null; const { t, i } = q, gano = yo.goles > el.goles, fin = i === PARTIDOS - 1, repite = c.ganados.includes(t), antes = nivel(c.xp).n;
-  c.n++; c.parcial = null; c.tot[gano ? 'v' : 'd']++; c.tot.gf += yo.goles; c.tot.gc += el.goles; c.hist.unshift({ t, i, n: q.rival.n, id: q.rival.id, gf: yo.goles, gc: el.goles, w: gano, oro: !!oro, f: fecha }); c.hist.length = Math.min(c.hist.length, HISTORIAL);
+  c.n++; c.parcial = null; c.tot[gano ? 'v' : 'd']++; c.tot.gf += yo.goles; c.tot.gc += el.goles; c.hist.unshift({ t, i, n: q.rival.n, id: q.rival.id, gf: yo.goles, gc: el.goles, w: gano, oro: !!oro, f: fecha, s: { at: yo.atajadas || 0, ea: el.atajadas || 0, r: +repite } });          // s: atajadas de los dos y si la copa ya estaba ganada; lo lee trayectoria.js
+  c.hist.length = Math.min(c.hist.length, HISTORIAL);
   const p = { gano, t, i, final: fin, repite, trofeo: false, abre: null, xp: 0, partes: [], pts: 0, antes, nivel: antes }; if (!gano) return p;
   const da = (n, x) => { if (x > 0) { p.partes.push([n, x]); p.pts += x; } };
   p.xp = Math.round((50 + 8 * t + 10 * i + 5 * Math.min(5, yo.goles - el.goles) + (fin ? 100 : 0)) * (repite ? .5 : 1)); c.xp += p.xp; p.nivel = nivel(c.xp).n;
@@ -132,7 +133,7 @@ export function lee(txt) {
     const c = JSON.parse(txt), num = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, N = TORNEOS.length; if (!c || c.v !== VERSION || !ARQUEROS.some(a => a.id === c.yo)) return null;
     if (!CLAVES.every(k => num(c.st[k], INICIO, TOPE)) || !num(c.pts, 0, 1e5) || !num(c.xp, 0, 1e7) || !num(c.n, 0, 1e6) || !num(c.t, 0, N - 1)) return null; if (!Array.isArray(c.pos) || c.pos.length !== N || !c.pos.every(i => num(i, 0, PARTIDOS - 1)) || !Array.isArray(c.ganados)) return null;
     let n = 0; while (c.ganados.includes(n)) n++; c.ganados = Array.from({ length: Math.min(n, N) }, (_, i) => i); if (!abierto(c, c.t)) c.t = c.ganados.length;
-    if (!c.tot || !['v', 'd', 'gf', 'gc'].every(k => num(c.tot[k], 0, 1e7))) return null; c.hist = Array.isArray(c.hist) ? c.hist.filter(h => h && num(h.t, 0, N - 1) && num(h.i, 0, PARTIDOS - 1) && num(h.gf, 0, 999) && num(h.gc, 0, 999) && typeof h.n === 'string').map(h => ({ ...h, n: TORNEOS[h.t].r[h.i].n })) : [];
+    if (!c.tot || !['v', 'd', 'gf', 'gc'].every(k => num(c.tot[k], 0, 1e7))) return null; c.hist = Array.isArray(c.hist) ? c.hist.filter(h => h && num(h.t, 0, N - 1) && num(h.i, 0, PARTIDOS - 1) && num(h.gf, 0, 999) && num(h.gc, 0, 999) && typeof h.n === 'string').map(({ s, ...h }) => ({ ...h, n: TORNEOS[h.t].r[h.i].n, ...(s && num(s.at, 0, 999) && num(s.ea, 0, 999) && num(s.r, 0, 1) ? { s } : {}) })) : [];
     const p = c.parcial; if (p && !(typeof p.clave === 'string' && num(p.a && p.a.goles, 0, 999) && num(p.b && p.b.goles, 0, 999))) c.parcial = null; return c;
   } catch (_) { return null; }
 }

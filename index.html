@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="assets/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icono-192.png"><link rel="apple-touch-icon" href="assets/icono-192.png">
-<link rel="stylesheet" href="css/estilo.css"><link rel="stylesheet" href="css/mandos.css">
+<link rel="stylesheet" href="css/estilo.css"><link rel="stylesheet" href="css/mandos.css"><link rel="stylesheet" href="css/museo.css">
 </head>
 <body class="carga">
 <canvas id="c" aria-label="Campo de juego"></canvas>
@@ -42,7 +42,7 @@
   <nav class="ops-l" id="inL" aria-label="Menú principal"><button class="op" data-va="carrera"><b>Carrera</b></button><button class="op" data-va="duelo"><b>Duelo rápido</b></button><button class="op" data-va="torneo"><b>Torneo</b></button><button class="op" data-va="precision"><b>Entrenamiento</b></button><button class="op" data-va="desafio"><b>Desafíos</b></button><button class="op" id="inT" data-va="tienda"><b>Tienda</b><em><i class="mo" aria-hidden="true"></i><b>0</b></em></button><button class="op" data-va="ajustes"><b>Ajustes</b></button><button class="op" data-va="ayuda"><b>Cómo se juega</b></button></nav>
   <p class="pie" id="inD" role="status"></p>
   <button class="carta" id="inC" data-va="seguir"><span></span><b></b><em></em></button>
-  <button class="diaria" id="inR" data-va="diarios"></button>
+  <div class="chapas"><button class="diaria" id="inF" data-va="perfil"></button><button class="diaria" id="inR" data-va="diarios"></button></div>
 </section>
 <section class="capa pant" id="p-diarios"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Retos diarios</h2></header><div id="diL"></div><p class="pie" id="diP"></p></section>
 <section class="capa pant" id="p-elegir"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="elT"></h2></header><div id="elG" role="radiogroup" aria-label="Arqueros"></div><div id="elF"></div><button class="pri" id="elOk">Elegir</button></section>
@@ -55,13 +55,14 @@
   <p class="pie" id="crD" role="status"></p>
   <button class="carta" id="crC" data-va="rival"><span></span><b></b><em></em></button>
 </section>
-<section class="capa pant" id="p-mejora"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mi arquero</h2><span class="saldo" id="miP" role="status"><b></b><span></span></span></header><div id="miL" role="radiogroup" aria-label="Atributos"></div>
+<section class="capa pant" id="p-mejora"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mi arquero</h2><button class="repu" id="miR" data-va="perfil"></button><span class="saldo" id="miP" role="status"><b></b><span></span></span></header><div id="miL" role="radiogroup" aria-label="Atributos"></div>
   <div id="miD"><div class="miT"><h3 id="miN"></h3><p id="miQ"></p><p class="mide" id="miM"></p></div><div class="miV"><strong id="miV"></strong><span id="miC"></span></div><button class="pri" id="miOk">Mejorar</button></div>
   <button class="sec chico" id="miSig">Ir al partido</button></section>
 <section class="capa pant" id="p-ruta"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Ruta de torneos</h2><span class="saldo" id="rtN"></span></header><div id="rtL" class="rueda"></div><div id="rtP"></div></section>
 <section class="capa pant" id="p-rival"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="rvT"></h2></header><div id="rvS" role="group" aria-label="Partidos del torneo"></div><div id="rvF"></div><div class="dos"><button class="sec" id="rvMe">Mejoras</button><button class="pri" id="rvOk">Jugar</button></div></section>
 <section class="capa pant" id="p-vitrina"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Vitrina de trofeos</h2><span class="saldo" id="viN"></span></header><div id="viL" class="rueda"></div></section>
 <section class="capa pant" id="p-historial"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Historial</h2><button class="sec chico" id="hiB">Reiniciar carrera</button></header><div id="hiT"></div><ul id="hiL" class="rueda"></ul></section>
+<section class="capa pant" id="p-museo"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Museo</h2><span id="muN" role="status"></span><span class="saldo" id="muR"></span></header><div id="muS" class="rueda" role="tablist" aria-label="Salas del museo"></div><div id="muC" class="rueda"></div><div id="muF" class="rueda"></div></section>
 <section class="capa pant" id="p-tienda"><header><button class="atras" data-va="atras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Tienda</h2><div id="tiA"><span role="status"></span><button class="sec chico" disabled>Ver anuncio y ganar 100 monedas</button></div><div id="tiS"><button id="tiB" aria-label="Tus monedas. Cómo ganar más"><i class="mo" aria-hidden="true"></i><b>0</b></button></div></header>
   <div id="tiC" class="rueda" role="tablist" aria-label="Categorías"></div>
   <div id="tiL"><div class="fil"><select id="tiE" aria-label="Estado"><option value="">Todos</option><option value="disponible">Disponibles</option><option value="comprado">Comprados</option><option value="equipado">Equipados</option></select><select id="tiR" aria-label="Rareza"><option value="">Toda rareza</option></select></div><div id="tiG" class="rueda"></div></div>
@@ -78,6 +79,7 @@
   <h3 id="fPantT">Pantalla</h3><div class="niv n1" id="fPant"><button>Usar pantalla completa</button></div></div>
 </section>
 <section class="capa" id="fin"><div id="finC"></div><div class="acta"><div class="cab"><p class="sello" id="finS"></p><p class="dia" id="finD"></p></div><h2 id="finT"></h2><div id="finR"></div><div id="finE"></div><p class="mon" id="finM" hidden></p><div class="dos" id="finB"></div></div></section>
+<section class="capa" id="gala" aria-label="Gala de premios"><header><h3>Gala de premios</h3><span id="gaC"></span><span class="salta" id="gaT">Toca para seguir</span></header><div id="gaE" aria-live="polite"></div><button class="pri" id="gaOk" hidden>Continuar</button></section>
 <div class="capa" id="cele"><div class="titulo"><h2 id="ceT"></h2><p id="ceP"></p></div><span class="salta">Toca para seguir</span></div>
 <section class="capa" id="campeon"><i class="rayos"></i><div class="titulo"><h2>¡Campeón!</h2><p id="caN"></p></div><div class="acta"><h3 id="caH">Tu campeonato</h3><div id="caE"></div><div id="caO"></div><div id="caP"></div><p class="mon" id="caM" hidden></p><div class="dos"><button class="sec" id="caGol">Ver el gol</button><button class="sec" id="caCu">Ver el cuadro</button><button class="pri" id="caMe">Menú</button></div></div><span class="salta">Toca para seguir</span></section>
 <div id="cortina" aria-hidden="true"><i></i><i></i><i></i></div>

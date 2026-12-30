@@ -4,6 +4,7 @@ import { arquero } from './rivales.js';
 import { golpea, cruza, TIROS, R } from './fisica.js';
 import { pantalla } from './controles.js';
 import { lista, cuenta, marca, resumen } from './interfaz.js';
+import { etapa } from './trayectoria.js';
 const $ = i => document.getElementById(i), color = a => `--k:${a.c[0]};--k2:${a.c[1]}`, foto = id => `assets/retratos/${id}.webp`, num = (v, d = 0) => v.toFixed(d).replace('.', ','), pl = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
 const METAL = [['#e0935a', '#7c3f1b'], ['#dfe6ec', '#76838f'], ['#ffd873', '#b07712'], ['#ffc22e', '#a05a00'], ['#fff0b0', '#e08a00']];
 const CUERPOS = ['M16 8h32v12c0 12-7 19-16 19S16 32 16 20z', 'M18 6h28l-4 24c-1 6-5 9-10 9s-9-3-10-9z', 'M32 5a17 17 0 1 0 .01 0z', 'M32 4l17 8v11c0 9-8 14-17 17-9-3-17-8-17-17V12z'], ASAS = ['M16 12H7c0 10 4 15 11 16M48 12h9c0 10-4 15-11 16', 'M19 10C8 6 6 20 20 24M45 10c11-4 13 10-1 14', 'M15 22c-6 2-7 9-3 13M49 22c6 2 7 9 3 13', ''];
@@ -26,7 +27,7 @@ export class MenuCarrera {
     clic('rvS', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; this.ver = i === K.actual(this.c).i ? null : i; this.ve('rival', true); });
     clic('rtL', e => { const b = e.target.closest('[data-t]'); if (b) { this.tor = +b.dataset.t; this.torneo(); } });
     clic('rtP', e => { const b = e.target.closest('[data-i]'); if (!b) return; const t = this.tor; if (!this.api.eligeTorneo(t)) return menus.aviso(`Gana ${K.TORNEOS[t - 1].n} para desbloquearlo`); const i = +b.dataset.i; this.ver = i === K.actual(this.c).i ? null : i; this.ve('rival', true); });
-    clic('hiB', () => { const b = $('hiB'); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Borrar toda la carrera?'; return; } this.api.borraCarrera(); va('inicio'); });
+    clic('hiB', () => { const b = $('hiB'); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Borrar carrera y trofeos?'; return; } this.api.borraCarrera(); va('inicio'); });
   }
   get c() { return this.api.carrera; }
   /** línea de resumen para la portada */
@@ -42,9 +43,9 @@ export class MenuCarrera {
   // ---------- menú ----------
   carrera() {
     const c = this.c, q = K.actual(c), n = K.nivel(c.xp), D = this.desc; $('crN').innerHTML = `<b>Nivel ${n.n}</b><i style="--v:${n.xp / n.de * 100}%"></i><span>${n.xp} / ${n.de} XP</span>`;
-    D.rival = this.sub(); D.mejora = `Media ${K.media(c.st)} de 100. ${c.pts ? `Tienes ${pl(c.pts, 'punto')} por gastar.` : 'Gana partidos para conseguir puntos.'}`; D.ruta = `${c.ganados.length} de ${K.TORNEOS.length} torneos ganados.`; D.vitrina = c.ganados.length ? `${pl(c.ganados.length, 'trofeo')} en la vitrina.` : 'Tu primer trofeo está a cinco partidos.'; D.historial = `${pl(c.tot.v, 'partido ganado', 'partidos ganados')}, ${pl(c.tot.d, 'perdido')}.`; D.cambia = 'Solo cambia el aspecto. Conservas atributos y progreso.';
+    D.rival = this.sub(); D.mejora = `Media ${K.media(c.st)} de 100. ${c.pts ? `Tienes ${pl(c.pts, 'punto')} por gastar.` : 'Gana partidos para conseguir puntos.'}`; D.ruta = `${c.ganados.length} de ${K.TORNEOS.length} torneos ganados.`; D.vitrina = c.ganados.length ? `${pl(c.ganados.length, 'trofeo')} en la vitrina.` : 'Tu primer trofeo está a cinco partidos.'; { const e = etapa(this.api.trayectoria); D.museo = `Reputación: ${e.n}, ${e.v}. Trofeos, premios, logros y temporadas.`; } D.historial = `${pl(c.tot.v, 'partido ganado', 'partidos ganados')}, ${pl(c.tot.d, 'perdido')}.`; D.cambia = 'Solo cambia el aspecto. Conservas atributos y progreso.';
     const b = (va, t, x = '') => `<button class="op" ${va ? `data-va="${va}"` : 'id="miCam"'}><b>${t}</b>${x}</button>`;
-    $('crB').innerHTML = b('rival', q.parcial || q.i || c.n ? 'Continuar torneo' : 'Empezar torneo') + b('mejora', 'Mejorar arquero', c.pts ? `<em>${c.pts}</em>` : '') + b('ruta', 'Ruta de torneos') + b('vitrina', 'Vitrina') + b('historial', 'Historial') + b('', 'Cambiar arquero'); this.carta('crC'); this.mL();
+    $('crB').innerHTML = b('rival', q.parcial || q.i || c.n ? 'Continuar torneo' : 'Empezar torneo') + b('mejora', 'Mejorar arquero', c.pts ? `<em>${c.pts}</em>` : '') + b('ruta', 'Ruta de torneos') + b('vitrina', 'Vitrina') + b('museo', 'Museo') + b('historial', 'Historial') + b('', 'Cambiar arquero'); this.carta('crC'); this.mL();
   }
   // ---------- mejoras ----------
   /** las barras se crean una vez y después solo cambian de valor: así el avance se ve animado */
@@ -52,7 +53,7 @@ export class MenuCarrera {
     const c = this.c, k = this.sel, v = c.st[k], p = K.costo(v), n = v + K.sube(v), max = v >= 100, [, nom, , que] = K.ATRIBUTOS.find(a => a[0] === k), alc = c.pts >= p, m = x => MIDE[k](K.cuerpo({ ...c.st, [k]: x })), L = $('miL'), ya = this.hecho && this.hecho.k === k;
     if (!L.children.length) L.innerHTML = K.ATRIBUTOS.map(([q, , corto]) => `<button class="atr" role="radio" data-k="${q}"><span>${corto}</span><b></b><i><s></s><u></u></i></button>`).join('');
     for (const b of L.children) { const q = b.dataset.k, x = c.st[q]; b.setAttribute('aria-checked', q === k); b.style.setProperty('--v', x + '%'); b.style.setProperty('--n', K.sube(x) + '%'); b.children[1].textContent = x; b.classList.toggle('puede', x < 100 && c.pts >= K.costo(x)); }
-    const P = $('miP').children; if (P[0].textContent !== String(c.pts)) { P[0].textContent = c.pts; if (this.hecho) this.late($('miP')); } P[1].textContent = c.pts === 1 ? 'punto disponible' : 'puntos disponibles';
+    { const e = etapa(this.api.trayectoria); $('miR').innerHTML = `<b>${e.n}</b>${e.v}`; $('miR').setAttribute('aria-label', `Reputación: ${e.n}, ${e.v} puntos. Ver el perfil`); } const P = $('miP').children; if (P[0].textContent !== String(c.pts)) { P[0].textContent = c.pts; if (this.hecho) this.late($('miP')); } P[1].textContent = c.pts === 1 ? 'punto disponible' : 'puntos disponibles';
     $('miN').textContent = nom; $('miQ').textContent = que; const a = m(v), d = m(n); $('miM').innerHTML = `${a}${max ? '' : ` <b>${d.slice(d.indexOf(':') + 1).trim()}</b>`}`;
     $('miV').innerHTML = max ? '100' : `${v}<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg><b>${n}</b>`; $('miC').textContent = max ? 'Al máximo' : `Cuesta ${p}${alc ? `, ${c.pts - p === 1 ? 'queda' : 'quedan'} ${c.pts - p}` : p === 1 ? ' punto' : ' puntos'}`;
     const o = $('miOk'); o.disabled = max || !alc; o.textContent = max ? 'Completo' : alc ? 'Mejorar' : 'Faltan puntos'; this.visto = v; if (ya) { this.late(L.querySelector(`[data-k=${k}]`)); this.late($('miV')); }
@@ -94,12 +95,12 @@ export class MenuCarrera {
   final(p, S, q) {
     const w = S.a.goles > S.b.goles, a = arquero(p.yo), c = this.c; this.m.en = 'fin'; this.m.acta(w, K.TORNEOS[p.t].n); this.m.dia('finD'); $('finT').textContent = w ? 'Victoria' : p.ronda === 2 ? 'Perdiste la final' : `Ganó ${p.ficha.n}`;
     $('finR').innerHTML = `<span>${a.n}<small>Tú</small></span>${marca(S)}<span>${p.ficha.n}<small>${p.i === K.PARTIDOS - 1 ? 'Final' : `Partido ${p.i + 1} de ${K.PARTIDOS}`}</small></span>`;
-    $('finE').innerHTML = resumen(S) + (w && q ? this.premios(q) : `<p class="desg">${w ? 'Este resultado ya estaba guardado.' : `Conservas tus atributos, tus puntos y tu lugar en el torneo.${c && c.pts ? ` Tienes ${pl(c.pts, 'punto')} por gastar.` : ` ${p.ficha.consejo}`}`}</p>`);
+    $('finE').innerHTML = resumen(S) + (w && q ? this.premios(q) + this.m.museo.linea() : `<p class="desg">${w ? 'Este resultado ya estaba guardado.' : `Conservas tus atributos, tus puntos y tu lugar en el torneo.${c && c.pts ? ` Tienes ${pl(c.pts, 'punto')} por gastar.` : ` ${p.ficha.consejo}`}`}</p>${this.m.museo.linea()}`);
     this.suben($('finE'), 750); $('finB').innerHTML = w ? '<button class="sec" data-f="carrera">Carrera</button><button class="sec" data-f="rival">Siguiente</button><button class="pri" data-f="mejora">Mejorar jugador</button>' : '<button class="sec" data-f="carrera">Carrera</button><button class="sec" data-f="mejora">Mejoras</button><button class="pri" data-f="reintenta">Reintentar</button>';
   }
   /** ceremonia del torneo: trofeo, premios y torneo que se abre */
   campeon(p, S, q, panel, gol) {
     const T = K.TORNEOS[p.t]; this.m.en = 'campeon'; document.body.classList.remove('ya'); $('caN').textContent = `${arquero(p.yo).n} gana ${T.n}`; $('caH').textContent = T.trofeo; $('caP').innerHTML = ''; if (!panel) return; this.m.resumenFinal(`Final: ${S.a.goles}–${S.b.goles} contra ${p.ficha.n}`, S);
-    $('caE').innerHTML = `<div class="gana">${copa(p.t)}<p>${q.abre !== null ? `Se desbloquea <b>${K.TORNEOS[q.abre].n}</b>` : q.repite ? 'Ya tenías este trofeo en la vitrina' : '<b>Ganaste los veinte torneos.</b> Eres una leyenda'}</p></div>${this.premios(q)}`; $('caO').innerHTML = ''; $('caGol').hidden = !gol; this.suben($('caE'), 350); $('caCu').textContent = 'Mejorar'; $('caMe').textContent = 'Seguir';
+    $('caE').innerHTML = `<div class="gana">${copa(p.t)}<p>${q.abre !== null ? `Se desbloquea <b>${K.TORNEOS[q.abre].n}</b>` : q.repite ? 'Ya tenías este trofeo en la vitrina' : '<b>Ganaste los veinte torneos.</b> Eres una leyenda'}</p></div>${this.premios(q)}`; $('caO').innerHTML = this.m.museo.linea(); $('caGol').hidden = !gol; this.suben($('caE'), 350); $('caCu').textContent = 'Mejorar'; $('caMe').textContent = 'Seguir';
   }
 }
