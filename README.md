@@ -103,7 +103,7 @@ Una mejora sube 2 y cuesta 1 punto hasta 40, 2 hasta 60, 3 hasta 75, 4 hasta 90 
 
 **Entrenamiento.** Cinco tiros por ronda a tres zonas de 50, 100 y 150 puntos que cambian de sitio en cada intento; centrarlos da hasta un 50 % más. Registra aciertos, precisión (cercanía media a una zona) y puntos. El arquero puede atajar o quedarse quieto.
 
-**Esquinas.** Una diana de red en cada esquina del arco rival y veinte intentos para meter un gol en las cuatro; termina al completarlas. Cuenta que el centro del balón cruce la línea dentro del aro, aunque antes toque al arquero o un palo. La marca es el número de esquinas y, con las cuatro, los intentos. Reglas y dibujo en `js/dianas.js`; prueba: `node pruebas/esquinas.cjs [url] [carpeta]`.
+**Esquinas.** Una diana de red en cada esquina del arco rival y veinte intentos para meter un gol en las cuatro; termina al completarlas. Cuenta que el centro del balón cruce la línea dentro del aro, aunque antes toque al arquero o un palo. La diana es una malla de cuerdas que se estira con el golpe, suena como la red del arco y deja el balón colgado dentro el resto de la ronda. La marca es el número de esquinas y, con las cuatro, los intentos. Reglas y dibujo en `js/dianas.js`; prueba: `node pruebas/esquinas.cjs [url] [carpeta]`.
 
 **Entrenamientos de portero.** En la misma pantalla de Entrenamiento, con tres niveles cada uno. Los tiros salen del gesto y de la física de siempre (`startShot`), y el jugador solo ataja.
 

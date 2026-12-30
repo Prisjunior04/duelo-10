@@ -167,6 +167,8 @@ void main(){vec3 T=vec3(12.,6.,12.),c=uCam2+uDel*5.;v=q;vS=0.;vec3 r=vec3(uV[0][
   `in vec2 v;in float vA;flat in float vS;uniform float uA;uniform vec3 uCol;out vec4 o;void main(){if(vS>1.5){o=vec4(mix(vec3(.30,.36,.10),vec3(.45,.30,.10),vS-2.),vA*uA*step(dot(v,v),1.));return;}float k=vS>.5?smoothstep(1.,.5,length(v))*smoothstep(.15,.7,length(v))*.8:(1.-v.x*v.x)*smoothstep(1.,.3,abs(v.y));o=vec4(uCol,k*vA*uA);}`],
   punto: [`layout(location=0)in vec4 p;uniform mat4 uVP;uniform float uSz;out float a;void main(){gl_Position=uVP*vec4(p.xyz,1.);gl_PointSize=uSz/gl_Position.w;a=p.w;}`, `in float a;uniform vec4 uCol;out vec4 o;void main(){float r=length(gl_PointCoord*2.-1.);o=vec4(uCol.rgb,uCol.a*a*smoothstep(1.,.7,r));}`]
 };
+/** la malla de las dianas: las mismas cuerdas que la del arco, en amarillo */
+SRC.tejido = [SRC.red[0], SRC.red[1].replace('vec3 c=vec3(1.)*(', 'vec3 c=vec3(1.,.72,.03)*(')];
 export function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: true,  alpha: false, powerPreference: 'high-performance', stencil: false }); if (!gl) throw new Error('webgl2');
   const lost = () => location.reload(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { localStorage.setItem('duelo10-calidad', '0'); } catch (_) {} setTimeout(lost, 400); });
