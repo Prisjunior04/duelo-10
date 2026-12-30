@@ -33,7 +33,7 @@ export class Anatomia {
       // el eje de la mano sigue el antebrazo en reposo: así una muñeca recta mide 0
       const pnE = perp(pn, d2), lado = V.mul(V.cross(d2, pnE), V.dot(V.cross(d2, pnE), V.sub(x('thumb_01_' + s), H)) > 0 ? 1 : -1);
       this['a' + s] = { sg, d1, d2, p0: pole, M1: Q.conj(marco(d1, pole)), M2: Q.conj(marco(d2, pole)), fd, pn, pnE, lado, l1: V.dist(S, E), l2: V.dist(E, H), p2: perp(pole, d2) };
-      const t1 = V.norm(V.sub(K, T)), t2 = V.norm(V.sub(F, K)), ad = [0, 0, 1]; this['p' + s] = { sg, d1: t1, d2: t2, M1: Q.conj(marco(t1, ad)), M2: Q.conj(marco(t2, ad)), l1: V.dist(T, K), l2: V.dist(K, F), p2: perp(ad, t2), bola: V.sub(B, F), alto: F[1], altoB: B[1] };
+      const t1 = V.norm(V.sub(K, T)), t2 = V.norm(V.sub(F, K)), ad = [0, 0, 1]; this['p' + s] = { sg, d1: t1, d2: t2, M1: Q.conj(marco(t1, ad)), M2: Q.conj(marco(t2, ad)), l1: V.dist(T, K), l2: V.dist(K, F), p2: perp(ad, t2), min: Math.sqrt(V.dist(T, K) ** 2 + V.dist(K, F) ** 2 - 2 * V.dist(T, K) * V.dist(K, F) * Math.cos((180 - LIM.rodilla[1] + 1) / GR)), bola: V.sub(B, F), alto: F[1], altoB: B[1] };
     }
   }
   /** giro de un hueso respecto a su reposo, en el mundo */

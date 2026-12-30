@@ -41,13 +41,17 @@ export function suma(a, b, v, w) {
 }
 /** codo hacia donde lo lleva un brazo relajado, según adónde va la mano (en ejes del pecho: x = hacia fuera, y = arriba, z = adelante) */
 const codoNatural = ([x, y, z]) => { const u = Math.max(y, 0), d = Math.max(-y, 0); return [.40 + .85 * u, -1.05 * (1 - .9 * u * u) * (1 - .75 * d * d), -.95 * d - .40 * Math.max(x, 0) + .30 * u + .25 * Math.max(-x, 0)]; };
+/** Gira `p` (hacia dónde apunta un codo o una rodilla) alrededor de la extremidad `d` lo justo para que valga al menos `m` en el eje `e`, por el lado en que ya estaba: nunca salta de un lado a otro */
+const alMenos = (p, d, e, m) => { if (V.dot(p, e) >= m) return p; const k = V.dot(d, e), u = Math.sqrt(Math.max(0, 1 - k * k)); if (u < .05) return p; const a = V.mul(V.mad(e, d, -k), 1 / u), v = V.cross(d, a), c = clamp(m / u, -1, 1); return V.mad(V.mul(a, c), v, (V.dot(p, v) < 0 ? -1 : 1) * Math.sqrt(1 - c * c)); };
+/** la articulación que quedaría bajo el césped se apoya en él. `z`: altura del centro de ese giro · `r`: su radio */
+const sobreCesped = (p, d, z, r, suelo) => r < .02 ? p : alMenos(p, d, [0, 1, 0], (suelo - z) / r);
 /** huesos que solo existen para la piel: reparten el giro a lo largo del segmento y conservan el volumen de codos y rodillas */
 export const GIROS = ['l', 'r'].flatMap(s => [
   { de: 'lowerarm_' + s, t: 'prono', s, f: .5 }, { de: 'lowerarm_' + s, t: 'prono', s, f: 1 }, { de: 'upperarm_' + s, t: 'hombro', s, f: 1 }, { de: 'upperarm_' + s, t: 'hombro', s, f: .5 },
   { de: 'thigh_' + s, t: 'cadera', s, f: 1 }, { de: 'lowerarm_' + s, t: 'medio', s, a: 'upperarm_' + s }, { de: 'calf_' + s, t: 'medio', s, a: 'thigh_' + s }]);
 export const HUESOS = 53 + GIROS.length, FLOTS = HUESOS * 12;
 /** lo más rápido que giran el codo alrededor del brazo y la mano sobre la muñeca (rad/s) */
-const VEL_MANO = 20, GIRO_BRAZO = 44, GIRO_CODO = 16, GIRO_MANO = 24, GIRO_RODILLA = 14, GIRO_PIE = 26;
+const ABRE = Math.sin(LIM.caderaAbre[0] * Math.PI / 180), ATRAS = -LIM.cadera[0] * Math.PI / 180, ARRIBA = LIM.cadera[1] * Math.PI / 180, VEL_MANO = 20, GIRO_BRAZO = 44, GIRO_CODO = 16, GIRO_MANO = 24, GIRO_RODILLA = 14, GIRO_PIE = 26;
 export class Rig {
   constructor(skin) {
     this.s = skin; this.n = skin.names.length; this.ix = {}; skin.names.forEach((n, i) => this.ix[n] = i); this.G = Array.from({ length: this.n }, () => [0, 0, 0, 1]); this.X = Array.from({ length: this.n }, () => [0, 0, 0]); this.B = new Float32Array(FLOTS); this.an = new Anatomia(skin); this.pr = { l: 0, r: 0 }; this.listo = { l: false, r: false };
@@ -63,7 +67,7 @@ export class Rig {
     for (const i of order) { const p = par[i], l = [q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]], tr = i === iP ? this.pose.p : t[i]; if (p < 0) { this.G[i] = Q.mul(Y, l); this.X[i] = V.add(pos, Q.rot(Y, tr)); } else { this.G[i] = Q.mul(this.G[p], l); this.X[i] = V.add(this.X[p], Q.rot(this.G[p], tr)); } } }
   turn(name, dq) { const L = this.desc[name], o = this.X[L[0]]; for (const i of L) { this.G[i] = Q.mul(dq, this.G[i]); if (i !== L[0]) this.X[i] = V.add(o, Q.rot(dq, V.sub(this.X[i], o))); } }
   /** gira un hueso (y lo que cuelga de él) hasta la orientación mundial `g` */
-  pon(name, g) { this.turn(name, Q.mul(g, Q.conj(this.G[this.ix[name]]))); }
+  pon(name, g) { const q = Q.mul(g, Q.conj(this.G[this.ix[name]])), l = Math.hypot(q[0], q[1], q[2], q[3]); for (let i = 0; i < 4; i++) q[i] /= l; this.turn(name, q); }          // siempre unitario: recolocar un hueso muchas veces seguidas no acumula error
   /** traslada el cuerpo entero: nunca cambia la longitud de ningún hueso */
   mueve(d) { for (const x of this.X) { x[0] += d[0]; x[1] += d[1]; x[2] += d[2]; } }
   D(n) { return this.an.D(this, n); }
@@ -88,18 +92,20 @@ export class Rig {
   /** Brazo completo: muñeca en `H`, codo hacia `pole`, mano con la orientación `g`. El codo es una bisagra exacta; el giro del antebrazo y la muñeca respetan sus topes */
   brazo(s, H, pole, g, libre) {
     const an = this.an, a = an['a' + s], ix = this.ix, iU = ix['upperarm_' + s], iH = ix['hand_' + s], DT = this.D('spine_03'), inv = Q.conj(DT), ant0 = this.ant && this.ant[s]; if (ant0) { const T = this.X[ix.spine_03], q = V.add(T, Q.rot(DT, ant0.h)), e = V.sub(H, q), n = V.len(e), m = VEL_MANO * this.dt; if (n > m) H = V.mad(q, e, m / n); }          // más rápido que un lanzamiento no se mueve ninguna mano
+    if (!libre) { const q = this.fuera(H, .03); if (q[1] >= Math.min(H[1], .05)) H = q; }          // la muñeca rodea el tronco, no lo cruza ni se hunde en el césped
     let S = this.X[iU], d = V.sub(H, S), l = V.len(d); const max = a.l1 + a.l2;
     if (l > max * .90) { // el hombro sube y avanza con la clavícula antes de que el codo quede recto
       const c = this.X[ix['clavicle_' + s]], v = V.norm(V.sub(S, c)), q = V.cross(v, V.norm(d)), n = V.len(q); if (n > .05) { this.turn('clavicle_' + s, Q.axis(V.mul(q, 1 / n), .30 * smooth(max * .90, max * 1.12, l) * Math.min(1, n))); S = this.X[iU]; d = V.sub(H, S); l = V.len(d); } }
     const bl = .035, tope = max * .998; l = Math.max(l, .17); const L = l > tope - bl ? tope - bl * Math.exp(-(l - tope + bl) / bl) : l; d = V.norm(d);          // llega estirado de forma gradual, sin el tirón de la última décima
     if (ant0) { const q = Q.rot(DT, ant0.d), t = Math.acos(clamp(V.dot(q, d), -1, 1)), m = GIRO_BRAZO * this.dt; if (t > m) d = V.norm(V.add(V.mul(q, Math.sin(t - m)), V.mul(d, Math.sin(m)))); }
+    { const y = (.03 - S[1]) / L, h = Math.hypot(d[0], d[2]); if (d[1] < y && y > -1 && y < 1 && h > .05) { const k = Math.sqrt(1 - y * y) / h; d = [d[0] * k, y, d[2] * k]; } }          // ninguna mano acaba bajo el césped, venga de donde venga
     const dl = Q.rot(inv, d), nat = codoNatural([dl[0] * a.sg, dl[1], dl[2]]), N = perp(Q.rot(DT, [nat[0] * a.sg, nat[1], nat[2]]), d, [0, -1, 0]); let p = perp(pole, d, N), an_ = Math.acos(clamp(V.dot(p, N), -1, 1));
     if (an_ > 1.05) { const eje = V.dot(V.cross(N, p), d) > 0 ? 1 : -1; p = Q.rot(Q.axis(d, eje * (1.05 + .25 * (1 - Math.exp(-(an_ - 1.05) / .25)))), N); }          // el hombro no permite llevar el codo a cualquier lado
     const ant = this.ant && this.ant[s], frena = p => { if (!ant) return p; const q = perp(Q.rot(DT, ant.p), d, p), t = Math.acos(clamp(V.dot(q, p), -1, 1)), m = GIRO_CODO * this.dt; return t > m ? Q.rot(Q.axis(d, V.dot(V.cross(q, p), d) > 0 ? m : -m), q) : p; }; p = frena(p);          // un codo tiene inercia: no cambia de lado de un fotograma a otro
     const ca = clamp((a.l1 * a.l1 + L * L - a.l2 * a.l2) / (2 * a.l1 * L), -1, 1), h = a.l1 * Math.sqrt(1 - ca * ca); let sobra = 0, r, f, D2;
     for (let k = 0; k < 2; k++) {
       for (let i = 0; i < 2 && h > .02; i++) { const e = V.add(S, V.add(V.mul(d, a.l1 * ca), V.mul(p, h))); let q = libre ? e : this.fuera(e, .045); if (q[1] < .055) q = [q[0], .055, q[2]]; if (V.dist(q, e) < .002) break; p = perp(V.sub(q, V.mad(S, d, a.l1 * ca)), d, p); }          // el codo tampoco entra en el tronco ni en el césped
-      p = frena(p);
+      p = sobreCesped(frena(p), d, S[1] + d[1] * a.l1 * ca, h, .040);
       const e = V.add(S, V.add(V.mul(d, a.l1 * ca), V.mul(p, h))), w = V.mad(S, d, L), u = V.norm(V.sub(e, S)), M = marco(u, p); f = V.norm(V.sub(w, e)); const c = Q.rot(M, [0, 0, 1]), M2 = marco(f, V.cross(c, f)); D2 = Q.mul(M2, a.M2); r = an.topaMuneca(Q.mul(Q.conj(D2), Q.mul(g, an.inv[iH])), a, ant && ant.m, GIRO_MANO * this.dt); this.sol = [Q.mul(M, a.M1), D2];
       if (k || Math.abs(r.sobra) < .04) break; sobra = clamp(r.sobra * .6, -.7, .7); p = Q.rot(Q.axis(d, sobra), p);          // si a la muñeca le falta giro, lo aporta el hombro abriendo o cerrando el codo
     }
@@ -119,16 +125,16 @@ export class Rig {
   }
   /** Pierna completa: tobillo en `F`, rodilla hacia `pole`, pie con la orientación `g`. Rodilla de bisagra; si al tobillo le falta giro, lo pone la cadera */
   pierna(s, F, pole, g) {
-    const an = this.an, a = an['p' + s], ix = this.ix, iT = ix['thigh_' + s], iC = ix['calf_' + s], iF = ix['foot_' + s], S = this.X[iT], max = a.l1 + a.l2, bl = .02, tope = max * .999; let d = V.sub(F, S), l = Math.max(V.len(d), .24); const L = l > tope - bl ? tope - bl * Math.exp(-(l - tope + bl) / bl) : l; d = V.norm(d);
+    const an = this.an, a = an['p' + s], ix = this.ix, iT = ix['thigh_' + s], iC = ix['calf_' + s], iF = ix['foot_' + s], S = this.X[iT], max = a.l1 + a.l2, bl = .02, tope = max * .999; let d = V.sub(F, S), l = Math.max(V.len(d), a.min); const L = l > tope - bl ? tope - bl * Math.exp(-(l - tope + bl) / bl) : l; d = V.norm(d);
     const ca = clamp((a.l1 * a.l1 + L * L - a.l2 * a.l2) / (2 * a.l1 * L), -1, 1), h = a.l1 * Math.sqrt(1 - ca * ca), P = this.D('pelvis'), alto = smooth(.25, .45, F[1]);
     if (alto > 0) { // pierna en el aire: con la rodilla estirada los isquiotibiales no dejan subirla más, y baja entera
       const p0 = perp(pole, d, Q.rot(P, [0, .12, 1])), t = Q.rot(Q.conj(P), V.add(V.mul(d, ca), V.mul(p0, h / a.l1))), rod = Math.PI - Math.acos(clamp((a.l1 * a.l1 + a.l2 * a.l2 - L * L) / (2 * a.l1 * a.l2), -1, 1)), ex = Math.atan2(t[2], -t[1]) - LIM.isquios[0] * Math.PI / 180 - LIM.isquios[1] * rod;
       if (ex > 0 && Math.abs(t[0]) < .85) { const q = Q.axis(Q.rot(P, [1, 0, 0]), ex * alto); d = Q.rot(q, d); pole = Q.rot(q, pole); g = Q.mul(q, g); } }
     const fr = Q.rot(P, [a.sg * .15, .12, 1]); let p = perp(pole, d, fr), N = perp(fr, d, p), t = Math.acos(clamp(V.dot(p, N), -1, 1)), r, D1, D2;
     const eje = V.dot(V.cross(N, p), d) > 0 ? 1 : -1, tp = eje * a.sg > 0 ? .50 : .95; if (t > tp) p = Q.rot(Q.axis(d, eje * (tp + .2 * (1 - Math.exp(-(t - tp) / .2)))), N);          // la rodilla mira hacia delante de la pelvis: se abre hasta 65 grados y se cierra hasta 40
-    const kp = 'p' + s, ant = this.ant && this.ant[kp], frena = p => { if (!ant) return p; const q = perp(Q.rot(P, ant.p), d, p), u = Math.acos(clamp(V.dot(q, p), -1, 1)), m = GIRO_RODILLA * this.dt; return u > m ? Q.rot(Q.axis(d, V.dot(V.cross(q, p), d) > 0 ? m : -m), q) : p; }; p = frena(p);
+    const kp = 'p' + s, ant = this.ant && this.ant[kp], frena = p => { if (!ant) return p; const q = perp(Q.rot(P, ant.p), d, p), u = Math.acos(clamp(V.dot(q, p), -1, 1)), m = GIRO_RODILLA * this.dt; return u > m ? Q.rot(Q.axis(d, V.dot(V.cross(q, p), d) > 0 ? m : -m), q) : p; }; if (h > .05) for (const [e, m] of [[[0, -Math.sin(ATRAS), Math.cos(ATRAS)], 0], [[0, -Math.sin(ARRIBA), -Math.cos(ARRIBA)], 0], [[a.sg, 0, 0], ABRE]]) { const x = Q.rot(P, e); p = alMenos(p, d, x, (m - V.dot(d, x) * ca) * a.l1 / h); } p = frena(p);          // el muslo no se va hacia atrás, ni sube, ni cruza al otro más de lo que deja la cadera
     for (let k = 0; k < 2; k++) {
-      let e = V.add(S, V.add(V.mul(d, a.l1 * ca), V.mul(p, h))); if (e[1] < .058 && h > .03) { p = perp(V.sub([e[0], .058, e[2]], V.mad(S, d, a.l1 * ca)), d, p); e = V.add(S, V.add(V.mul(d, a.l1 * ca), V.mul(p, h))); }
+      p = sobreCesped(p, d, S[1] + d[1] * a.l1 * ca, h, .058); const e = V.add(S, V.add(V.mul(d, a.l1 * ca), V.mul(p, h)));          // la rodilla se apoya en el césped, no lo atraviesa
       const w = V.mad(S, d, L), M = marco(V.norm(V.sub(e, S)), p), f = V.norm(V.sub(w, e)); D1 = Q.mul(M, a.M1); D2 = Q.mul(marco(f, V.cross(Q.rot(M, [0, 0, 1]), f)), a.M2); r = an.topaTobillo(Q.mul(Q.conj(D2), Q.mul(g, an.inv[iF])), a.sg); if (k || Math.abs(r.sobra) < .03) break; p = frena(Q.rot(Q.axis(d, clamp(-r.sobra, -.6, .6)), p));
     }
     if (ant) { const u = 2 * Math.acos(clamp(Math.abs(Q.mul(Q.conj(ant.q), r.q)[3]), 0, 1)), m = GIRO_PIE * this.dt; if (u > m) r.q = Q.nlerp(ant.q, r.q, m / u); }

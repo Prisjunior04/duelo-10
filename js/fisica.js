@@ -1,5 +1,6 @@
 // Balón: gravedad, arrastre, efecto Magnus, botes con giro, rodadura, postes y choque con la malla (red.js).
 import { V, clamp } from './mates.js';
+import { solidos, llega } from './choque.js';
 export const R = .11, G = 9.81, DT = 1 / 300, MAG = .0056;
 /** los gestos: clip de Blender, rapidez mínima y máxima (m/s) según la potencia, elevación de un golpe al centro (grados), dispersión de la máquina y ritmo de la animación */
 export const TIROS = {
@@ -37,21 +38,29 @@ export function calcula(kind, P, T, pow, x, side, m) {
 export class Ball {
   constructor(st) { this.p = [0, R, 0]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.st = st; this.ev = null; this.free = true; this.age = 0; this.medidas(); }
   /** postes y travesaños: se rehacen al cambiar la distancia entre porterías */
-  medidas() { const { X, Y, D } = this.st.arco, L = this.st.linea; this.caps = [];
-    for (const s of [-1, 1]) { const z = s * L, zb = s * (L + D); this.caps.push([[-X, 0, z], [-X, Y, z], .06], [[X, 0, z], [X, Y, z], .06], [[-X, Y, z], [X, Y, z], .06], [[-X, .016, zb], [X, .016, zb], .016], [[-X, .016, z], [-X, .016, zb], .016], [[X, .016, z], [X, .016, zb], .016]); for (const x of [-1, 1]) this.caps.push([[x * (X + .85), 0, s * (L + D + 1.4)], [x * (X + .85), Y + .12, s * (L + D + 1.4)], .032]); } }
+  medidas() { this.caps = this.st.solidos = solidos(this.st); }
   /** arrastre con la caída real del coeficiente a alta velocidad (el tiro fuerte "corre" y luego se frena) + efecto Magnus */
   accel(v, w) { return accel(v, w, this.servicio > 0 ? 0 : this.p[1]); }          // el saque lo pone alguien al resguardo: el viento no lo desvía
   hit(n, vn, e, mu) { // impulso con fricción que transfiere giro
     const v = this.v, w = this.w, r = V.mul(n, -R), vt = V.add(V.sub(v, V.mul(n, vn)), V.cross(w, r)), tl = V.len(vt); this.v = V.mad(v, n, -(1 + e) * vn); if (tl > 1e-4) { const j = Math.min(mu * (1 + e) * -vn, tl / 2.5), t = V.mul(vt, -j / tl); this.v = V.add(this.v, t); this.w = V.add(w, V.mul(V.cross(r, t), 1.5 / (R * R))); } }
   step(h) {
-    const a = this.accel(this.v, this.w); this.v = V.mad(this.v, a, h); this.p = V.mad(this.p, this.v, h); this.age += h; const p = this.p, st = this.st;
+    const a = this.accel(this.v, this.w); this.v = V.mad(this.v, a, h); const st = this.st; if (Math.abs(this.p[2]) > st.linea - .5) this.vuela(h); else this.p = V.mad(this.p, this.v, h); this.age += h; const p = this.p;
     if (p[1] < R) { p[1] = R; const vn = this.v[1]; if (vn < -.35) { // el césped es irregular, siempre igual en el mismo sitio: el bote se desvía un poco y pierde altura cuanto más fuerte cae
         this.emit('bote', -vn); const k = Math.min(.035, -vn * .006), n = V.norm([Math.sin(p[0] * 91.7 + p[2] * 47.3) * .5 * k, 1, Math.sin(p[2] * 83.1 - p[0] * 59.9) * .5 * k]); this.hit(n, V.dot(this.v, n), vn < -1 ? clamp(.66 - .016 * -vn, .42, .64) * AMB.bote : .25, AMB.agarre); if (this.v[1] < 0) this.v[1] = 0; } else { this.v[1] = 0; const s = Math.hypot(this.v[0], this.v[2]), f = Math.max(0, s - (.65 + .070 * s) * AMB.roce * h) / (s || 1); this.v[0] *= f; this.v[2] *= f;
         const k = 1 - Math.exp(-14 * h), wy = this.w[1] * (1 - 1.6 * h); this.v[0] -= this.v[2] * wy * .0011 * h * 60; this.w = [this.w[0] + (this.v[2] / R - this.w[0]) * k, wy, this.w[2] + (-this.v[0] / R - this.w[2]) * k]; } }
-    for (const [A, B, r] of this.caps) { if (Math.abs(p[2]) < st.linea - .4) break; const d = V.sub(B, A), t = clamp(V.dot(V.sub(p, A), d) / V.dot(d, d), 0, 1), c = V.mad(A, d, t), n = V.sub(p, c), l = V.len(n), rr = R + r; if (l < rr && l > 1e-5) { const u = V.mul(n, 1 / l); this.p = V.mad(c, u, rr); const vn = V.dot(this.v, u); if (vn < 0) { if (vn < -.8 && r > .05) this.emit('palo', -vn); this.hit(u, vn, .66, .28); } } }
+    if (Math.abs(p[2]) > st.linea - .4) for (const S of this.caps) this.solido(S, R + S[2] - 1e-5);          // por si algo lo empujó dentro: las manos, el césped o la malla
     if (!(this.servicio > 0) && (Math.abs(p[0]) > st.banda + 1.5 || Math.abs(p[2]) > st.linea + 9)) this.fuera = true; this.malla(h);
     const wl = V.len(this.w); if (wl > .01) { const s = Math.sin(wl * h / 2) / wl, q = this.q, d = [this.w[0] * s, this.w[1] * s, this.w[2] * s, Math.cos(wl * h / 2)]; this.q = [d[3] * q[0] + d[0] * q[3] + d[1] * q[2] - d[2] * q[1], d[3] * q[1] - d[0] * q[2] + d[1] * q[3] + d[2] * q[0], d[3] * q[2] + d[0] * q[1] - d[1] * q[0] + d[2] * q[3], d[3] * q[3] - d[0] * q[0] - d[1] * q[1] - d[2] * q[2]]; const l = Math.hypot(...this.q); this.q = this.q.map(x => x / l); }
     this.w = V.mul(this.w, 1 - .25 * h);
+  }
+  /** avanza `h` segundos deteniéndose en el punto exacto en que toca un poste, el travesaño, un soporte o un banderín, y sigue con la velocidad del rebote */
+  vuela(h) {
+    for (let k = 0; k < 4 && h > 1e-7; k++) { const q = V.mad(this.p, this.v, h); let t = 1, S = null; for (const c of this.caps) { const u = llega(this.p, q, c, R); if (u >= 0 && u < t) { t = u; S = c; } } this.p = V.lerp(this.p, q, t); if (!S) return; h *= 1 - t; this.solido(S, R + S[2] + 1e-3); }
+  }
+  /** contacto con un sólido: el balón queda en su superficie y rebota según dónde lo tocó. Un banderín cede; el metal del arco devuelve más */
+  solido(S, m) {
+    const [A, B, r, n] = S, p = this.p; for (let i = 0; i < 3; i++) if (p[i] + R < S.caja[i][0] - .01 || p[i] - R > S.caja[i][1] + .01) return; const d = V.sub(B, A), t = clamp(V.dot(V.sub(p, A), d) / V.dot(d, d), 0, 1), c = V.mad(A, d, t), e = V.sub(p, c), l = V.len(e); if (l >= m || l < 1e-5) return;
+    const u = V.mul(e, 1 / l), vn = V.dot(this.v, u); if (l < R + r) this.p = V.mad(c, u, R + r); if (vn >= 0) return; if (vn < -.8 && r > .05) this.emit('palo', -vn); this.hit(u, vn, vn > -.5 ? 0 : n === 'banderin' ? .3 : n === 'tirante' ? .2 : .66, .28);
   }
   /** choque real con las dos mallas. El balón pasa a coordenadas de cada arco, la malla lo frena y vuelve al mundo */
   malla(h) {

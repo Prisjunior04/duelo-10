@@ -39,6 +39,10 @@ export class Sonidos {
     if (t === 'guante') { const k = ball.lastBy, m = k && k.manos; this.esfuerzo(k, .12); audio.aparta(.5, .25); if (f < 6.5) this.en('roza', p, { v: .45 + f / 13, cada: .09 }); else this.en('despeje', p, { v: cl(.35 + f / 26), tono: m && m.n === 1 ? 1.04 : .9, cada: .09 }); return; }          // apenas lo toca con los dedos, lo despeja con una mano o con las dos
     if (t === 'cuerpo') this.en('cuerpo', p, { v: cl(.25 + f / 20), tono: 1.05 - cl(f / 25) * .12, cada: .1 });
   }
+  /** un arquero golpea la portería o un banderín: el cuerpo suena seco y el metal, apagado, porque el propio cuerpo lo frena. f: rapidez (m/s) */
+  choca(k, n, f, p) {
+    const x = cl(f / 6); this.en('cuerpo', p, { v: .3 + .6 * x, tono: .86, cada: .15 }); if (n === 'poste' || n === 'travesano') this.en(n === 'travesano' ? n : p[0] < 0 ? 'poste_izq' : 'poste_der', p, { v: .10 + .26 * x, tono: .9, opaco: 1500, cada: .3 }); this.esfuerzo(k, .1 * x);
+  }
   // ---------- arquero ----------
   /** se queda con el balón. Se llama antes de `grab`, cuando todavía se sabe con qué manos lo tomó */
   atrapa(k, b) {

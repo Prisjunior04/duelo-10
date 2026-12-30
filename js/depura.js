@@ -13,5 +13,6 @@ export function dibujaEsqueleto(RX, quien, ball, path) {
       const e = k.cu.pie[s]; if (e) aro([X[g.ix['ball_' + s]][0], .01, X[g.ix['ball_' + s]][2]], [1, 0, 0], [0, 0, 1], .09, e.fijo && !e.paso ? VERDE : ROJO, 16); }          // verde: pie clavado en el césped
     const c = V.lerp(X[g.ix.pelvis], X[g.ix.spine_02], .4); l(c, [c[0], 0, c[2]], MAGENTA); aro([c[0], .01, c[2]], [1, 0, 0], [0, 0, 1], .04, MAGENTA, 8);          // centro de gravedad y su proyección
   }
+  for (const c of quien[0] && quien[0].st.solidos || []) { const [e, f] = ejes(V.norm(V.sub(c[1], c[0]))); aro(c[0], e, f, c[2], MAGENTA, 8); aro(c[1], e, f, c[2], MAGENTA, 8); for (const q of [e, f, V.mul(e, -1), V.mul(f, -1)]) l(V.mad(c[0], q, c[2]), V.mad(c[1], q, c[2]), MAGENTA); }          // lo sólido del campo, con el grosor con que se choca
   esfera(ball.p, R, BLANCO); l(ball.p, V.mad(ball.p, ball.v, .08), VERDE); for (let i = 1; i < path.length; i++) l(path[i - 1].slice(1, 4), path[i].slice(1, 4), AMAR); RX.lineas(d);
 }

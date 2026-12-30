@@ -85,6 +85,12 @@ def frena(k, pole, d, M, vel):
     a.normalize(); g = a.angle(pole, 0); m = vel / FPS
     if g <= m: return pole
     return (Matrix.Rotation(m if a.cross(pole).dot(d) > 0 else -m, 3, d) @ a).normalized()
+def apoya(pole, d, z, r, suelo=.06):
+    """la rodilla que quedaría bajo el césped se apoya en él girando lo justo y por el lado en que ya estaba: `z` es la altura del centro de su giro y `r` el radio"""
+    if r < .02 or z + pole.z * r >= suelo: return pole
+    u = Vector((0, 0, 1)); u = u - d * u.dot(d)
+    if u.length < .05: return pole
+    u.normalize(); v = d.cross(u); c = max(-1, min(1, (suelo - z) / r / u.z)); return u * c + v * math.copysign(math.sqrt(1 - c * c), pole.dot(v) or 1)
 def solve(p):
     """parámetros -> rotación mundial (delta sobre reposo) y posición de cada hueso"""
     D, X, POLO = {}, {}, {}; rt = Vector((p['rt'][0], -p['rt'][1], 0)); D['Root'] = Matrix.Identity(3); X['Root'] = P0['Root'] + rt
@@ -134,8 +140,7 @@ def solve(p):
             if abs(t.x) > .85 or ex < .002: break
             Rb = Matrix.Rotation(ex * min(1, (T.z - .25) / .2), 3, D['pelvis'].col[0]); T = X[tb] + Rb @ v; FR = Rb @ FR; kp = Rb @ kp; punta = T + FR @ bo
         for it in range(4):
-            d = T - X[tb]; L = min(max(d.length, .22), (la + lc) * .996); d.normalize(); pole = frena('p' + s, (kp - d * kp.dot(d)).normalized(), d, D['pelvis'], 11); ca = (la * la + L * L - lc * lc) / (2 * la * L); kj = X[tb] + d * la * ca + pole * la * math.sqrt(max(0, 1 - ca * ca)); fj = X[tb] + d * L
-            if kj.z < .058: kp = kp + Vector((0, 0, .8))
+            d = T - X[tb]; L = min(max(d.length, .22), (la + lc) * .996); d.normalize(); pole = frena('p' + s, (kp - d * kp.dot(d)).normalized(), d, D['pelvis'], 11); ca = (la * la + L * L - lc * lc) / (2 * la * L); pole = apoya(pole, d, X[tb].z + d.z * la * ca, la * math.sqrt(max(0, 1 - ca * ca))); kj = X[tb] + d * la * ca + pole * la * math.sqrt(max(0, 1 - ca * ca)); fj = X[tb] + d * L
             D[tb] = aim(P0[cb] - P0[tb], fwd, kj - X[tb], pole); X[cb] = kj; D[cb] = aim(P0[fb] - P0[cb], fwd, fj - kj, pole); X[fb] = fj; F2 = FR
             if kf > 0: F2 = FR.to_quaternion().slerp((D[cb] @ rot(p['tk' + s][0], 0, p['tk' + s][1])).to_quaternion(), kf).to_matrix()
             D[fb] = tobillo(D[cb], F2, sg); m = min((fj + D[fb] @ q).z for q in (bo + Vector((0, 0, -P0[bb].z)), Vector((0, .045, -P0[fb].z)), bo + Vector((0, -.07, .012 - P0[bb].z))))

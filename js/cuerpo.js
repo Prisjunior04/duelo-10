@@ -5,7 +5,7 @@ const EJE_Y = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)], vuelta = a => { a =
 const rumbo = D => { const f = Q.rot(D, [0, 0, 1]), u = Q.rot(D, [0, 1, 0]); return Math.abs(f[1]) < .9 ? Math.atan2(f[0], f[2]) : Math.atan2(-Math.sign(f[1]) * u[0], -Math.sign(f[1]) * u[2]); };          // hacia dónde apunta un pie, también de puntillas
 export class Cuerpo {
   constructor(n) { this.n = n; this.o = new Float32Array(n * 10); this.reinicia(); }
-  reinicia() { this.t = 9; this.T = 0; this.dp = [0, 0, 0]; this.pie = { l: null, r: null }; this.y = this.vy = 0; this.acc = [0, 0]; this.vAnt = null; this.cad = 0; this.cg = [0, 0]; this.alto = null; this.aire = 0; this.vCaida = 0; this.ojo = null; this.baja = 0; }
+  reinicia() { this.t = 9; this.T = 0; this.dp = [0, 0, 0]; this.pie = { l: null, r: null }; this.y = this.vy = 0; this.acc = [0, 0]; this.vAnt = null; this.cad = 0; this.cg = [0, 0]; this.alto = null; this.aire = 0; this.vCaida = 0; this.ojo = null; this.baja = 0; this.lat = this.vLat = 0; this.cayo = true; this.cab = null; }
   // ---------- inercia ----------
   /** Cambio de animación: la nueva empieza ya, y lo que faltaba para llegar a ella se consume como lo haría un cuerpo con masa, partiendo de la velocidad que traía cada hueso */
   empalma(ult, ant, dt, nueva, T) {
@@ -35,12 +35,17 @@ export class Cuerpo {
     const L = this.pie.l, R = this.pie.r; let c = [0, 0]; if (!libre && !marcha && L && R && L.fijo && R.fijo) { const P = r.X[r.ix.pelvis], z = r.an.pl.bola[2] * .55, f = [Math.sin(k.yaw) * z, Math.cos(k.yaw) * z]; c = [clamp((L.p[0] + R.p[0]) / 2 - f[0] - P[0], -.07, .07) * .7, clamp((L.p[2] + R.p[2]) / 2 - f[1] - P[2], -.07, .07) * .7]; }
     for (let i = 0; i < 2; i++) this.cg[i] = damp(this.cg[i], c[i], 7, dt); if (Math.hypot(...this.cg) > .001) r.mueve([this.cg[0], 0, this.cg[1]]);
   }
+  /** el golpe contra el césped: el tronco se frena y la cabeza sigue un instante, y los músculos la devuelven. `v`: rapidez de la caída (m/s) */
+  aterriza(r, dt, tumbado, v) {
+    if (tumbado && !this.cayo) this.vLat += Math.min(2.6, .9 + v * .4); this.cayo = tumbado; const h = Math.min(dt, .03); this.vLat += (-260 * this.lat - 17 * this.vLat) * h; this.lat += this.vLat * h; if (Math.abs(this.lat) + Math.abs(this.vLat) * .05 < .002) return;
+    const X = r.X, ix = r.ix, a = X[ix.neck_01], b = X[ix.head], u = V.norm(V.sub(b, X[ix.spine_02])), e = V.cross(u, [0, -1, 0]), n = V.len(e); if (n < .2) return; const libre = smooth(.13, .24, V.add(b, Q.rot(r.D('head'), [0, .09, .01]))[1]), x = this.lat > 0 ? this.lat * libre : this.lat; r.turn('spine_02', Q.axis(V.mul(e, 1 / n), x * .4)); r.turn('neck_01', Q.axis(V.mul(e, 1 / n), x * .9));
+  }
   /** nada del tronco ni de la cabeza queda por debajo del césped */
   posa(r) { const X = r.X, ix = r.ix; let y = 0; for (const [n, h] of [['pelvis', .115], ['spine_02', .115], ['spine_03', .115], ['neck_01', .085], ['upperarm_l', .062], ['upperarm_r', .062]]) y = Math.max(y, h - X[ix[n]][1]); y = Math.max(y, .098 - V.add(X[ix.head], Q.rot(r.D('head'), [0, .09, .01]))[1]); if (y > 0) r.mueve([0, y, 0]); this.tope = y; }
   // ---------- pies ----------
   /** Un pie apoyado se queda clavado en el césped mientras el cuerpo se mueve. Cuando la postura lo pide, da un paso: se levanta, viaja y vuelve a plantarse.
       ap: { l, r } apoyo según la animación · lim: cuánto se tolera antes de pisar de nuevo · zanc: ajuste de la zancada { k, giro, c } */
-  pies(rig, dt, ap, { lim = .10, zanc = null, suelto = false, base = null, golpe = null } = {}) {
+  pies(rig, dt, ap, { lim = .10, zanc = null, suelto = false, base = null, golpe = null, tumbado = false } = {}) {
     const an = rig.an, ix = rig.ix, T = {}, llega = {};
     for (const s of 'lr') { // dónde quiere el pie la animación
       const D = rig.D('foot_' + s), a = an['p' + s]; let b = rig.X[ix['ball_' + s]].slice(); if (zanc) { const c = zanc.c[s], e = [b[0] - c[0], b[2] - c[1]], z = zanc.k * 1, x = Math.cos(zanc.giro), y = Math.sin(zanc.giro), n = [zanc.eje[0], zanc.eje[1]], t = e[0] * n[0] + e[1] * n[1], q = [e[0] + n[0] * t * (z - 1), e[1] + n[1] * t * (z - 1)]; b = [c[0] + q[0] * x + q[1] * y, b[1], c[1] - q[0] * y + q[1] * x]; }
@@ -58,14 +63,17 @@ export class Cuerpo {
       const v = e.pp && !e.fijo && !suelto && golpe !== s ? Math.hypot(P[0] - e.pp[0], P[2] - e.pp[2]) / dt : 0; e.pp = P.slice(); e.libra = damp(e.libra || 0, v < 14 ? clamp(v * .016 - .012, 0, .055) : 0, 24, dt); if (!e.fijo && P[1] < e.libra + .0088) P[1] = e.libra + .0088;          // el pie que avanza pasa por encima del césped, tanto más alto cuanto más rápido
       q.P = P; q.D = Q.mul(EJE_Y(vuelta(Y - q.y)), q.D); q.alza = alza; q.on = e.fijo && !e.paso;
     }
+    // tumbado, la pierna que quedó en alto cae por su peso y descansa en el césped o sobre la otra
+    { const [B, A] = T.l.P[1] < T.r.P[1] ? [T.l, T.r] : [T.r, T.l], cruz = .10 * smooth(.32, .14, Math.hypot(A.P[0] - B.P[0], A.P[2] - B.P[2])); for (const s of 'lr') { const e = this.pie[s], q = T[s]; e.vp = tumbado ? Math.min(3.2, (e.vp || 0) + 9 * dt) : 0; e.peso = tumbado ? Math.min(1, (e.peso || 0) + e.vp * dt * 1.6) : damp(e.peso || 0, 0, 7, dt); if (e.peso > .002 && !golpe) { const y = .085 + (q === A ? cruz : 0), w = e.peso * e.peso * (3 - 2 * e.peso); if (q.P[1] > y) q.P[1] = lerp(q.P[1], y, w * .88); } } }
     // las piernas no se cruzan: el pie que pasa rodea al que está plantado
     if (!golpe) { const L = T.l, R = T.r, u = Q.rot(rig.D('pelvis'), [1, 0, 0]), h = Math.hypot(u[0], u[2]); if (h > .7) { const x = [u[0] / h, u[2] / h], sx = (L.P[0] - R.P[0]) * x[0] + (L.P[2] - R.P[2]) * x[1], sz = Math.abs(-(L.P[0] - R.P[0]) * x[1] + (L.P[2] - R.P[2]) * x[0]), f = .125 * smooth(.30, .14, sz) - sx; if (f > 0 && f < .4 && smooth(.30, .14, sz) > 0) { const w = L.on === R.on ? [.5, .5] : L.on ? [0, 1] : [1, 0]; for (const [q, g, k] of [[L, 1, w[0]], [R, -1, w[1]]]) { q.P[0] += x[0] * f * g * k; q.P[2] += x[1] * f * g * k; } } } }
     // si una pierna plantada no llega, primero sube el talón y después baja la cadera
     let falta = 0; for (const s of 'lr') { const q = T[s], a = q.a, max = (a.l1 + a.l2) * .994; this.suela(q, a); if (!q.on) continue; for (let i = 0; i < 4; i++) { const F = this.tobillo(q, a), H = rig.X[ix['thigh_' + s]]; if (V.dist(F, H) <= max) break; const x = Q.rot(EJE_Y(rumbo(q.D)), [1, 0, 0]); if (Q.rot(q.D, [0, 0, 1])[1] < -.62) break; q.D = Q.mul(Q.axis(x, .16), q.D); this.suela(q, a); }
       const F = this.tobillo(q, a), H = rig.X[ix['thigh_' + s]], z = Math.hypot(F[0] - H[0], F[2] - H[2]), n = z < max * .92 ? H[1] - F[1] - Math.sqrt(max * max - z * z) : 0; falta = Math.max(falta, Math.min(n, .14)); }
-    this.baja = Math.max(falta, damp(this.baja, falta, 9, dt)); if (this.baja > .0005 && !suelto) rig.mueve([0, -this.baja, 0]);
+    this.baja = falta > this.baja ? Math.min(falta, this.baja + 4 * dt) : damp(this.baja, falta, suelto ? 13 : 9, dt); if (this.baja > .0005) rig.mueve([0, -(suelto ? Math.min(this.baja, Math.max(0, rig.X[ix.pelvis][1] - .30)) : this.baja), 0]);          // al despegar, la cadera sube seguida: no salta lo que había bajado
     for (const s of 'lr') { const q = T[s], a = q.a, g0 = an.G0[ix['foot_' + s]]; const pr = V.norm(Q.rot(EJE_Y(rumbo(q.D)), [0, 0, 1])), pole = suelto ? q.pole : V.lerp(V.norm(q.pole), pr, .35); rig.pierna(s, this.tobillo(q, a), pole, Q.mul(q.D, g0)); const D = rig.D('foot_' + s); if (Math.abs(D[0] * q.D[0] + D[1] * q.D[1] + D[2] * q.D[2] + D[3] * q.D[3]) < .99995) { q.D = D; this.suela(q, a); rig.pierna(s, this.tobillo(q, a), pole, Q.mul(D, g0)); }          // el tobillo llegó a su tope: se recoloca para que la punta siga donde pisa
       this.dedos(rig, s); }
+    { const y = -Math.min(rig.X[ix.ball_l][1], rig.X[ix.ball_r][1]); if (y > (suelto ? .001 : .006)) rig.mueve([0, y, 0]); }          // la pierna ya no se dobla más: el césped empuja el cuerpo entero
   }
   tobillo(q, a) { return V.sub(q.P, Q.rot(q.D, a.bola)); }
   /** apoya la suela: ni flota ni se hunde. Mira talón, bola y punta */
@@ -74,6 +82,7 @@ export class Cuerpo {
   dedos(rig, s) { const D = rig.D('foot_' + s), b = rig.X[rig.ix['ball_' + s]], f = Q.rot(D, [0, 0, 1]), w = smooth(.10, .045, b[1]), p = -Math.asin(clamp(f[1], -1, 1)); const g = p > 0 ? clamp(p, 0, .85) * w : 0; rig.pon('ball_' + s, Q.mul(Q.mul(D, Q.axis([1, 0, 0], -g)), rig.an.G0[rig.ix['ball_' + s]])); }
   // ---------- mirada ----------
   /** los ojos siguen el balón con la rapidez de una cabeza, no de golpe */
-  mira(rig, P, w, dt) { const d = V.norm(V.sub(P, V.add(rig.X[rig.ix.head], [0, .1, 0]))); this.ojo = this.ojo ? V.norm(V.lerp(this.ojo, d, 1 - Math.exp(-13 * dt))) : d; this.wo = damp(this.wo ?? w, w, 8, dt); if (this.wo > .004) rig.look(this.ojo, this.wo); }
+  mira(rig, P, w, dt) { const d = V.norm(V.sub(P, V.add(rig.X[rig.ix.head], [0, .1, 0]))); this.ojo = this.ojo ? V.norm(V.lerp(this.ojo, d, 1 - Math.exp(-13 * dt))) : d; this.wo = damp(this.wo ?? w, w, 8, dt); if (this.wo > .004) rig.look(this.ojo, this.wo);
+    const T = rig.D('spine_03'), i = rig.ix.head, R = Q.mul(Q.conj(T), rig.D('head')), a = this.cab, u = a ? 2 * Math.acos(clamp(Math.abs(Q.mul(Q.conj(a), R)[3]), 0, 1)) : 0, m = 13 * dt; this.cab = u > m ? Q.nlerp(a, R, m / u) : R; if (u > m) rig.pon('head', Q.mul(Q.mul(T, this.cab), rig.an.G0[i])); }          // un cuello tampoco da un latigazo cuando el balón cruza de lado
 }
 export { vuelta, rumbo };

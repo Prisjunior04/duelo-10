@@ -181,6 +181,16 @@ El rival usa la misma física. Mientras preparas solo recibe `Arquero.visible`: 
 
 Solo lleva el contorno y dos líneas blancas más gruesas, a 6 m de cada arco. Ningún arquero pasa la suya, con balón o sin él (`limits()` en `js/arquero.js`); la carrera de un tiro puede rebasarla un poco al soltar el balón. Un balón que se queda parado entre las dos líneas vuelve al juego en unos 0,2 s: en cuanto se ve que no va a llegar a nadie (`varado`, js/main.js).
 
+## Choques
+
+`solidos()` (js/choque.js) describe postes, travesaño, barras del suelo, soportes, tirantes y banderines como cápsulas con las medidas del modelo. El balón y los arqueros chocan contra esas mismas cápsulas; con F9 se ven dibujadas.
+
+- **Balón**: se calcula el instante exacto del contacto, así que a ninguna velocidad entra en el metal ni lo atraviesa.
+- **Cuerpo**: 17 cápsulas con la masa de cada parte (82 kg en total), separadas de la malla visible. El impulso del contacto frena, desvía y hace girar al arquero alrededor de su centro de masa. Los brazos y las piernas ceden doblando sus articulaciones, sin pasar de sus topes; lo que no puedan ceder mueve el cuerpo entero. Ningún hueso cambia de largo.
+- **Reacción**: un golpe fuerte lo encoge y lo deja más tiempo en el suelo. Al caer, la cabeza acusa el impacto y la pierna que quedó en alto baja por su peso.
+
+La malla cede con el balón, no con el cuerpo del arquero. Las vallas y el público quedan fuera del alcance de los jugadores, y los dos arqueros nunca se tocan porque cada uno tiene su límite de campo.
+
 ## Público
 
 Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publicoGL.js`). Solo aparece en los partidos y nunca cambia nada en ellos: tiene su propio azar, y la misma copa trae siempre a la misma gente.
@@ -216,6 +226,7 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/mandos.js      aspecto de los mandos del partido y su vista previa
     js/anim.js        mezcla de animaciones, IK de manos, mirada
     js/anatomia.js    topes de cada articulación y medición del esqueleto
+    js/choque.js      choques del cuerpo y del balón con porterías, soportes y banderines
     js/cuerpo.js      apoyo de los pies, peso, inercia y transiciones
     js/depura.js      vista de depuración (apagada)
     js/golpeo.js      tiro del jugador: arrastre, balón ampliado y plazos
@@ -266,6 +277,7 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/decisivo.cjs`: juega semifinal y final completas, con celebración, copa y mejor jugada.
 - `node pruebas/saque.cjs`: cuánto tarda en volver al juego un balón lento entre las líneas.
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
+- `node pruebas/choques.cjs [url] [postes|travesano|caidas|solidos|azar|transiciones|balon|red ...]`: los dos arqueros se lanzan, saltan, caen y corren contra porterías y banderines, y el balón contra postes, travesaño y malla. Mide cuánto se mete cada hueso en un tubo, tirones de la cadera, topes, largo de los huesos, partes bajo el césped y atascos.
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
 - `node pruebas/publico.mjs`: nadie dentro del campo ni tapando los arcos, gente por copa, variedad y reparto repetible. No necesita navegador.
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
