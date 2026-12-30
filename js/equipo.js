@@ -30,7 +30,7 @@ export class Equipo {
     if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
     if (cat === 'atajada') { const { clip } = ESPECIALES[clave]; if (!this.clips[clip]) { const [g, meta] = await Promise.all([trae('modelos/especiales.glb', 'arrayBuffer').then(parseGLB), trae('modelos/especiales.json', 'json')]); if (!this.clips[clip]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip, clave }; }
     if (cat === 'mandos') return { clave, img: await Promise.all(TIRAS.map(async t => { const i = await foto(`${clave}_${t}`, 'mandos'); if (i.decode) await i.decode().catch(() => {}); return i; })) };          // se guardan las imágenes para que el navegador no las suelte en mitad del partido
-    if (cat === 'tarjeta') await foto(id); return {};
+    return {};          // los marcos de carta se dibujan en cartaUI.js: no descargan nada
   }
   /** mallas de una prenda ajustadas al esqueleto de un arquero: cada punto conserva su sitio respecto a los huesos */
   prenda(id, model) {

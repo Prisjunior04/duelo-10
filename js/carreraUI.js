@@ -3,6 +3,7 @@ import * as K from './carrera.js';
 import { arquero } from './rivales.js';
 import { golpea, cruza, TIROS, R } from './fisica.js';
 import { pantalla } from './controles.js';
+import { carta, amplia, cartaDe } from './cartaUI.js';
 import { lista, cuenta, marca, resumen } from './interfaz.js';
 import { etapa } from './trayectoria.js';
 const $ = i => document.getElementById(i), color = a => `--k:${a.c[0]};--k2:${a.c[1]}`, foto = id => `assets/retratos/${id}.webp`, num = (v, d = 0) => v.toFixed(d).replace('.', ','), pl = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
@@ -22,7 +23,7 @@ export class MenuCarrera {
   constructor(menus) {
     this.m = menus; this.api = menus.api; this.sel = 'pot'; this.desc = {}; this.mL = lista('crB', 'crD', b => this.desc[b.dataset.va || 'cambia'] || ''); const clic = (i, f) => $(i).addEventListener('click', f), va = p => menus.ve(p);
     clic('miL', e => { const b = e.target.closest('[data-k]'); if (b) { this.sel = b.dataset.k; this.hecho = null; this.mejora(); } }); clic('miOk', () => this.confirma());
-    clic('miSig', () => va('rival')); clic('crB', e => { if (e.target.closest('#miCam')) menus.elige('carrera'); }); clic('rvMe', () => va('mejora'));
+    clic('miSig', () => va('rival')); clic('crB', e => { if (e.target.closest('#miCam')) menus.elige('carrera'); }); clic('rvMe', () => va('mejora')); clic('miK', () => amplia(this.mia(), { marco: menus.ti.t.puesto('tarjeta') })); clic('rvK', () => amplia(cartaDe(this.visto_.id, { ficha: this.visto_ })));
     clic('rvOk', () => { if (this.ver !== null) { this.ver = null; return this.ve('rival'); } pantalla(); this.api.juegaCarrera(); });
     clic('rvS', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; this.ver = i === K.actual(this.c).i ? null : i; this.ve('rival', true); });
     clic('rtL', e => { const b = e.target.closest('[data-t]'); if (b) { this.tor = +b.dataset.t; this.torneo(); } });
@@ -48,11 +49,13 @@ export class MenuCarrera {
     $('crB').innerHTML = b('rival', q.parcial || q.i || c.n ? 'Continuar torneo' : 'Empezar torneo') + b('mejora', 'Mejorar arquero', c.pts ? `<em>${c.pts}</em>` : '') + b('ruta', 'Ruta de torneos') + b('vitrina', 'Vitrina') + b('museo', 'Museo') + b('historial', 'Historial') + b('', 'Cambiar arquero'); this.carta('crC'); this.mL();
   }
   // ---------- mejoras ----------
+  mia() { return cartaDe(this.c.yo, { st: this.c.st }); }
   /** las barras se crean una vez y después solo cambian de valor: así el avance se ve animado */
   mejora() {
     const c = this.c, k = this.sel, v = c.st[k], p = K.costo(v), n = v + K.sube(v), max = v >= 100, [, nom, , que] = K.ATRIBUTOS.find(a => a[0] === k), alc = c.pts >= p, m = x => MIDE[k](K.cuerpo({ ...c.st, [k]: x })), L = $('miL'), ya = this.hecho && this.hecho.k === k;
     if (!L.children.length) L.innerHTML = K.ATRIBUTOS.map(([q, , corto]) => `<button class="atr" role="radio" data-k="${q}"><span>${corto}</span><b></b><i><s></s><u></u></i></button>`).join('');
     for (const b of L.children) { const q = b.dataset.k, x = c.st[q]; b.setAttribute('aria-checked', q === k); b.style.setProperty('--v', x + '%'); b.style.setProperty('--n', K.sube(x) + '%'); b.children[1].textContent = x; b.classList.toggle('puede', x < 100 && c.pts >= K.costo(x)); }
+    { const h = JSON.stringify([c.yo, c.st, this.m.ti.t.puesto('tarjeta')]); if (this.hK !== h) { this.hK = h; $('miK').innerHTML = carta(this.mia(), { marco: this.m.ti.t.puesto('tarjeta'), mini: true }); } }
     { const e = etapa(this.api.trayectoria); $('miR').innerHTML = `<b>${e.n}</b>${e.v}`; $('miR').setAttribute('aria-label', `Reputación: ${e.n}, ${e.v} puntos. Ver el perfil`); } const P = $('miP').children; if (P[0].textContent !== String(c.pts)) { P[0].textContent = c.pts; if (this.hecho) this.late($('miP')); } P[1].textContent = c.pts === 1 ? 'punto disponible' : 'puntos disponibles';
     $('miN').textContent = nom; $('miQ').textContent = que; const a = m(v), d = m(n); $('miM').innerHTML = `${a}${max ? '' : ` <b>${d.slice(d.indexOf(':') + 1).trim()}</b>`}`;
     $('miV').innerHTML = max ? '100' : `${v}<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg><b>${n}</b>`; $('miC').textContent = max ? 'Al máximo' : `Cuesta ${p}${alc ? `, ${c.pts - p === 1 ? 'queda' : 'quedan'} ${c.pts - p}` : p === 1 ? ' punto' : ' puntos'}`;
@@ -80,6 +83,7 @@ export class MenuCarrera {
     const c = this.c, q = K.actual(c), i = this.ver ?? q.i, act = i === q.i, r = act ? q.rival : K.rival(q.t, i, c.yo), rep = c.ganados.includes(q.t), D = $('p-rival'); this.visto_ = r; $('rvT').textContent = q.torneo.n; D.style.cssText = color(arquero(r.id)); D.classList.toggle('esFinal', r.final);
     $('rvS').innerHTML = Array.from({ length: K.PARTIDOS }, (_, j) => `<button data-i="${j}" class="${j < q.i ? 'si' : j === q.i ? 'ya' : ''} ${j === i ? 'sel' : ''}" aria-label="Partido ${j + 1}" ${j === i ? 'aria-current="true"' : ''}>${j === K.PARTIDOS - 1 ? 'Final' : j + 1}</button>`).join('');
     $('rvF').innerHTML = `<h3>${r.n}</h3><p class="quienes">${r.nombre}. <b>${r.estiloN}</b><span class="dif" aria-label="Dificultad: ${r.difN}">${Array.from({ length: K.DIFICULTADES }, (_, j) => `<i class="${j < r.dif ? 'on' : ''}"></i>`).join('')}${r.difN}</span></p><div class="bars">${K.ATRIBUTOS.map(([k, , n]) => `<div class="cmp" style="--v:${r.st[k]}%;--m:${c.st[k]}%"><span>${n}</span><i></i><em>${r.st[k]}</em></div>`).join('')}</div><p class="tip">${r.consejo}</p><p class="ley2"><i></i>Tu nivel. Gana el primero en ${r.meta} goles.${rep ? ` Torneo ya ganado: cada victoria da ${K.PUNTOS.repetido} punto.` : ''}</p>`;
+    $('rvK').innerHTML = carta(cartaDe(r.id, { ficha: r }), { mini: true, clase: 'entra' });
     $('rvOk').textContent = !act ? `Ir al partido ${q.i + 1}` : q.parcial ? `Continuar ${q.parcial.a.goles}–${q.parcial.b.goles}` : r.final ? 'Jugar la final' : 'Jugar'; $('rvMe').textContent = c.pts ? `Mejorar (${c.pts})` : 'Mejoras';
   }
   // ---------- vitrina e historial ----------

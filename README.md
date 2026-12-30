@@ -6,7 +6,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 ## Tienda
 
-154 productos de pago y tres diseños gratuitos (el balón, el uniforme y los controles originales). Todo es cosmético: no cambia la física, el tamaño del balón ni los atributos.
+158 productos de pago y cuatro gratuitos (el balón, el uniforme, los controles y las atajadas originales). Todo es cosmético menos las cuatro atajadas especiales: lo demás no cambia la física, el tamaño del balón ni los atributos.
 
 | Archivo | Qué contiene |
 | --- | --- |
@@ -16,6 +16,30 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 | `js/tiendaUI.js` | Pantalla de la tienda |
 | `js/equipo.js` | Descarga bajo demanda, ajuste de las prendas al esqueleto de cada arquero y estadios |
 | `js/anuncios.config.js`, `js/anuncios.js` | Anuncios recompensados |
+
+### Atajadas especiales
+
+Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio, así que nunca se suman. `js/especiales.js` lee la jugada (lado, altura, velocidad, tiempo, postura) y decide si la equipada es la que pide el balón; si no, sale el gesto original. La bonificación (`BONO`, 1,2) solo cuenta mientras se ejecuta y el toque lo decide siempre el choque físico.
+
+| Atajada | Cuándo sale | +20 % en |
+|---|---|---|
+| Vuelo Total | Estirada por el aire, lejos | Alcance de estirada |
+| Escorpión | Al centro, a la altura de la cabeza | Agilidad del gesto (llega a tiros más rápidos) |
+| Mano Salvadora | Al costado, a una mano de distancia | Alcance con una mano |
+| Reflejos Extremos | Disparo cercano o que cambia de rumbo | Tiempo de reacción y rapidez del gesto |
+
+    python blender/02_animaciones.py especiales      # poses en poses_especiales.py; después, 05_comprimir.py --archivo assets/tienda/modelos/especiales.glb
+    node blender/tienda/mini_atajadas.cjs [url]      # miniaturas, dentro del juego
+    node pruebas/especiales.cjs jugadas|bono|tienda [url]
+
+### Cartas
+
+`js/cartas.js` saca seis estadísticas de portero (reflejos, estirada, posicionamiento, manejo, saques y velocidad) de los atributos con los que se juega, y la valoración es su media ponderada (`PESOS`). De ella depende la rareza: Normal, Especial (70), Rara (75), Élite (80) y Legendaria (86). En la carrera la carta sube con tus mejoras. `js/cartaUI.js` dibuja cada una en SVG, con silueta, fondo y detalles propios; los cuatro marcos de la tienda son otros cuatro diseños para la carta de tu arquero. Nacionalidades y clubes son inventados.
+
+    node blender/tienda/foto_cartas.cjs [url]        # fotos de los arqueros (assets/cartas), dentro del juego
+    node blender/tienda/mini_marcos.cjs [url]        # miniaturas de los marcos
+    node pruebas/cartas.mjs                          # datos y dibujo, sin navegador
+    node pruebas/cartas_flujo.cjs [url] [carpeta]    # pantallas reales en cinco tamaños
 
 Un partido solo descarga lo equipado; en la tienda, cada modelo se pide al mirarlo y se liberan los que quedan atrás.
 
@@ -278,7 +302,7 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/saque.cjs`: cuánto tarda en volver al juego un balón lento entre las líneas.
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
 - `node pruebas/choques.cjs [url] [postes|travesano|caidas|solidos|azar|transiciones|balon|red ...]`: los dos arqueros se lanzan, saltan, caen y corren contra porterías y banderines, y el balón contra postes, travesaño y malla. Mide cuánto se mete cada hueso en un tubo, tirones de la cadera, topes, largo de los huesos, partes bajo el césped y atascos.
-- `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
+- `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad] [especial]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
 - `node pruebas/publico.mjs`: nadie dentro del campo ni tapando los arcos, gente por copa, variedad y reparto repetible. No necesita navegador.
 - `node pruebas/carrera.mjs`: reglas de la carrera (costos, premios, desbloqueos, guardado y rivales). No necesita navegador.
 - `node pruebas/trayectoria.mjs`: premios, reputación, logros, carreras anteriores y guardados dañados. No necesita navegador.

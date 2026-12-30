@@ -1,7 +1,7 @@
 // Productos de la tienda. Los precios están en precios.js; los modelos, texturas y miniaturas salen de blender/tienda/.
 import { PRECIOS } from './precios.js';
 /** categoría: [clave, nombre] en el orden de la columna */
-export const CATEGORIAS = [['pack', 'Paquetes'], ['balon', 'Balones'], ['guante', 'Guantes'], ['kit', 'Uniformes'], ['mandos', 'Diseños de controles'], ['bota', 'Guayos'], ['acc', 'Accesorios'], ['atajada', 'Atajadas'], ['fest', 'Celebraciones'], ['efecto', 'Efectos'], ['tarjeta', 'Tarjetas'], ['estadio', 'Estadios']];
+export const CATEGORIAS = [['pack', 'Paquetes'], ['balon', 'Balones'], ['guante', 'Guantes'], ['kit', 'Uniformes'], ['mandos', 'Diseños de controles'], ['bota', 'Guayos'], ['acc', 'Accesorios'], ['atajada', 'Atajadas'], ['fest', 'Celebraciones'], ['efecto', 'Efectos'], ['tarjeta', 'Marcos'], ['estadio', 'Estadios']];
 /** grupos de los accesorios en la tienda: [clave, nombre, huecos] */
 export const ZONAS = [['', 'Todos', []], ['cabeza', 'Cabeza', ['cabeza', 'cara', 'cuello']], ['brazos', 'Brazos', ['brazo', 'antebrazo']], ['piernas', 'Piernas', ['piernas', 'media']], ['compresion', 'Compresión', ['interior', 'licra']]];
 export const enZona = (p, z) => { const e = ZONAS.find(q => q[0] === z); return !z || e[2].includes(p.sitio) || z === 'compresion' && !!p.manga; };

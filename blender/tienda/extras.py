@@ -1,5 +1,5 @@
-"""Destellos de atajada (hojas de 4 sprites), marcos de tarjeta y fotos de celebraciones y paquetes.
-   python blender/tienda/extras.py  destellos | tarjetas | festejos | paquetes  [nombre ...]"""
+"""Destellos de atajada (hojas de 4 sprites), fotos de celebraciones y paquetes.
+   python blender/tienda/extras.py  destellos | festejos | paquetes  [nombre ...]"""
 from comun import *
 import bmesh
 from mathutils import Vector, Matrix
@@ -86,50 +86,6 @@ def destello(n):
         q = k / 26; an = k * 2.399963; d = 28 + 150 * q ** .6; z = int((105 if k < 9 else 78) * (1 - .45 * q)); im = L[k % 4 if n != 'llamas' else (k % 3 if k < 17 else 3)].resize((z, z), Image.LANCZOS).rotate(-math.degrees(math.atan2(math.sin(an), math.cos(an))) - 90 if n in ('llamas', 'voltaje', 'escarcha') else r.uniform(0, 360) * (n == 'oro'), expand=True, resample=Image.BICUBIC); T.alpha_composite(im, (int(max(0, min(480 - im.width, 240 + d * 1.12 * math.cos(an) - im.width / 2))), int(max(0, min(360 - im.height, 180 + d * .84 * math.sin(an) - im.height / 2)))))
     b = Image.open(os.path.join(RAIZ, 'assets', 'tienda', 'mini', 'balon_retro.webp')).convert('RGBA').resize((150, 112), Image.LANCZOS); T.alpha_composite(b, (165, 124)); T.save(os.path.join(MINI, f'efecto_{n}.webp'), quality=86, method=6); print('destello', n, os.path.getsize(os.path.join(TEX, f'destello_{n}.webp')))
 
-# ---------- tarjetas ----------
-def marco(w, h, g, r=.10, corte=0): """anillo rectangular: contorno de fuera y de dentro"""; return w, h, g
-def anillo(w, h, g, z, m, bisel=.02, ch=.14):
-    """marco achaflanado de grosor g"""
-    def c(a, b, k): return [(-a + k, -b), (a - k, -b), (a, -b + k), (a, b - k), (a - k, b), (-a + k, b), (-a, b - k), (-a, -b + k)]
-    O, I = c(w, h, ch), c(w - g, h - g, ch * .7); bm = bmesh.new(); P = [[bm.verts.new((x, y, zz)) for x, zz in L] for L, y in ((O, 0), (O, -z), (I, -z), (I, 0))]
-    for a, b in zip(P, P[1:] + P[:1]):
-        for i in range(8): bm.faces.new([a[i], a[(i + 1) % 8], b[(i + 1) % 8], b[i]])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.bevel(bm, geom=[e for e in bm.edges if all(v.co.y < -z * .9 for v in e.verts)], offset=bisel, segments=3, affect='EDGES'); return obj('marco', bm, m)
-def borde_pts(w, h, n): s = np.linspace(0, 4, n, endpoint=False); return [((-w + 2 * w * (t % 1), h) if t < 1 else (w, h - 2 * h * (t % 1)) if t < 2 else (w - 2 * w * (t % 1), -h) if t < 3 else (-w, -h + 2 * h * (t % 1))) for t in s]
-def placa_nombre(m, mb): obj('pl', prisma([(-.86, -1.30), (.86, -1.30), (.94, -1.12), (.86, -.94), (-.86, -.94), (-.94, -1.12)], .20, .03), m); tubo([(x, -.21, z) for x, z in ((-.80, -1.255), (.80, -1.255), (.875, -1.12), (.80, -.985), (-.80, -.985), (-.875, -1.12))], .012, mb, cierra=True)
-def t_lava():
-    ro = mat('roca', '#2a2320', .9, 0, 0, relieve=.9, esc=14); lu = mat('lava', '#ff5a0a', .5, 0, 2.2); r = np.random.default_rng(4); anillo(.97, 1.37, .15, .06, lu, .01)
-    for i, (x, z) in enumerate(borde_pts(.92, 1.32, 46)):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.115 * r.uniform(.75, 1.25)); [setattr(v, 'co', v.co * (1 + .30 * (r.random() - .5))) for v in bm.verts]; o = obj('r', bm, ro); o.location = (x + r.uniform(-.02, .02), -.10, z + r.uniform(-.02, .02)); o.rotation_euler = r.uniform(0, 6, 3); o.scale = (1, .8, 1)
-    placa_nombre(ro, lu)
-    for x in (-.55, -.18, .22, .60): astil = prisma([(x - .13, 1.28), (x + .13, 1.28), (x + .03 * math.copysign(1, x), 1.28 + .30 - abs(x) * .25)], .16, .02); obj('p', astil, ro)
-def t_cosmos():
-    ch = mat('ch', '#2a1a6a', .25, .8); cy = mat('cy', '#4fe0ff', .3, 0, 2.2); ma = mat('ma', '#ff5fd0', .3, 0, 2.0); anillo(1.0, 1.40, .13, .14, ch, .03, .26); tubo([(x, -.15, z) for x, z in ((-.70, -1.33), (.70, -1.33), (.935, -1.10), (.935, 1.10), (.70, 1.33), (-.70, 1.33), (-.935, 1.10), (-.935, -1.10))], .014, cy, cierra=True)
-    for g, m in ((.35, ma), (-.35, cy)): tubo([(1.02 * math.cos(a) * math.cos(g) - .30 * math.sin(a) * math.sin(g), -.18 - .25 * math.sin(a), 1.20 + 1.02 * math.cos(a) * math.sin(g) * .35 + .16 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 80)[:-1]], .011, m, cierra=True)
-    bola((0, -.22, 1.24), .17, mat('pl', '#ff7ad8', .35, 0, .25, col2='#7a4bff', esc=4)); placa_nombre(ch, ma)
-    for x, z in ((-.98, .5), (.98, .5), (-.98, -.4), (.98, -.4)): o = estrella(4, .16, .05, cy, .06); o.location = (x, -.16, z)
-def t_real():
-    o = mat('oro', '#ffb42a', .20, 1, relieve=.08, esc=30); gr = mat('granate', '#6a1028', .35, .1); an = anillo(1.0, 1.40, .17, .12, o, .035, .10); anillo(.955, 1.355, .075, .145, gr, .01, .08)
-    for x, z in borde_pts(.915, 1.315, 60): bola((x, -.155, z), .021, o, 12, 8)
-    for sx in (-1, 1):
-        for sz in (-1, 1): 
-            for k in range(3): a0 = math.radians(20 + 35 * k); tubo([(sx * (.90 - .30 * t * math.cos(a0) + .06 * math.sin(t * 5)), -.17, sz * (1.30 - .30 * t * math.sin(a0) + .05 * math.sin(t * 6)), 1.2 - t) for t in np.linspace(0, 1, 14)], .026, o)
-    obj('cor', prisma([(-.34, 1.24), (.34, 1.24), (.42, 1.56), (.20, 1.40), (0, 1.62), (-.20, 1.40), (-.42, 1.56)], .16, .025), o); [bola((x, -.12, z), .045, mat('g', c, .08, 0, .2, .3)) for x, z, c in ((-.42, 1.59, '#ff3050'), (0, 1.65, '#ff3050'), (.42, 1.59, '#ff3050'))]; [bola((x, -.17, 1.30), .034, mat('g', '#4fb4ff', .08, 0, .2, .3)) for x in (-.2, 0, .2)]; placa_nombre(gr, o)
-def t_hielo():
-    h = mat('h', '#9fdcff', .07, .1, .12, .25, relieve=.15, esc=5); n = mat('n', '#f2fbff', .7, relieve=.5, esc=20); az = mat('az', '#1257b0', .15, .3, .15); anillo(.98, 1.38, .13, .10, az, .02, .12); r = np.random.default_rng(9)
-    for i, (x, z) in enumerate(borde_pts(.94, 1.34, 52)):
-        l = r.uniform(.14, .30); bm = bmesh.new(); bmesh.ops.create_cone(bm, segments=6, radius1=.055, radius2=.0, depth=l, cap_ends=True); o = obj('c', bm, h if i % 4 else n); o.location = (x * 1.0, -.15, z); d = Vector((x * .9, -.35 + r.uniform(-.2, .2), z * .7 + r.uniform(-.3, .3))).normalized(); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    for x, l in ((-.45, .34), (-.22, .46), (0, .62), (.24, .44), (.46, .32)): obj('p', prisma([(x - .085, 1.22), (x + .085, 1.22), (x + .07, 1.22 + l * .7), (x, 1.22 + l), (x - .07, 1.22 + l * .7)], .20, .035), h)
-    placa_nombre(az, h)
-TARJ = dict(lava=(t_lava, ('#5a1a08', '#160b08')), cosmos=(t_cosmos, ('#3a1c8a', '#0c0626')), real=(t_real, ('#7a1430', '#24060f')), hielo=(t_hielo, ('#1c5fb0', '#071c3a')))
-def tarjeta(n):
-    f, (c1, c2) = TARJ[n]; limpia(); f(); plana(480, 640, 3.55, 40); bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value = .6; im = rinde(f'/tmp/t_{n}.png'); im.save(os.path.join(TEX, f'tarjeta_{n}.webp'), quality=88, method=6)
-    Y, X = np.mgrid[0:360, 0:270]; k = np.hypot((X - 135) / 150, (Y - 130) / 230).clip(0, 1)[..., None]; B = Image.fromarray(np.uint8(rgb(c1) * (1.25 - .25 * k) * (1 - k) + rgb(c2) * k)).convert('RGBA'); ma_ = Image.new('L', (270, 360)); from PIL import ImageDraw; ImageDraw.Draw(ma_).rounded_rectangle((38, 48, 232, 318), 14, fill=255); T = Image.new('RGBA', (270, 360)); T.paste(B, (0, 0), ma_)
-    r = os.path.join('/tmp', 'busto.png')
-    if os.path.exists(r): b = Image.open(r).convert('RGBA'); b = b.resize((230, int(230 * b.height / b.width)), Image.LANCZOS); q = Image.new('RGBA', (270, 360)); q.alpha_composite(b, (20, 84)); q.putalpha(Image.fromarray(np.minimum(np.asarray(q.getchannel('A')), np.asarray(ma_)))); T.alpha_composite(q)
-    T.alpha_composite(im.resize((270, 360), Image.LANCZOS)); S_ = Image.new('RGBA', (480, 360)); S_.alpha_composite(T, (105, 0)); S_.save(os.path.join(MINI, f'tarjeta_{n}.webp'), quality=88, method=6); print('tarjeta', n, os.path.getsize(os.path.join(TEX, f'tarjeta_{n}.webp')))
-def busto():
-    import uniformes as U; U.arquero('arquero_a', None); U.posa(30); estudio((-.35, -3, 1.72), (0, 0, 1.50), 118, W=460, H=520, esc=1.1); bpy.context.scene.render.filepath = '/tmp/busto.png'; bpy.ops.render.render(write_still=True)
 
 def festejo(n):
     import uniformes as U; t, kit, (ox, cz) = FEST[n]; U.arquero.__globals__; bpy.ops.wm.open_mainfile(filepath=os.path.join(BL, 'blend', 'celebraciones.blend')); rig = bpy.data.objects['RigArquero']
@@ -146,6 +102,5 @@ def paquete(n):
     T.save(os.path.join(MINI, f'pack_{n}.webp'), quality=88, method=6); print('pack', n)
 if __name__ == '__main__':
     q, N = sys.argv[1], sys.argv[2:]
-    if q == 'tarjetas' and not os.path.exists('/tmp/busto.png'): busto()
-    F, D = dict(destellos=(destello, DEST), tarjetas=(tarjeta, TARJ), festejos=(festejo, FEST), paquetes=(paquete, PACK))[q]
+    F, D = dict(destellos=(destello, DEST), festejos=(festejo, FEST), paquetes=(paquete, PACK))[q]
     for n in N or D: F(n)

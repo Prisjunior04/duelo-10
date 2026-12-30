@@ -1,0 +1,16 @@
+// Cartas: estadísticas, valoración, rareza y dibujo.  node pruebas/cartas.mjs
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { STATS, PESOS, RAREZAS_CARTA, FICHAS, cartaDe, stats, valoracion } from '../js/cartas.js';
+import { carta, diseno } from '../js/cartaUI.js';
+import { ARQUEROS } from '../js/rivales.js';
+import { PRODUCTOS } from '../js/catalogo.js';
+import { CLAVES, rival, TORNEOS, PARTIDOS } from '../js/carrera.js';
+const st = v => Object.fromEntries(CLAVES.map(k => [k, v]));
+assert.deepEqual(STATS.map(s => s[1]), ['Reflejos', 'Estirada', 'Posicionamiento', 'Manejo', 'Saques', 'Velocidad']); assert(Math.abs(Object.values(PESOS).reduce((a, b) => a + b) - 1) < 1e-9); assert.deepEqual(RAREZAS_CARTA.map(r => r[1]), ['Normal', 'Especial', 'Rara', 'Élite', 'Legendaria']);
+for (const a of ARQUEROS) { const c = cartaDe(a.id), s = Object.fromEntries(c.stats.map(([k, , v]) => [k, v])); assert.equal(c.val, valoracion(s)); assert.equal(c.val, Math.round(STATS.reduce((t, [k]) => t + s[k] * PESOS[k], 0))); assert(c.stats.every(x => Number.isInteger(x[2]) && x[2] >= 0 && x[2] <= 100)); assert(c.pais && c.club && FICHAS[a.id]); assert(existsSync(`assets/cartas/${a.id}.webp`), a.id); assert(c.val >= Math.min(...c.stats.map(x => x[2])) && c.val <= Math.max(...c.stats.map(x => x[2]))); }
+assert.equal(new Set(ARQUEROS.map(a => cartaDe(a.id).rareza)).size, 5); console.log('1. ocho cartas con seis estadísticas; la valoración es su media ponderada y salen las cinco rarezas:', ARQUEROS.map(a => `${a.n} ${cartaDe(a.id).val}`).join(', '));
+for (const v of [0, 20, 55, 100]) assert.equal(cartaDe('condor', { st: st(v) }).val, v); for (const k of CLAVES) { const b = valoracion(stats(null, st(50))), x = st(50); x[k] = 100; assert(valoracion(stats(null, x)) >= b, k); } assert.deepEqual([69, 70, 75, 80, 86].map(v => cartaDe('condor', { st: st(v) }).rareza), [0, 1, 2, 3, 4]); console.log('2. en la carrera la carta sigue tus atributos: subir uno nunca la baja');
+for (const T of TORNEOS) for (let i = 0; i < PARTIDOS; i++) { const r = rival(T.i, i, 'condor'), c = cartaDe(r.id, { ficha: r }), h = carta(c); assert.equal(c.n, r.n); assert.equal(c.pais, null); assert(!/undefined|NaN|null/.test(h), r.n); } console.log('3. los cien rivales de la carrera tienen carta, sin nacionalidad ni club inventados sobre la marcha');
+const D = v => carta(cartaDe('condor', { st: st(v) })), formas = [50, 72, 77, 82, 95].map(v => D(v).match(/<polygon points="([^"]+)"/)[1]); assert.equal(new Set(formas).size, 5); const M = PRODUCTOS.filter(p => p.cat === 'tarjeta'); assert.equal(M.length, 4); for (const m of M) { const h = carta(cartaDe('condor'), { marco: m.id }); assert.equal(diseno(cartaDe('condor'), m.id), m.clave); formas.push(h.match(/<polygon points="([^"]+)"/)[1]); assert(!/undefined|NaN/.test(h)); } assert.equal(new Set(formas).size, 9);
+const h = carta(cartaDe('lince')); for (const [, n, v] of cartaDe('lince').stats) assert(h.includes(`>${n}<`) && h.includes(`>${v}<`)); assert(h.includes('>POR<') && h.includes('>86<') && h.includes('RAYO NORTE') && !/undefined|NaN/.test(h)); console.log('4. cinco rarezas y cuatro marcos, nueve siluetas distintas, todos los datos en el dibujo'); console.log('TODO BIEN');
