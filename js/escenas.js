@@ -1,5 +1,5 @@
 // Escenas fuera del partido: menú, vestuario, presentación y premiación. Cada una coloca a los arqueros y decide la cámara de cada instante.
-import { V, clamp, lerp, smooth } from './mates.js';
+import { V, clamp, lerp, damp, smooth } from './mates.js';
 const PI = Math.PI;
 /** corre el encuadre para que el sujeto quede a la derecha (off > 0) o a la izquierda de la pantalla, donde la interfaz deja sitio */
 export const encuadra = (eye, tgt, fov, off, asp) => { const d = V.sub(tgt, eye), l = Math.hypot(d[0], d[2]) || 1, k = -off * Math.tan(fov / 2) * asp * V.len(d); return { eye, tgt: [tgt[0] - d[2] / l * k, tgt[1], tgt[2] + d[0] / l * k], fov }; };
@@ -14,6 +14,20 @@ const respira = (t, k) => { if (!k || !k.guion) return; let u = t % 20.4, i = 0;
 const hero = (t, asp, off, { d = 6.5, alto = 1.95, mira = .95, fov = .365, giro = 0 } = {}) => { const a = giro + Math.sin(t * .23) * .075, y = alto + Math.sin(t * .31) * .05; return encuadra([Math.sin(a) * d, y, 1 + Math.cos(a) * d], [0, mira, 1], fov, off, asp); };
 /** encuadre de cada accesorio en la tienda: altura y apertura */
 const PLANOS = { cabeza: [1.57, .13], cara: [1.55, .13], cuello: [1.38, .17], brazo: [1.02, .25], antebrazo: [.88, .28], interior: [1.0, .28], piernas: [.40, .26], media: [.16, .23], licra: [.42, .29] };          // algo por debajo de la pieza: la ficha tapa el tercio de abajo
+/** vista previa de una atajada en la tienda: el tiro llega, el gesto completo, se levanta y vuelve a su sitio. Alterna los dos lados, así termina donde empezó. El balón pasa por el punto exacto en que el clip pone la mano o el talón */
+function muestra(o, k, v, dt, X) {
+  const C = k.C, g = k.guion, yaw = v.yaw, va = (n, x = {}) => k.actua(n, { yaw, fade: .16, raiz: true, ...x }); g.yaw = yaw; X.balon = null;
+  if (o.sig !== v.fest) { o.sig = v.fest; o.fase = 'espera'; o.tE = .5; o.otro = 0; k.p = [0, 0, 0]; }
+  if (!v.fest || !C[v.fest]) return; const n = o.otro ? v.fest.replace('_izq', '_der') : v.fest, c = C[n], acaba = C[g.clip] && g.t >= C[g.clip].dur - .02;
+  if (o.fase === 'espera') { if ((o.tE -= dt) <= 0) { o.fase = 'gesto'; va(n, { fade: .1 }); } }
+  else if (o.fase === 'gesto') { if (acaba) { const a = c.alza || (c.cae ? 'levantarse_' + n.slice(-3) : null); if (a) { if (!(o.tE > 0)) o.tE = .3; if ((o.tE -= dt) <= 0) { o.fase = 'alza'; va(a); } } else o.fase = 'vuelve'; } }
+  else if (o.fase === 'alza') { if (acaba) o.fase = 'vuelve'; }
+  if (o.fase === 'vuelve') { const l = Math.hypot(k.p[0], k.p[2]); if (c.talon && l > .08) { const s = Math.min(1.5, l * 4 + .2); k.actua('atras', { yaw, fade: .25, v: [-k.p[0] / l * s, -k.p[2] / l * s] }); } else { o.fase = 'espera'; o.tE = 1.5; o.otro = /_izq$/.test(v.fest) ? 1 - o.otro : 0; k.actua('desafio', { yaw, fade: .4 }); } }
+  if (o.fase === 'gesto' || o.fase === 'espera' && o.tE < .3) { // el balón entra a 15 m/s y sale despedido hacia fuera del arco
+    if (o.fase === 'espera') o.p0 = k.p.slice(); const q = (o.fase === 'espera' ? -o.tE : k.guion.t) - c.pico, s = /_der$/.test(n) ? -1 : 1, m = c.talon ? V.add(c.mt, [0, .02, .12]) : V.add(c.name.startsWith('mano') ? c.m[s > 0 ? 'l' : 'r'] : c.name.startsWith('refl') ? c.m[s > 0 ? 'l' : 'r'] : [c.m.hx + s * .04, c.m.hy, c.m.hz], [0, .02, .13]);
+    const p = q < 0 ? V.add(m, [0, -q * .9 - 4.9 * q * q, -q * 15]) : V.add(m, c.talon ? [q * -1.5, q * 1.5 - 4.9 * q * q, q * 10] : [q * s * 8, q * 2.2 - 4.9 * q * q, q * 4]), a = Math.cos(yaw), b = Math.sin(yaw); if (p[1] > .11 && Math.abs(q) < .9) X.balon = [o.p0[0] + p[0] * a + p[2] * b, p[1], o.p0[2] - p[0] * b + p[2] * a]; X.giro = q * 14; }
+  const P = k.rig.X[k.rig.ix.pelvis]; o.cx = damp(o.cx, P[0] + (P[0] - k.p[0]) * .2 + clamp((P[0] - (o.px ?? P[0])) / Math.max(dt, .004), -6, 6) * .13, 12, dt); o.px = P[0];
+}
 export const ESCENAS = {
   // portada: el arquero del jugador, con su apodo pintado en el césped
   inicio: {
@@ -32,11 +46,12 @@ export const ESCENAS = {
   // tienda: `v` dice qué se enseña (una pieza suelta, el arquero o el estadio) y cuánto lo ha girado el dedo
   tienda: {
     v: { modo: 'objeto', yaw: 0, pitch: 0 },
-    arma(K, X) { X.balon = this.v.balon ? [.62, .11, .35] : [0, .11, -200]; this.fest = null; this.tF = -9; const k = K[0]; if (!k) return; k.reset(true); k.p = [0, 0, 0]; k.yaw = 0; k.actua('desafio', { yaw: 0, fade: 0 }); },
-    paso(t, dt, K) { const k = K[0], v = this.v; if (!k || !k.guion) return; if (v.fest && (v.fest !== this.fest || t - this.tF > 4.2)) { this.fest = v.fest; this.tF = t; k.guion = null; k.actua(v.fest, { yaw: v.yaw, fade: .15, luego: 'desafio' }); } else if (!v.fest) this.fest = null; k.guion.yaw = v.yaw; },
+    arma(K, X) { X.balon = this.v.balon ? [.62, .11, .35] : [0, .11, -200]; this.fest = null; this.tF = -9; this.sig = null; this.cx = 0; const k = K[0]; if (!k) return; k.reset(true); k.p = [0, 0, 0]; k.yaw = 0; k.actua('desafio', { yaw: 0, fade: 0 }); },
+    paso(t, dt, K, X) { const k = K[0], v = this.v; if (!k || !k.guion) return; if (v.ataja) return muestra(this, k, v, dt, X); if (v.fest && (v.fest !== this.fest || t - this.tF > 4.2)) { this.fest = v.fest; this.tF = t; k.guion = null; k.actua(v.fest, { yaw: v.yaw, fade: .15, luego: 'desafio' }); } else if (!v.fest) this.fest = null; k.guion.yaw = v.yaw; },
     cam(t, asp) {
       const v = this.v, off = .60; if (v.modo === 'estadio') { const a = v.yaw + t * .05; return { key: 'tiE', ...encuadra([Math.sin(a) * 10, 2.6, Math.cos(a) * 10], [-Math.sin(a) * 20, 6.4, -Math.cos(a) * 20], .95, .34, asp) }; }
       if (v.sitio) { const [y, fov] = PLANOS[v.sitio] || [.84, .44]; return { key: 'tiA', ...encuadra([0, y + .18, 7], [0, y, 0], fov, off, asp) }; }          // accesorio: puesto en el arquero y de cerca
+      if (v.ataja) return { key: 'tiS', ...encuadra([this.cx, 1.5, 7], [this.cx, -.06, 0], .86, off, asp) };          // la cámara acompaña el vuelo
       if (v.modo === 'cuerpo') return { key: 'tiC', ...encuadra([0, 1.35, 7], [0, .84, 0], .44, off, asp) };
       return { key: 'tiO', ...encuadra([0, 1.32, 4.6], [0, 1.04, 0], .42, off, asp) };
     }

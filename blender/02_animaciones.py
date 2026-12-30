@@ -3,6 +3,7 @@
    python 02_animaciones.py tiros   -> solo los lanzamientos y patadas, a 60 fps, en tiros.glb: las atajadas no se tocan
    python 02_animaciones.py ceremonia -> presentación y trofeo, en ceremonia.glb: tampoco toca las demás
    python 02_animaciones.py atajadas -> pies, puños, estiradas y recuperaciones nuevas, en atajadas.glb
+   python 02_animaciones.py especiales -> las cuatro atajadas especiales de la tienda, a 60 fps, en assets/tienda/modelos/especiales.glb
    python 02_animaciones.py tienda  -> celebraciones de la tienda, en assets/tienda/modelos/celebraciones.glb
    python 02_animaciones.py publico -> espectadores, en blender/blend/publico_clips.glb: es solo material para 06_publico.py
    Cada clip son poses clave con objetivos de pies y manos; un IK coloca las articulaciones y se hornea a 30 fps.
@@ -13,7 +14,7 @@ from scipy.interpolate import PchipInterpolator, CubicSpline
 from mathutils import Matrix, Vector, Quaternion
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mhbase import HERE
-TIROS = 'tiros' in sys.argv; CEREMONIA = 'ceremonia' in sys.argv; TIENDA = 'tienda' in sys.argv; PUBLICO = 'publico' in sys.argv; ATAJADAS = 'atajadas' in sys.argv; NOM = 'publico_clips' if PUBLICO else 'tiros' if TIROS else 'ceremonia' if CEREMONIA else 'celebraciones' if TIENDA else 'atajadas' if ATAJADAS else 'animaciones'; FPS = 60 if TIROS else 30; OUT = os.path.join(HERE, 'blend') if PUBLICO else os.path.join(HERE, '..', 'assets', *(('tienda', 'modelos') if TIENDA else ('models',)))
+TIROS = 'tiros' in sys.argv; CEREMONIA = 'ceremonia' in sys.argv; TIENDA = 'tienda' in sys.argv; PUBLICO = 'publico' in sys.argv; ATAJADAS = 'atajadas' in sys.argv; ESPECIALES = 'especiales' in sys.argv; NOM = 'especiales' if ESPECIALES else 'publico_clips' if PUBLICO else 'tiros' if TIROS else 'ceremonia' if CEREMONIA else 'celebraciones' if TIENDA else 'atajadas' if ATAJADAS else 'animaciones'; FPS = 60 if TIROS or ESPECIALES else 30; OUT = os.path.join(HERE, 'blend') if PUBLICO else os.path.join(HERE, '..', 'assets', *(('tienda', 'modelos') if TIENDA or ESPECIALES else ('models',)))
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'blend', 'arquero_a.blend'))
 rig = bpy.data.objects['RigArquero']; B = rig.data.bones
 R0 = {b.name: b.matrix_local.to_3x3() for b in B}; P0 = {b.name: b.head_local.copy() for b in B}; PAR = {b.name: (b.parent.name if b.parent else None) for b in B}; ORDER = [b.name for b in B]
@@ -30,11 +31,11 @@ for s in 'lr':
     e, sh = P0[f'lowerarm_{s}'], P0[f'upperarm_{s}']; REST[s] = dict(fd=(m - h).normalized(), pn=pn, pole=e - (sh + h) / 2)
 
 # ---------- definición de pose ----------
-STAND = dict(rt=(0, 0), pel=(0, 0, .86), pr=(14, 0, 0), sp=(16, 0, 0), nk=(-22, 0, 0),
+STAND = dict(rt=(0, 0), pel=(0, 0, .86), pr=(14, 0, 0), gi=0., sp=(16, 0, 0), nk=(-22, 0, 0),
     flw=(.23, .02, .078), frw=(-.23, .02, .078), far=(0, 14), fbr=(0, -14), flp=(.12, .05, -.72), frp=(-.12, .05, -.72), lp=(0, 0), rp=(0, 0), wl=0, wr=0, kl=(.35, 1, 0), kr=(-.35, 1, 0),
     hl=(.36, .34, -.24), hr=(-.36, .34, -.24), el=(.5, -.5, -.8), er=(-.5, -.5, -.8), fl=(-.05, .75, .55), fr=(.05, .75, .55), pl=(-.35, .8, -.55), pr2=(.35, .8, -.55), cl=.22, cr=.22, tw=1.,
     kfl=0., kfr=0., tkl=(12, 0), tkr=(12, 0), nml=0., nmr=0., gml=0., gmr=0.,
-    ml=0., mr=0., gwl=(.4, .4, .05), gwr=(-.4, .4, .05), gdl=(.3, 1, 0), gdr=(-.3, 1, 0))          # kf: el pie sigue a la pantorrilla (tk = punta abajo, giro) · nm: muñeca recta con giro gm · m: mano apoyada en el césped en gw con los dedos hacia gd
+    ml=0., mr=0., gwl=(.4, .4, .05), gwr=(-.4, .4, .05), gdl=(.3, 1, 0), gdr=(-.3, 1, 0))          # gi: giro del cuerpo sobre su propio eje (+ = el pecho hacia su izquierda; tumbado de ese lado, boca abajo) · kf: el pie sigue a la pantorrilla (tk = punta abajo, giro) · nm: muñeca recta con giro gm · m: mano apoyada en el césped en gw con los dedos hacia gd
 KEYS = list(STAND)
 def mir(d):
     """espejo izquierda <-> derecha"""
@@ -44,7 +45,7 @@ def mir(d):
         if k in ('rt', 'pel', 'flw', 'frw', 'flp', 'frp', 'kl', 'kr', 'hl', 'hr', 'el', 'er', 'fl', 'fr', 'pl', 'pr2', 'gwl', 'gwr', 'gdl', 'gdr'): t = (-t[0],) + t[1:]
         elif k in ('pr', 'sp', 'nk'): t = (t[0], -t[1], -t[2])
         elif k in ('far', 'fbr', 'tkl', 'tkr'): t = (t[0], -t[1])
-        elif k in ('gml', 'gmr'): t = -t
+        elif k in ('gml', 'gmr', 'gi'): t = -t
         o[sw.get(k, k)] = t
     return o
 
@@ -94,7 +95,7 @@ def apoya(pole, d, z, r, suelo=.06):
 def solve(p):
     """parámetros -> rotación mundial (delta sobre reposo) y posición de cada hueso"""
     D, X, POLO = {}, {}, {}; rt = Vector((p['rt'][0], -p['rt'][1], 0)); D['Root'] = Matrix.Identity(3); X['Root'] = P0['Root'] + rt
-    I = Matrix.Identity(3); D['pelvis'] = rot(*p['pr']); X['pelvis'] = rt + W(p['pel']) + (P0['pelvis'] - Vector((0, P0['pelvis'].y, P0['pelvis'].z)))
+    I = Matrix.Identity(3); D['pelvis'] = rot(*p['pr']) @ Matrix.Rotation(math.radians(p['gi']), 3, 'Z'); X['pelvis'] = rt + W(p['pel']) + (P0['pelvis'] - Vector((0, P0['pelvis'].y, P0['pelvis'].z)))
     # el giro de la pelvis se hace sobre el centro de las caderas
     hipc = (P0['thigh_l'] + P0['thigh_r']) / 2; X['pelvis'] = rt + W(p['pel']) + D['pelvis'] @ (P0['pelvis'] - hipc)
     def child(b, d):
@@ -179,12 +180,12 @@ def bake(name, keys, loop=False, dur=None, si=False, desde=0, lag=0):
             if b in ('Root', 'pelvis'):
                 rel = X[b] - P0[b] if not a else D[a].transposed() @ (X[b] - X[a]) - (P0[b] - P0[a]); pb.location = R0[b].transposed() @ rel; pb.keyframe_insert('location', frame=fr)
     act.use_fake_user = True; tr = rig.animation_data.nla_tracks.new(); tr.name = name; st = tr.strips.new(name, 0, act); tr.mute = True; rig.animation_data.action = None
-    META[name] = dict(dur=round(T[-1] - desde, 4), loop=loop, **(dict(fps=FPS) if TIROS else {}))
+    META[name] = dict(dur=round(T[-1] - desde, 4), loop=loop, **(dict(fps=FPS) if TIROS or ESPECIALES else {}))
 META = {}
 def both(base, keys, **kw): bake(base + '_izq', keys, **kw); bake(base + '_der', [(t, mir({**d})) for t, d in keys], **kw)
 
 # ================= CLIPS =================
-exec(open(os.path.join(HERE, 'poses_publico.py' if PUBLICO else 'poses_ceremonia.py' if CEREMONIA else 'poses_tienda.py' if TIENDA else 'poses_atajadas.py' if ATAJADAS else 'poses.py'), encoding='utf8').read())
+exec(open(os.path.join(HERE, 'poses_publico.py' if PUBLICO else 'poses_ceremonia.py' if CEREMONIA else 'poses_tienda.py' if TIENDA else 'poses_atajadas.py' if ATAJADAS else 'poses_especiales.py' if ESPECIALES else 'poses.py'), encoding='utf8').read())
 
 if __name__ == '__main__':
     bpy.context.scene.render.fps = FPS

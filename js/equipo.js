@@ -5,6 +5,7 @@ import { invert } from './render.js';
 import { M, V } from './mates.js';
 import { producto } from './catalogo.js';
 import { TIRAS } from './mandos.js';
+import { ESPECIALES } from './especiales.js';
 const RUTA = 'assets/tienda/';
 const trae = async (u, como) => { const r = await fetch(RUTA + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[como](); }, foto = (n, d = 'texturas') => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = `${RUTA}${d}/${n}.webp`; });
 /** luz de cada estadio: horizonte, cenit, suelo, color del sol, estrellas y corte del césped (0 franjas, 1 ajedrez, 2 rombos, 3 anillos) */
@@ -27,6 +28,7 @@ export class Equipo {
     if (cat === 'efecto') return { tex: [RX.texture(await foto('destello_' + clave))] };
     if (cat === 'estadio') { const gente = clave === 'nova', [g, b, h] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), gente && trae(`modelos/${id}.bin`, 'arrayBuffer'), gente && foto('hinchas')]), e = { mallas: g.meshes.map(RX.mesh), tex: [], tema: TEMAS[clave] }; if (gente) { const t = RX.texture(h), o = RX.hinchada(b); e.hinchas = { ...o, tex: t }; e.tex = [t]; e.suelta = o; } return e; }          // solo Arena Nova tiene tribunas con público
     if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
+    if (cat === 'atajada') { const { clip } = ESPECIALES[clave]; if (!this.clips[clip]) { const [g, meta] = await Promise.all([trae('modelos/especiales.glb', 'arrayBuffer').then(parseGLB), trae('modelos/especiales.json', 'json')]); if (!this.clips[clip]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip, clave }; }
     if (cat === 'mandos') return { clave, img: await Promise.all(TIRAS.map(async t => { const i = await foto(`${clave}_${t}`, 'mandos'); if (i.decode) await i.decode().catch(() => {}); return i; })) };          // se guardan las imágenes para que el navegador no las suelte en mitad del partido
     if (cat === 'tarjeta') await foto(id); return {};
   }

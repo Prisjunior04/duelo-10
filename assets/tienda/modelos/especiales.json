@@ -1,0 +1,58 @@
+{
+ "vuelo_total_izq": {
+  "dur": 1.36,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.46,
+  "vuela": true
+ },
+ "vuelo_total_der": {
+  "dur": 1.36,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.46,
+  "vuela": true
+ },
+ "escorpion": {
+  "dur": 1.0,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.33,
+  "vuela": true,
+  "alza": "escorpion_alza",
+  "talon": "r"
+ },
+ "escorpion_alza": {
+  "dur": 0.86,
+  "loop": false,
+  "fps": 60
+ },
+ "mano_salvadora_izq": {
+  "dur": 0.78,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.2,
+  "entero": true
+ },
+ "mano_salvadora_der": {
+  "dur": 0.78,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.2,
+  "entero": true
+ },
+ "reflejos_izq": {
+  "dur": 0.72,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.15,
+  "entero": true
+ },
+ "reflejos_der": {
+  "dur": 0.72,
+  "loop": false,
+  "fps": 60,
+  "pico": 0.15,
+  "entero": true
+ }
+}

@@ -33,12 +33,12 @@ export class Tienda {
     const p = producto(id); if (!p || this.tiene(id)) return 0; if (!p.piezas) return p.precio;
     const v = q => producto(q).precio, todo = p.piezas.reduce((a, q) => a + v(q), 0), falta = p.piezas.filter(q => !this.tiene(q)).reduce((a, q) => a + v(q), 0); return Math.min(falta, Math.ceil(p.precio * falta / todo / 5) * 5);
   }
-  /** `visto`: precio que se mostró al confirmar; si cambió entretanto, no se cobra */
+  /** `visto`: precio que se mostró al confirmar; si cambió entretanto, no se cobra. Una atajada especial queda equipada en la misma operación */
   compra(id, visto) {
     const p = producto(id); if (!p) return { ok: false, error: 'producto' };
     return this.cambia(n => {
       if (this.tiene(id)) return { ok: false, error: 'repetido' }; const c = this.precio(id); if (!Number.isSafeInteger(c) || c <= 0) return { ok: false, error: 'producto' }; if (visto !== undefined && visto !== c) return { ok: false, error: 'precio', precio: c }; if (n.saldo < c) return { ok: false, error: 'saldo', falta: c - n.saldo };
-      const nuevas = (p.piezas || [id]).filter(q => !n.tengo.includes(q)); n.saldo -= c; n.tengo.push(...nuevas); return { precio: c, nuevas };
+      const nuevas = (p.piezas || [id]).filter(q => !n.tengo.includes(q)); n.saldo -= c; n.tengo.push(...nuevas); if (p.cat === 'atajada') n.puesto[p.sitio] = id; return { precio: c, nuevas };
     });
   }
   equipa(id) { const p = producto(id); return this.cambia(n => { if (!p || !this.tiene(id)) return { ok: false, error: 'falta' }; if (p.gratis) delete n.puesto[p.sitio]; else for (const q of p.piezas || [id]) n.puesto[producto(q).sitio] = q; return {}; }); }

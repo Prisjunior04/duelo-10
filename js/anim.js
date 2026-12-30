@@ -143,10 +143,12 @@ export class Rig {
   rodilla(s) { const X = this.X, ix = this.ix; return V.sub(X[ix['calf_' + s]], V.lerp(X[ix['thigh_' + s]], X[ix['foot_' + s]], .5)); }
   /** punto del empeine con el que se golpea */
   empeine(s = 'r') { return V.lerp(this.X[this.ix['foot_' + s]], this.X[this.ix['ball_' + s]], .55); }
+  /** punto del talón con el que se golpea por detrás: la parte trasera del pie, entre la suela y el tobillo */
+  talon(s = 'r') { const f = this.X[this.ix['foot_' + s]], b = this.X[this.ix['ball_' + s]]; return V.mad(f, V.norm(V.sub(f, b)), .045); }
   /** lleva el empeine al punto `P` (contacto exacto del pie con el balón). s: qué pie · max: metros que puede apartarse del gesto */
-  kick(P, w, s = 'r', max = .24) {
-    if (w <= .001) return; const iF = this.ix['foot_' + s], g = this.G[iF], pole = this.rodilla(s), F0 = this.X[iF]; let dl = V.mul(V.sub(P, this.empeine(s)), w); const n = V.len(dl); if (n > max) dl = V.mul(dl, max / n);
-    this.pierna(s, V.add(F0, dl), pole, g); if (w > .98) { const e = V.sub(P, this.empeine(s)); if (V.len(e) > .004 && V.len(e) < .1) this.pierna(s, V.add(this.X[iF], e), pole, g); }          // si el tobillo llegó a su tope, corrige lo que se movió el empeine
+  kick(P, w, s = 'r', max = .24, con = 'empeine') {
+    if (w <= .001) return; const iF = this.ix['foot_' + s], g = this.G[iF], pole = this.rodilla(s), F0 = this.X[iF]; let dl = V.mul(V.sub(P, this[con](s)), w); const n = V.len(dl); if (n > max) dl = V.mul(dl, max / n);
+    this.pierna(s, V.add(F0, dl), pole, g); if (w > .98) { const e = V.sub(P, this[con](s)); if (V.len(e) > .004 && V.len(e) < .1) this.pierna(s, V.add(this.X[iF], e), pole, g); }          // si el tobillo llegó a su tope, corrige lo que se movió el empeine
   }
   matrices() {
     const m = this._m || (this._m = new Float32Array(16)), I = this.s.ibm, B = this.B, pone = (i, X, G, k) => { M.tq(X, G, 1, m); const o = i * 16; k *= 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B[k + r * 4 + c] = m[r] * I[o + c * 4] + m[4 + r] * I[o + c * 4 + 1] + m[8 + r] * I[o + c * 4 + 2] + m[12 + r] * I[o + c * 4 + 3]; };
@@ -181,9 +183,9 @@ export function repartePeso(g) {
 /** datos medidos en los clips: dónde quedan las palmas en el instante clave (para sincronizar estiradas y tiros) */
 export function measure(skin, C) {
   const r = new Rig(skin), out = {}; const at = (n, t) => { sample(C[n], t, r.pose); const c = C[n], rt = r.pose.r; r.fk([rt[0], 0, rt[1]], 0); return { l: r.palmPos('l'), r: r.palmPos('r'), root: rt.slice(), foot: V.add(r.X[r.ix.ball_r], [0, 0, 0]), ankle: r.X[r.ix.foot_r].slice() }; };
-  for (const n in C) { const c = C[n]; if (c.pico !== undefined) { const m = at(n, c.pico); c.m = { root: m.root, hx: (m.l[0] + m.r[0]) / 2, hy: (m.l[1] + m.r[1]) / 2, hz: (m.l[2] + m.r[2]) / 2, l: m.l, r: m.r }; } if (c.suelta !== undefined) { const m = at(n, c.suelta); c.ms = V.lerp(m.l, m.r, .5); c.msR = m.r; } if (c.contacto !== undefined) { const m = at(n, c.contacto); c.mc = V.lerp(m.ankle, m.foot, .55); } if (c.de) { const m = at(n, C[c.de].contacto - c.desde); c.mc = V.lerp(m.ankle, m.foot, .55); } }
+  for (const n in C) { const c = C[n]; if (c.pico !== undefined) { const m = at(n, c.pico); c.m = { root: m.root, hx: (m.l[0] + m.r[0]) / 2, hy: (m.l[1] + m.r[1]) / 2, hz: (m.l[2] + m.r[2]) / 2, l: m.l, r: m.r }; } if (c.talon) { at(n, c.pico); c.mt = r.talon(c.talon); } if (c.suelta !== undefined) { const m = at(n, c.suelta); c.ms = V.lerp(m.l, m.r, .5); c.msR = m.r; } if (c.contacto !== undefined) { const m = at(n, c.contacto); c.mc = V.lerp(m.ankle, m.foot, .55); } if (c.de) { const m = at(n, C[c.de].contacto - c.desde); c.mc = V.lerp(m.ankle, m.foot, .55); } }
   for (const n in C) apoyos(r, C[n]);
-  for (const n in C) { const c = C[n]; if (!n.startsWith('estirada')) continue; const k = Math.round(c.pico * c.fps); let d = 0, e = c.nf - 1; for (let f = 0; f < k; f++) if (c.ap.l[f] || c.ap.r[f]) d = f; for (let f = c.nf - 1; f > k; f--) { sample(c, f / c.fps, r.pose); if (r.pose.p[1] < .27) e = f; } c.desp = d / c.fps; c.cae = e / c.fps; }          // despegue y caída de cada estirada
+  for (const n in C) { const c = C[n]; if (!n.startsWith('estirada') && !c.vuela) continue; const k = Math.round(c.pico * c.fps); let d = 0, e = c.nf - 1; for (let f = 0; f < k; f++) if (c.ap.l[f] || c.ap.r[f]) d = f; for (let f = c.nf - 1; f > k; f--) { sample(c, f / c.fps, r.pose); if (r.pose.p[1] < .27) e = f; } c.desp = d / c.fps; c.cae = e / c.fps; }          // despegue y caída de cada estirada
   C.carrera = C.carrera || C.trote; return out;
 }
 /** Apoyos de cada pie en cada fotograma, sacados de la propia animación: está abajo y no se traslada. En los ciclos de marcha el suelo pasa hacia atrás, así que basta la altura; de ahí sale también la velocidad real a la que el clip no patina */

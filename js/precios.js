@@ -6,6 +6,8 @@ export const PRECIOS = {
   // accesorios
   acc_cinta: 150, acc_capitan: 200, acc_braga: 220, acc_rodilleras: 280, acc_gorra: 320, acc_casco: 400,
   acc_banda: 150, acc_pulseras: 150, acc_munequeras: 180, acc_vendas: 180, acc_visera: 200, acc_orejera: 200, acc_aros: 220, acc_rombos: 240, acc_calentadores: 240, acc_laurel: 260, acc_muslera: 260, acc_mangas: 280, acc_deportivas: 280, acc_licra: 300, acc_camiseta: 320, acc_bufanda: 280, acc_panuelo: 300, acc_sensor: 300, acc_gafas: 320, acc_gorro: 340, acc_coderas: 360, acc_espinilleras: 380, acc_mascara: 400,
+  // atajadas especiales
+  atajada_vuelo: 3000, atajada_escorpion: 3000, atajada_mano: 3000, atajada_reflejos: 3000,
   // tarjetas de jugador
   tarjeta_lava: 350, tarjeta_hielo: 350, tarjeta_cosmos: 450, tarjeta_real: 600,
   // celebraciones
