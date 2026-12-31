@@ -1,6 +1,8 @@
 // Economía de la tienda. TODOS los precios y las recompensas se cambian aquí y en ningún otro sitio. Son monedas del juego: no se compran con dinero.
 /** lo que se gana */
 export const PREMIOS = { victoria: 50, campeonato: 250, reto: 60, anuncio: 100 };
+/** regalos: el tutorial (una vez), la entrada de cada día según los días seguidos y las tres metas del evento de la semana */
+export const REGALOS = { tutorial: 200, dia1: 20, dia2: 30, dia3: 40, dia4: 50, dia5: 60, dia6: 80, dia7: 150, evento1: 80, evento2: 120, evento3: 200 };
 /** lo que cuesta cada producto (de 150 a 3000) */
 export const PRECIOS = {
   // accesorios

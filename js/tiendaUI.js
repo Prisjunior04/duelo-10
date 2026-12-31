@@ -75,7 +75,7 @@ export class MenuTienda {
   }
   anuncio() { const e = this.api.anuncios.estado, A = $('tiA'); A.querySelector('button').disabled = e !== 'listo'; A.querySelector('span').textContent = TEXTOS[e]; }
   /** monedas del resultado, en el acta y en la premiación */
-  monedas(L) { const t = L.reduce((s, x) => s + x[1], 0); for (const i of ['finM', 'caM']) { const e = $(i); e.hidden = !t; e.innerHTML = t ? `${MO}<b>+<i>${t}</i></b><span>${L.map(([a, v]) => `${a} +${v}`).join(' · ')}</span>` : ''; if (t && i === 'finM') cuenta(e.querySelector('b i'), t, 700, 500); } }
+  monedas(L) { if (L.length > 2) { const g = new Map(); for (const [q, v] of L) { const k = /^Reto /.test(q) ? 'Retos' : /^Evento/.test(q) ? 'Evento' : q; g.set(k, (g.get(k) || 0) + v); } L = [...g]; } const t = L.reduce((s, x) => s + x[1], 0); for (const i of ['finM', 'caM']) { const e = $(i); e.hidden = !t; e.innerHTML = t ? `${MO}<b>+<i>${t}</i></b><span>${L.map(([a, v]) => `${a} +${v}`).join(' · ')}</span>` : ''; if (t && i === 'finM') cuenta(e.querySelector('b i'), t, 700, 500); } }
   /** carta de quien juega, para la presentación y el resultado. `o`: atributos de carrera o ficha del rival; `mia`: lleva el marco equipado */
   marco(caja, id, o = {}, mia = true) { $(caja).innerHTML = carta(cartaDe(id, o), { marco: mia ? this.t.puesto('tarjeta') : null, mini: true, viva: true, clase: 'entra' }); }
 }

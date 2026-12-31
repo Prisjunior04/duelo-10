@@ -1,5 +1,5 @@
 // Monedas, inventario y equipamiento. No toca la página: se prueba con Node (pruebas/tienda.mjs).
-import { PREMIOS } from './precios.js';
+import { PREMIOS, REGALOS } from './precios.js';
 import { PRODUCTOS, SITIOS, producto } from './catalogo.js';
 const CLAVE = 'tienda', VERSION = 1, PAGOS = 600;
 export const vacia = () => ({ v: VERSION, saldo: 0, tengo: [], puesto: {}, pagos: [] });
@@ -45,6 +45,6 @@ export class Tienda {
   quita(id) { const p = producto(id); return this.cambia(n => { if (!p) return { ok: false, error: 'producto' }; for (const q of p.piezas || [id]) { const h = producto(q).sitio; if (n.puesto[h] === q) delete n.puesto[h]; } return {}; }); }
   pagado(clave) { return this.s.pagos.includes(clave); }
   /** paga una sola vez por `clave` */
-  paga(clave, tipo) { const c = PREMIOS[tipo]; return this.cambia(n => { if (!clave || !c || n.pagos.includes(clave)) return { ok: false, error: 'pagado' }; n.pagos.push(clave); if (n.pagos.length > PAGOS) n.pagos.splice(0, n.pagos.length - PAGOS); n.saldo += c; return { monedas: c }; }); }
+  paga(clave, tipo) { const c = PREMIOS[tipo] || REGALOS[tipo]; return this.cambia(n => { if (!clave || !c || n.pagos.includes(clave)) return { ok: false, error: 'pagado' }; n.pagos.push(clave); if (n.pagos.length > PAGOS) n.pagos.splice(0, n.pagos.length - PAGOS); n.saldo += c; return { monedas: c }; }); }
 }
 export { PRODUCTOS, PREMIOS };

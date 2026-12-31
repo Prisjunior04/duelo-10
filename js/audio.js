@@ -20,7 +20,7 @@ const BANCO = {
 };
 /** nivel de salida: pensado para el altavoz de un teléfono; el limitador contiene los picos */
 const SALIDA = 1.9, VOCES = 20, BUF = new Map(), ult = new Map(), rev = new Map();
-let A = null, master, bus = {}, baja, eco, voces = 0, despierta = 0, oculto = false, guardaP = null, pide = null;
+let A = null, limite = null, toma = null, master, bus = {}, baja, eco, voces = 0, despierta = 0, oculto = false, guardaP = null, pide = null;
 const P = { g: .8, a: .7, e: .9, mudo: false };
 const curva = v => v * v, lim = (v, a, b) => Math.max(a, Math.min(b, v)), t0 = () => A.currentTime;
 const va = (p, v, tau) => { p.cancelScheduledValues(t0()); p.setTargetAtTime(v, t0(), tau); };
@@ -66,13 +66,16 @@ export const audio = {
   aparta(k = .5, seg = .3) { if (!this.activo) return; const g = baja.gain; g.cancelScheduledValues(t0()); g.setTargetAtTime(k, t0(), .012); g.setTargetAtTime(1, t0() + seg, .22); },
   /** pausa del partido: el ambiente baja a un murmullo y vuelve al seguir */
   fondo(v) { if (A && bus.v !== v) { bus.v = v; va(bus.a.gain, curva(P.a) * v, .12); } },
+  /** lo que suena, como pista para grabar una jugada; null si no hay sonido. `noGraba` la suelta */
+  graba() { if (!A || !A.createMediaStreamDestination || P.mudo) return null; this.noGraba(); toma = A.createMediaStreamDestination(); limite.connect(toma); return toma.stream; },
+  noGraba() { if (toma) { try { limite.disconnect(toma); } catch (_) {} for (const t of toma.stream.getTracks()) t.stop(); toma = null; } },
   /** para las pruebas: la salida y cuántas voces y bucles hay vivos */
   get salida() { return { A, master, voces, bucles: Object.keys(BANCO).filter(k => BANCO[k].vivo), listos: BUF.size, total: Object.entries(BANCO).reduce((s, [, b]) => s + (b.f ? b.f.length : 1), 0) }; }
 };
 /** dónde empieza de verdad el sonido: algunos navegadores dejan el silencio que añade el MP3, y un golpe tiene que sonar al instante */
 function inicio(b) { const d = b.getChannelData(0), m = Math.min(d.length, b.sampleRate * .09 | 0); let i = 0; while (i < m && Math.abs(d[i]) < .02) i++; return i >= m ? 0 : Math.max(0, i / b.sampleRate - .002); }
 function monta() {
-  const c = A.createDynamicsCompressor(); c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 10; c.attack.value = .003; c.release.value = .18; master = A.createGain(); master.connect(c); c.connect(A.destination);          // limitador: muchos golpes a la vez no saturan el altavoz
+  const c = A.createDynamicsCompressor(); c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 10; c.attack.value = .003; c.release.value = .18; master = A.createGain(); master.connect(c); c.connect(A.destination); limite = c;          // limitador: muchos golpes a la vez no saturan el altavoz
   for (const k of 'ea') { bus[k] = A.createGain(); bus[k].connect(master); } bus.v = 1; baja = A.createGain(); baja.connect(bus.a);
   eco = A.createDelay(.5); eco.delayTime.value = .17; const f = A.createBiquadFilter(), g = A.createGain(); f.type = 'lowpass'; f.frequency.value = 1800; g.gain.value = .32; eco.connect(f); f.connect(g); g.connect(bus.e);          // un solo rebote: mucho más barato que una reverberación
   master.gain.value = P.mudo ? 0 : curva(P.g) * SALIDA; bus.e.gain.value = curva(P.e); bus.a.gain.value = curva(P.a);

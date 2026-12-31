@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i), all = s => [...document.querySelector
 const TECLAS = { 1: 'mano', 2: 'volea', 3: 'suelo' };
 export class Controles {
   constructor(canvas, G, api) {
-    this.G = G; this.api = api; this.k = new Set(); this.st = null; this.v = [0, 0]; this.sw = new Map(); const pad = $('pad'), nub = $('nub'); this.nub = nub; this.padE = pad;
+    this.G = G; this.api = api; this.k = new Set(); this.pad = null; this.st = null; this.v = [0, 0]; this.sw = new Map(); const pad = $('pad'), nub = $('nub'); this.nub = nub; this.padE = pad;
     const Z = $('zona'), M = 46;          // palanca flotante: nace donde se apoya el dedo y lo acompaña si se aleja
     Z.addEventListener('pointerdown', e => { if (this.st) return; Z.setPointerCapture(e.pointerId); this.st = { id: e.pointerId, x: e.clientX, y: e.clientY }; pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; pad.classList.add('on'); e.preventDefault(); });
     Z.addEventListener('pointermove', e => {
@@ -20,7 +20,9 @@ export class Controles {
       s.lx = e.clientX; s.ly = e.clientY;
     });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { this.sw.delete(e.pointerId); });
+    /* con qué se juega ahora: 'toque', 'teclado' o 'mando'. Cambia los textos de ayuda y las letras de los botones */ this.usa(matchMedia('(pointer:coarse)').matches ? 'toque' : 'teclado'); addEventListener('pointerdown', e => this.usa(e.pointerType === 'mouse' ? 'teclado' : 'toque'), true);
     addEventListener('keydown', e => {
+      if (e.target.matches && e.target.matches('textarea,select,input')) return; if (e.isTrusted) this.usa('teclado');
       if (e.repeat || e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const k = e.key.toLowerCase(); if (G.mode === 'intro' && (k === ' ' || k === 'enter' || k === 'escape')) { e.preventDefault(); api.saque(); return; } if (G.repe) { e.preventDefault(); api.finRep(); return; } if (G.festejo) { e.preventDefault(); api.sigueFestejo(); return; }
       this.k.add(k); if (k === 'p' || k === 'escape') api.pausa(!G.pausa); if (k === 'c' && G.mode === 'juego') api.camara(); if (k === 'q') api.dive(-1); if (k === 'e') api.dive(1); if (k === 'f') api.despeja();
       if (G.mode !== 'juego') return; if (k === ' ') { e.preventDefault(); if (!api.hasBall()) api.jump(); } api.tecla(k, true); if (TECLAS[k]) api.gesto(TECLAS[k]);
@@ -47,12 +49,13 @@ export class Controles {
     // respuesta visual: el destello dura lo mismo aunque el toque sea muy corto
     document.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; b.classList.remove('toca'); void b.offsetWidth; b.classList.add('toca'); clearTimeout(b.tq); b.tq = setTimeout(() => b.classList.remove('toca'), 260); }, { passive: true });
     grupo('calidad', api.calidad, api.calidadAct); this.mCam = grupo('camara', api.camara, () => G.vista); this.marca();
-    document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest('.rueda')) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
+    document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest('.rueda')) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => { if (!e.target.closest('textarea')) e.preventDefault(); }); document.addEventListener('dblclick', e => e.preventDefault());
   }
   /** en las cámaras laterales, izquierda y derecha pasan a ser fondo y frente */
   marca() { const v = this.G.vista; this.prof = v === 'lateral' || v === 'tv' || v === 'panoramica'; document.body.dataset.cam = v; this.mCam(); $('dl').lastElementChild.textContent = this.prof ? 'Al fondo' : 'Izquierda'; $('dr').lastElementChild.textContent = this.prof ? 'Al frente' : 'Derecha'; }
   reset() { this.st = null; this.v = [0, 0]; this.nub.style.transform = ''; this.padE.classList.remove('on'); this.padE.style.left = this.padE.style.top = ''; }
-  move() { const k = this.k, h = (a, b) => (k.has(a) || k.has(b)) ? 1 : 0; const x = h('d', 'arrowright') - h('a', 'arrowleft'), y = h('s', 'arrowdown') - h('w', 'arrowup'); return x || y ? [x, y] : this.v; }
+  move() { const k = this.k, h = (a, b) => (k.has(a) || k.has(b)) ? 1 : 0; const x = h('d', 'arrowright') - h('a', 'arrowleft'), y = h('s', 'arrowdown') - h('w', 'arrowup'); return x || y ? [x, y] : this.pad && (this.pad[0] || this.pad[1]) ? this.pad : this.v; }
+  usa(m) { if (this.medio === m) return; this.medio = m; document.body.dataset.medio = m; }
   /** `has`: el jugador tiene el balón; `g`: gesto activo ('mano', 'volea' o 'suelo') */
   ui(has, g) {
     if (this.h !== has) { this.h = has; document.body.classList.toggle('ataca', !!has); }
