@@ -61,7 +61,7 @@ def bisagra(Dm, P, A, B, C, pole):
 def captura(F, tau, suave=0.):
     """tau: instantes respecto al golpe, uno por fotograma. suave: 0 = como se grabó; más = el pie sigue menos arriba. Devuelve [(rotación mundial, posición) de cada hueso]"""
     ix, G, X, dt = lee(os.path.join(AQUI, 'captura', F['f'])); T0, X0, G, X = G[0], X[0], G[1:], X[1:]; largo = lambda Q, a, b, c: np.linalg.norm(Q[a] - Q[b]) + np.linalg.norm(Q[b] - Q[c])
-    e = largo(N0, 'thigh_r', 'calf_r', 'foot_r') / largo(X0, ix['RightUpLeg'], ix['RightLeg'], ix['RightFoot']); X, X0 = X * e, X0 * e; ic = int(np.linalg.norm(np.gradient(X[:, ix['RightToeBase']], dt, axis=0), axis=1).argmax()); tt = np.clip(ic * dt + tau, 0, (len(X) - 1) * dt); n = len(tau); reloj = np.arange(len(X)) * dt
+    e = largo(N0, 'thigh_r', 'calf_r', 'foot_r') / largo(X0, ix['RightUpLeg'], ix['RightLeg'], ix['RightFoot']); X, X0 = X * e, X0 * e; ic = int(np.linalg.norm(np.gradient(X[:, ix['RightToeBase']], dt, axis=0), axis=1).argmax()) if not F.get('golpe') else int(round(F['golpe'] / dt)); tt = np.clip(ic * dt + tau, 0, (len(X) - 1) * dt); n = len(tau); reloj = np.arange(len(X)) * dt
     def gira(j, sig):          # quita el temblor de los marcadores; la pierna que golpea se toca lo menos posible
         q = RR.from_matrix(G[:, j] @ T0[j].T).as_quat(); q *= np.cumprod(np.r_[1, np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1)])[:, None]; q = gaussian_filter1d(q, sig, axis=0, mode='nearest'); return Slerp(reloj, RR.from_quat(q))(tt).as_matrix()
     R = {}

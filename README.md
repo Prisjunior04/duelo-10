@@ -6,7 +6,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 ## Tienda
 
-158 productos de pago y cuatro gratuitos (el balón, el uniforme, los controles y las atajadas originales). Todo es cosmético menos las cuatro atajadas especiales: lo demás no cambia la física, el tamaño del balón ni los atributos.
+159 productos de pago y cuatro gratuitos (el balón, el uniforme, los controles y las atajadas originales). Todo es cosmético menos las cuatro atajadas especiales: lo demás no cambia la física, el tamaño del balón ni los atributos.
 
 | Archivo | Qué contiene |
 | --- | --- |
@@ -34,10 +34,11 @@ Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio,
 
 ### Patadas
 
-Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre y *Golpe seco* se compra en Atajadas y patadas por 900 monedas. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea no cambia.
+Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre y *Golpe seco* se compra en Atajadas y patadas por 900 monedas. En los penaltis, quien no lleva una comprada usa la suya propia (`penalti.glb`), y *Paso firme* (900 monedas) solo cambia los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea no cambia.
 
     python blender/07_patadas.py                     # pasa las capturas de blender/captura al esqueleto y escribe patada.glb y patada_corta.glb
-    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta
+    python blender/08_penalti.py                     # las que solo salen en los penaltis: penalti.glb y patada_firme.glb; después, 05_comprimir.py
+    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme
 
 ### Cartas
 

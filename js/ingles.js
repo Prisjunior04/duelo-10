@@ -1432,7 +1432,10 @@ Contra|Counter
 de ¤|of §
 Atajadas y patadas|Saves and kicks
 Carrera larga|Long run-up
-La patada de siempre: coge impulso desde atrás y acompaña el golpe con todo el cuerpo. Es tuya.|The usual kick: builds up speed from behind and follows through with the whole body. It's yours.
+La patada de siempre: coge impulso desde atrás y acompaña el golpe con todo el cuerpo. En los penaltis llega de un salto y remata. Es tuya.|The usual kick: builds up speed from behind and follows through with the whole body. On penalties it leaps in and strikes. It's yours.
+Paso firme|Steady step
+Espera junto al balón, da un paso y le pega. Solo para penaltis. Solo cambia el gesto.|Waits by the ball, takes one step and strikes. Penalties only. Only the motion changes.
+Equipada. Así patearás los penaltis|Equipped. This is how you'll take penalties
 Golpe seco|Snap shot
 Espera de frente, da dos pasos y remata con un latigazo de la pierna. Para penaltis y balones en el suelo. Solo cambia el gesto.|Waits square on, takes two steps and whips the leg through. For penalties and balls on the ground. Only the motion changes.
 Equipada. Así le pegarás al balón en el suelo|Equipped. This is how you'll strike a ball on the ground

@@ -59,7 +59,7 @@ export class MenuTienda {
   }
   accion(a) {
     if (a === 'grande') return void (this.cat === 'cartas' ? amplia(this.d, { marco: this.marcoDe(this.car) }) : amplia(cartaDe(this.m.yo), { marco: this.id }));
-    if (a === 'compra') return this.pregunta(); const r = this.t[a](this.id); if (!r.ok) return this.m.aviso(ERROR[r.error] || 'No se pudo hacer'); this.api.equipa(); this.m.aviso(producto(this.id).sitio === 'patada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Así le pegarás al balón en el suelo' : 'Vuelve la patada original' : producto(this.id).cat === 'atajada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Reemplaza a la especial que tenías' : 'Vuelven las atajadas originales' : a === 'equipa' ? 'Equipado. Lo verás en tu próximo partido' : 'Vuelve el diseño original');
+    if (a === 'compra') return this.pregunta(); const r = this.t[a](this.id); if (!r.ok) return this.m.aviso(ERROR[r.error] || 'No se pudo hacer'); this.api.equipa(); this.m.aviso(producto(this.id).sitio === 'patada' ? a === 'equipa' && !producto(this.id).gratis ? this.id === 'patada_firme' ? 'Equipada. Así patearás los penaltis' : 'Equipada. Así le pegarás al balón en el suelo' : 'Vuelve la patada original' : producto(this.id).cat === 'atajada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Reemplaza a la especial que tenías' : 'Vuelven las atajadas originales' : a === 'equipa' ? 'Equipado. Lo verás en tu próximo partido' : 'Vuelve el diseño original');
   }
   dialogo(h) { $('tiD').firstElementChild.innerHTML = h; $('tiD').hidden = false; const b = $('tiD').querySelector('.pri,.sec'); if (b) b.focus({ preventScroll: true }); }
   /** devuelve true si había algo que cerrar */
