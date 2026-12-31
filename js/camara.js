@@ -6,8 +6,8 @@ export const CAMS = [
 ];
 /** campo vertical que cubre `h` radianes a lo ancho */
 const ancho = (h, asp) => 2 * Math.atan(Math.tan(h / 2) / asp);
-/** `carga`: 0..1 mientras se prepara el tiro. `pie`: 0..1 con el balón en el césped: la vista se aleja y baja para que quede sitio donde arrastrar. Con el balón en vuelo hacia el rival la vista se cierra sobre él para no perderlo */
-export function vista(id, A, B, ball, L, asp, carga = 0, pie = 0) {
+/** `carga`: 0..1 mientras se prepara el tiro. `pie`: 0..1 con el balón en el césped: la vista se aleja y baja para que quede sitio donde arrastrar. Con el balón en vuelo hacia el rival la vista se cierra sobre él para no perderlo. `techo`: parte de arriba de la pantalla que ocupa el marcador, 0..1 */
+export function vista(id, A, B, ball, L, asp, carga = 0, pie = 0, techo = .18) {
   const ls = L / 12.5, por = asp < 1, b = ball.p, bz = clamp(b[2], -L, L), bx = clamp(b[0], -9, 9), va = ball.free && ball.lastBy === A && ball.v[2] < -3 && b[2] > -L - 2, u = va ? clamp((A.p[2] - b[2]) / 16, 0, 1) : 0;
   if (id === 'panoramica') { // los dos arcos completos en cuadro
     const z = bz * .05; return por ? { eye: [40 * ls, 17 * ls, z], tgt: [0, 1.2, z], fov: ancho(.80, asp) } : { eye: [25 * ls, 6.6 * ls, z], tgt: [0, .9, z], fov: clamp(ancho(1.27, asp), .40, .95) };          // ls: escala con la distancia entre porterías
@@ -19,8 +19,9 @@ export function vista(id, A, B, ball, L, asp, carga = 0, pie = 0) {
     const z = por ? lerp(A.p[2], bz, .7) : (A.p[2] + B.p[2]) * .25 + bz * .12; return { eye: [por ? 12.5 : 17.2 * ls, por ? 3.6 : 4.4 * ls, z * .85], tgt: [-.6 + (A.p[0] + bx) * .1, por ? .95 : .4, z], fov: por ? .98 : clamp(ancho(1.46, asp), .44, 1.0) };
   }
   if (id === 'tv') { const z = lerp(A.p[2], bz, .5); return { eye: [por ? 14 : 17 * ls, 10.5 * ls, por ? z * .8 + 1.6 : z * .35 + 3.6], tgt: [bx * .2 - .5, .2, por ? z * .86 - .8 : z * .3 - .6], fov: por ? 1.12 : clamp(ancho(1.36, asp), .52, .95) }; }
-  if (id === 'travesano') { // fija: 2 m por encima de mi travesaño y 5 m por detrás. Solo gira la mirada
-    const y = 2.5 + 2, z = L + 5, baja = Math.max(carga, pie) * (1 - u); return { eye: [0, y, z], tgt: [lerp(A.p[0] * .3 + bx * .06, b[0] * .8, u * .6), y - 4.5 - baja * .5 + u * 1.2, z - 10], fov: (por ? 1.25 : .98) - u * .3 };
+  if (id === 'travesano') { // fija: 2 m por encima de mi travesaño y 5 m por detrás. Solo gira la mirada, y nunca tanto que el arco rival quede debajo del marcador
+    const y = 2.5 + 2, z = L + 5, baja = Math.max(carga, pie) * (1 - u), fov = (por ? 1.25 : 1.08) - u * .3, x = lerp(A.p[0] * .3 + bx * .06, b[0] * .8, u * .6);
+    const tope = Math.atan((y - 2.5) / (z + L)) + Math.atan((1 - 2 * techo) * Math.tan(fov / 2)); return { eye: [0, y, z], tgt: [x, y - Math.min(4.5 + baja * .5 - u * 1.2, Math.tan(tope) * Math.hypot(x, 10)), z - 10], fov };
   }
   if (id === 'rival') return { eye: [B.p[0] * .2 + A.p[0] * .15, por ? 3.5 : 2.9, -(L + 4.1)], tgt: [A.p[0] * .45 + bx * .1, .8, 1.5], fov: por ? clamp(ancho(.46, asp), .7, 1.0) : .50 };
   if (id === 'cesped') { // baja y cercana; dentro del arco si hace falta, nunca atravesando la red ni los postes
