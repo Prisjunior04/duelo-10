@@ -8,8 +8,8 @@ export function estado(a, b) {
   const n = L => L.filter(Boolean).length, ga = n(a), gb = n(b), muerte = a.length >= TANDA && b.length >= TANDA, q = k => Math.max(0, TANDA - k.length), gana = muerte ? a.length === b.length && ga !== gb ? ga > gb ? 'a' : 'b' : null : ga > gb + q(b) ? 'a' : gb > ga + q(a) ? 'b' : null;
   return { ga, gb, gana, turno: a.length > b.length ? 'b' : 'a', ronda: Math.min(a.length, b.length) + 1, muerte: Math.min(a.length, b.length) >= TANDA };
 }
-/** el rival según la dificultad. v: rapidez de sus tiros (m/s) · esquina: a cuánto del centro apunta (m) · falla: probabilidad de mandarla fuera · pista: cuánto gira el cuerpo hacia donde va a tirar · finta: probabilidad de girarlo hacia el otro lado · aguanta: probabilidad de esperar a ver el balón en vez de adivinar · lee: probabilidad de notar tu lado por la carrera */
-export const RIVAL = [{ v: [12, 14.5], esquina: [1.2, 2.8], falla: .12, pista: 1, finta: 0, aguanta: .3, lee: 0 }, { v: [16.5, 19.5], esquina: [2.3, 3.25], falla: .08, pista: .55, finta: .22, aguanta: .2, lee: .2 }, { v: [17.5, 21], esquina: [2.6, 3.3], falla: .05, pista: .3, finta: .42, aguanta: .15, lee: .36 }];
+/** el rival según la dificultad. v: rapidez de sus tiros (m/s) · esquina: a cuánto del centro apunta (m) · falla: probabilidad de mandarla fuera · pista: cuánto gira el cuerpo hacia donde va a tirar · finta: probabilidad de girarlo hacia el otro lado · aguanta: probabilidad de esperar a ver el balón en vez de adivinar · lee: probabilidad de notar tu lado por la carrera · mira: probabilidad de cambiar al lado libre si te ve corrido */
+export const RIVAL = [{ v: [14.8, 17.3], esquina: [1.2, 2.8], falla: .12, pista: 1, finta: 0, aguanta: .3, lee: 0, mira: 0 }, { v: [19.3, 22.3], esquina: [2.3, 3.25], falla: .08, pista: .55, finta: .22, aguanta: .2, lee: .2, mira: .12 }, { v: [20.3, 23.8], esquina: [2.6, 3.3], falla: .05, pista: .3, finta: .42, aguanta: .15, lee: .36, mira: .3 }];
 /** cuánto se desvía un tiro del jugador a máxima potencia (rad): pegarle más suave es más seguro */
 const PULSO = .02;
 /** marcas guardadas */
@@ -35,7 +35,7 @@ export class Penales {
   elige() {
     const { n, m } = this, k = m.B, L = m.st.linea; let s = Math.random() < .5 ? -1 : 1; if (s === this.ultimo && Math.random() < .3) s = -s; this.ultimo = s; const alto = Math.random(), x = Math.random() < .08 ? rnd(-.5, .5) : s * rnd(...n.esquina), T = [x, alto < .5 ? rnd(.15, .5) : alto < .8 ? rnd(.6, 1.2) : rnd(1.3, 1.95)]; if (Math.random() < n.falla) Math.random() < .5 ? T[0] = s * rnd(3.85, 4.4) : T[1] = rnd(2.65, 3.1);
     const v = TIROS.suelo.penal, lado = rnd(-.35, .35), P = m.ball.p; let q = rnd(...n.v), pw = 0; for (let i = 0; i < 12; i++, q += .8) { pw = clamp((q - v[0]) / (v[1] - v[0]), .02, 1); const c = calcula('suelo', P, [...T, L], pw, lado, k.side, k); if (T[1] < .6 || cruza(P, golpea('suelo', c.dir, pw, c.toque, k.side, k), L)[1] > T[1] - .15) break; }          // si a esa rapidez no llega arriba sin botar, le pega un poco más fuerte
-    k.startShot('suelo', T, pw, lado); k.aimX = T[0] * n.pista * (Math.random() < n.finta ? -1 : 1);
+    this.miro = false; k.startShot('suelo', T, pw, lado); k.aimX = T[0] * n.pista * (Math.random() < n.finta ? -1 : 1);
   }
   /** salió el balón */
   disparo() { if (this.fase === 'vuelo') return; this.pon('vuelo'); if (this.tuyo) { this.vio = Math.max(.12, this.m.ia.n.mu * 1.2 + gauss() * .04); this.ruido = gauss() * this.m.ia.n.noise * .8; } }
@@ -47,8 +47,10 @@ export class Penales {
   get falta() { const k = this.tira, s = k.shot; return s && !s.hit ? (s.c.contacto - k.t) / k.rate : 9; }
   /** quién se mueve y cómo, en lugar de la máquina del partido. `path`: trayectoria prevista del balón */
   mueve(dt, path) {
-    const { A, B, ball } = this.m; if (!this.tuyo) { // el jugador solo puede caminar un poco sobre su línea
-      const x = A.move[0]; A.move = this.fase === 'vuelo' || this.fase === 'pausa' ? [0, 0] : [Math.abs(A.p[0] + x * .1) > 1 ? 0 : clamp(x, -1, 1) * .5, 0]; B.move = [0, 0]; const q = this.plan; if (q && this.fase === 'vuelo' && ball.age > .02 && !A.busy) { this.plan = null; A.cool = 0; this.m.hace(q.d, q.high); } return;
+    const { A, B, ball } = this.m; if (!this.tuyo) { // el jugador se mueve libre a izquierda y derecha, de palo a palo, sin salirse de la línea
+      const x = A.move[0], s = B.shot; A.move = this.fase === 'pausa' || x * A.p[0] > 0 && Math.abs(A.p[0]) > 3 ? [0, 0] : [clamp(x, -1, 1), 0]; B.move = [0, 0];
+      if (this.fase === 'corre' && !this.miro && this.falta < .3) { this.miro = true; const c = A.p[0]; if (s && s.aim && Math.abs(c) > 1 && s.aim[0] * c > 0 && Math.random() < this.n.mira) { s.aim[0] *= -1; B.aimX = s.aim[0] * this.n.pista; } }          // si dejas un lado libre, lo aprovecha
+      const q = this.plan; if (q && this.fase === 'vuelo' && ball.age > .02 && !A.busy) { this.plan = null; A.cool = 0; const i = Math.abs(A.p[0]) > .7 && A.read(ball, path); if (i && Math.abs(i.x - A.p[0]) < .55) this.m.hace(0); /* ya está donde llega: la ataja sin tirarse */ else this.m.hace(q.d, q.high); if (A.state === 'estirada' && !A.manos) { const w = A.clip.m, r = Math.abs(w.root[0]), h = Math.abs(w.hx) - r; A.rootK = Math.min(A.rootK, clamp((2.4 - A.diveDir * A.p[0] - h) / r, .3, 1)); } /* si ya se corrió hacia ese lado, la estirada es más corta: no se pasa del balón */ } return;
     }
     A.move = [0, 0]; B.move = [0, 0]; if (this.fase === 'previo' || this.fase === 'corre') { this.baile = (this.baile || 0) + dt; const x = Math.sin(this.baile * 1.9) * .34 - B.p[0]; if (!B.busy) B.move = [clamp(x * 2.2, -.45, .45), 0]; }
     if (this.fase === 'corre') {

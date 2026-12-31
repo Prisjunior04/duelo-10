@@ -1445,7 +1445,7 @@ Cinco tiros por lado y, si hay empate, muerte súbita. Mejor racha: ¤ tandas.|F
 Pateas:|You shoot:
 arrastra desde el balón y elige dónde pegarle. Cuanto más fuerte, menos puntería.|drag from the ball and choose where to hit it. The harder the shot, the less accurate.
 Atajas:|You save:
-elige un lado mientras corre. Fíjate hacia dónde gira el cuerpo.|pick a side during the run-up. Watch which way the body turns.
+muévete por la línea y lánzate a un lado. Mira hacia dónde gira el cuerpo, y no dejes un lado libre.|move along the line and dive to a side. Watch which way the body turns, and don't leave a side open.
 Rival:|Opponent:
 . Ganaste|. You won
 . Mejor racha:|. Best streak:

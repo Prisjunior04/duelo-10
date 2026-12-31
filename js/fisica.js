@@ -2,14 +2,14 @@
 import { V, clamp } from './mates.js';
 import { solidos, llega } from './choque.js';
 export const R = .11, G = 9.81, DT = 1 / 300, MAG = .0056;
-/** los gestos: clip de Blender, rapidez mínima y máxima (m/s) según la potencia, elevación de un golpe al centro (grados), dispersión de la máquina y ritmo de la animación. `penal`: rapidez en los penaltis, unos 40 km/h menos a tope. La patada con el balón en el suelo puede ser otra (`Arquero.clipDe`) */
+/** los gestos: clip de Blender, rapidez mínima y máxima (m/s) según la potencia, elevación de un golpe al centro (grados), dispersión de la máquina y ritmo de la animación. `penal`: rapidez en los penaltis, unos 30 km/h menos a tope. La patada con el balón en el suelo puede ser otra (`Arquero.clipDe`) */
 export const TIROS = {
   mano: { clip: 'lanzar', v: [12, 32], sube: 2.2, err: .72, rate: 1.2, son: 'mano' },
   efecto: { clip: 'lanzar_efecto', v: [12, 29.5], sube: 3, err: .95, rate: 1.2, son: 'mano' },
   raso: { clip: 'lanzar_raso', v: [13, 34], sube: 1, err: .62, rate: 1.25, son: 'mano' },
   contra: { clip: 'lanzar_contra', v: [12, 29], sube: 2.2, err: 1.0, rate: 1.15, son: 'mano' },
   volea: { clip: 'volea', v: [15, 39], sube: 4.6, err: 1.3, rate: 1.15, son: 'pie' },
-  suelo: { clip: 'patada', v: [16, 41], penal: [13.5, 30], sube: 5, err: 1.0, rate: 1.3, son: 'pie' }
+  suelo: { clip: 'patada', v: [16, 41], penal: [16.3, 32.8], sube: 5, err: 1.0, rate: 1.3, son: 'pie' }
 };
 /** ambiente: lo pone clima.js y vale igual para los dos arqueros. roce: cuánto frena el césped · bote, agarre: del balón en el suelo · guante: del guante mojado · pisa: de las botas · viento: m/s hacia +x */
 export const AMB = { roce: 1, bote: 1, agarre: .42, guante: 1, pisa: 1, viento: 0 };

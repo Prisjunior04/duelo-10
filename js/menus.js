@@ -135,7 +135,7 @@ export class Menus {
   }
   /** tanda de penaltis: cómo se juega, dificultad, rival y marcas */
   antesalaP() {
-    const m = marcasP(this.api.store), r = this.cd.rival; $('enT').textContent = 'Tanda de penaltis'; $('enN').textContent = arquero(this.cd.yo).n; $('enD').innerHTML = `<p><b>Pateas:</b> arrastra desde el balón y elige dónde pegarle. Cuanto más fuerte, menos puntería.</p><p><b>Atajas:</b> elige un lado mientras corre. Fíjate hacia dónde gira el cuerpo.</p>`;
+    const m = marcasP(this.api.store), r = this.cd.rival; $('enT').textContent = 'Tanda de penaltis'; $('enN').textContent = arquero(this.cd.yo).n; $('enD').innerHTML = `<p><b>Pateas:</b> arrastra desde el balón y elige dónde pegarle. Cuanto más fuerte, menos puntería.</p><p><b>Atajas:</b> muévete por la línea y lánzate a un lado. Mira hacia dónde gira el cuerpo, y no dejes un lado libre.</p>`;
     $('enO').innerHTML = `<h3>Dificultad</h3><div class="niv n3" role="radiogroup" aria-label="Dificultad">${NIVELES.map(([k, t]) => `<button role="radio" data-op="penal" data-v="${k}" aria-checked="${k === this.cr.penal}">${t}</button>`).join('')}</div>`;
     $('enM').innerHTML = `Rival: <b>${arquero(r).n}</b>. ${m.jugadas ? `Ganaste <b>${m.ganadas} de ${m.jugadas}</b>. Mejor racha: <b>${m.mejor}</b>` : `Ganar da <b>${PREMIOS.victoria} monedas</b>`}`;
   }
