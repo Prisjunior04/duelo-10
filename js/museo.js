@@ -2,8 +2,9 @@
 import * as Y from './trayectoria.js';
 import { nivel, media } from './carrera.js';
 import { arquero } from './rivales.js';
+import { local } from './idioma.js';
 const $ = i => document.getElementById(i), foto = id => `assets/retratos/${id}.webp`, obra = id => `assets/museo/${id}.webp`, pl = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
-const fecha = f => f ? new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Antes del museo', pct = q => q.at === null || !(q.at + q.gc) ? '–' : Math.round(q.at / (q.at + q.gc) * 100) + ' %';
+const fecha = f => f ? new Date(f).toLocaleDateString(local, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Antes del museo', pct = q => q.at === null || !(q.at + q.gc) ? '–' : Math.round(q.at / (q.at + q.gc) * 100) + ' %';
 const SALAS = [['perfil', 'Perfil'], ['trofeos', 'Trofeos'], ['campeonatos', 'Campeonatos'], ['premios', 'Premios'], ['logros', 'Logros'], ['temporadas', 'Temporadas']];
 const VACIO = { campeonatos: 'Todavía no has ganado ningún campeonato. El primero está a cinco partidos en la Carrera.', temporadas: 'Una temporada es una copa de la Carrera o un Torneo jugados hasta el final. Aquí quedará cada una, con tus números y tus premios.' };
 export class Museo {

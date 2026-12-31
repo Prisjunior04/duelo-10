@@ -236,7 +236,7 @@ const guardaTorneo = () => store.set('torneo', torneo ? T.guarda(torneo) : '');
 /** escena de fondo de cada pantalla del menú; los arqueros aparecen cuando terminan de cargar */
 let pedidoEsc = 0;
 async function escena(nombre, ids = [], noche = 1, rotulo = '') {
-  decora(rotulo || (ids.length === 1 ? arquero(ids[0]).n : 'Duelo'));
+  decora(tr(rotulo || (ids.length === 1 ? arquero(ids[0]).n : 'Duelo')));
   sinReto(); delete document.body.dataset.modo;
   const n = ++pedidoEsc; turno++; descubre(); G.espera = false; document.body.classList.remove('espera'); quieren = ids; const pone = l => { if (G.mode !== 'menu') { limpia(); G.mode = 'menu'; } clima.pon(null); RX.F.noche = noche; medidas(25); G.X = {}; G.cam = null; G.esc = ESCENAS[nombre]; G.escT = 0; enEscena = l.map((m, i) => { const k = [A, B, ...extras][i]; k.viste(m); return k; }); A.ajeno = nombre === 'ficha' || nombre === 'elegir'; if (nombre !== 'tienda') G.vit = null; equipa(); ball.free = false; G.esc.arma(enEscena, G.X, st.linea); ball.p = (G.X.balon || [0, R, 0]).slice(); ball.v = [0, 0, 0]; };
   if (ids.every(i => mdl.has(i))) { ids.forEach(i => pideArquero(i)); pone(ids.map(i => mdl.get(i))); return; } const ya = ids.filter(i => mdl.has(i)); if (G.mode !== 'menu' || nombre === 'ficha' || nombre !== 'elegir' && ya.length) pone(ya.map(i => mdl.get(i)));

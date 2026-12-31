@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i);
 const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** Lista de textos: una opción marcada siempre, que sigue al dedo, al ratón o a las flechas. `texto(botón)` da la línea de abajo */
 export function lista(caja, pie, texto) {
-  const e = $(caja), marca = b => { if (!b) return; for (const o of e.children) o.classList.toggle('sel', o === b); if (pie) { const p = $(pie), t = texto(b); if (p.textContent !== t) { p.textContent = t; p.classList.remove('nuevo'); void p.offsetWidth; p.classList.add('nuevo'); } } };
+  const e = $(caja), marca = b => { if (!b) return; for (const o of e.children) o.classList.toggle('sel', o === b); if (pie) { const p = $(pie), t = texto(b); if (p.dataset.t !== t) { p.dataset.t = p.textContent = t; p.classList.remove('nuevo'); void p.offsetWidth; p.classList.add('nuevo'); } } };
   const de = v => { const b = v.target.closest('.op'); if (b && e.contains(b)) marca(b); }; for (const n of ['pointerdown', 'focusin']) e.addEventListener(n, de); e.addEventListener('pointerover', v => { if (v.pointerType === 'mouse') de(v); });
   e.addEventListener('keydown', v => { const d = { ArrowDown: 1, ArrowUp: -1 }[v.key]; if (!d) return; v.preventDefault(); const L = [...e.children].filter(b => !b.hidden), i = L.indexOf(e.querySelector('.sel')); L[(i + d + L.length) % L.length].focus({ focusVisible: true }); });
   return () => marca(e.querySelector('.sel') || e.firstElementChild);

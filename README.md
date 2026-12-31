@@ -156,6 +156,16 @@ Todo sale de `js/trayectoria.js`, sin pantalla ni 3D, y se guarda en `duelo10-tr
 
 Los trofeos se modelan y se dibujan con `blender/tienda/trofeos.py` (archivos en `blender/blend/museo`, imágenes en `assets/museo`).
 
+## Tutorial, premios, copia y video
+
+- **Tutorial** (`js/tutorial.js`): moverse, atajar, meter un gol y darle efecto, con textos distintos para pantalla táctil, teclado y mando. Lo ofrece la portada a quien empieza, se repite desde «Cómo se juega» y paga 200 monedas una vez.
+- **Premio del día y evento** (`js/eventos.js`): siete días seguidos, de 20 a 150 monedas, y ocho eventos que rotan cada lunes con tres metas. Lo que paga cada cosa está en `REGALOS` (js/precios.js).
+- **Copia de seguridad** (`js/copia.js`): todo el progreso en un código que empieza por `KR1`, para copiar o guardar como archivo. Al recuperar se comprueba que esté entero, se pide confirmación y se puede deshacer. No usa servidor.
+- **Compartir jugada** (`js/compartir.js`): repite tu mejor jugada mientras la graba a 1280x720 con sonido (MP4 donde se puede, si no WebM) y abre el menú de compartir del teléfono. Sin grabación de video queda la foto.
+- **Mando** (`js/gamepad.js`): menús y partido completos con cualquier mando de disposición estándar.
+- **Sin internet** (`sw.js`, `js/sinred.js`): lo que se ha jugado queda guardado y desde Ajustes se descarga el resto. Con conexión siempre manda la red. **Al añadir o quitar archivos hay que ejecutar `node herramientas/sin_internet.mjs`**, que rehace la lista.
+- **Inglés** (`js/idioma.js`, `js/ingles.js`): el código sigue en español y cada texto se cambia al aparecer. Se elige solo según el teléfono y se cambia en Ajustes. Al escribir un texto nuevo, se añade su línea en `js/ingles.js`.
+
 ## Interfaz
 
 Pensada para jugar en horizontal. En vertical se muestra un aviso para girar el teléfono (y el partido queda en pausa); al girarlo desaparece solo. El primer toque pide pantalla completa y bloqueo horizontal donde el navegador lo permite; donde no (Safari en iPhone), se juega igual. Añadido a la pantalla de inicio se abre sin barras (`manifest.webmanifest`).
@@ -188,7 +198,7 @@ Abre `http://localhost:8000`. Para probarlo en el teléfono, conéctalo a la mis
 | Pausa | botón de pausa | P o Esc |
 | Saltar una repetición | tocar la pantalla | cualquier tecla |
 
-Ocho cámaras: tercera persona, detrás del tiro, sobre mi arco (2 m por encima del travesaño y 5 m por detrás), lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente",. En la pausa se eligen también las repeticiones y la calidad gráfica.
+Ocho cámaras: tercera persona, detrás del tiro, sobre mi arco (2 m por encima del travesaño y 5 m por detrás), lateral amplia (los dos arcos), lateral, transmisión elevada, detrás del arco rival y a ras del césped. El juego recuerda la última. En las laterales, izquierda y derecha pasan a ser "Al fondo" y "Al frente". En la pausa se eligen también las repeticiones y la calidad gráfica.
 
 El arquero ataja solo lo que le llega al cuerpo y recoge los balones sueltos que tiene cerca. Las estiradas las decides tú.
 
@@ -243,6 +253,7 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/carrera.js     carrera: atributos, costos, torneos, rivales, premios y guardado
     js/carreraUI.js   pantallas de la carrera
     js/interfaz.js    lista de textos de los menús, números que suben y marcador de los resultados
+    js/tutorial.js, eventos.js, copia.js, copiaUI.js, compartir.js, gamepad.js, sinred.js, idioma.js, ingles.js   (ver «Tutorial, premios, copia y video»)
     js/diarios.js     retos diarios y guardado
     js/trayectoria.js reputación, premios, logros, temporadas y guardado
     js/museo.js       museo de la carrera y gala de premios
@@ -322,6 +333,10 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/rastrero.cjs [url]`: balones que ruedan cerca del arquero después de un rebote; cuenta cuántos recoge y cuántas veces se agacha.
 - `node pruebas/entrenos.mjs`: reglas de los entrenamientos de portero (tiros, puntos, premios y marcas). No necesita navegador.
 - `node pruebas/entrenos_flujo.cjs estiradas|blocajes|reflejos [url] [carpeta] [ancho] [alto] [nivel]`: una ronda completa con los botones reales, resultados, premios guardados y vuelta a los otros modos.
+- `node pruebas/novedades_flujo.cjs tutorial|premios|copia|mando|video|video_no|sinred [url] [carpeta] [ancho] [alto]`: cada novedad con la interfaz real.
+- `node pruebas/eventos.mjs`, `node pruebas/copia.mjs`, `node pruebas/idioma.mjs`: reglas del premio diario y el evento, códigos de copia y diccionario. No necesitan navegador.
+- `node pruebas/idioma_flujo.cjs menus|carrera|juego [url] [carpeta] [ancho] [alto]`: recorre el juego en inglés y falla si queda algún texto en español.
+- `node herramientas/sin_internet.mjs comprueba`: la lista de archivos para jugar sin internet está al día.
 - `node pruebas/diarios.mjs`: reglas de los retos diarios (progreso, cambio de día, guardado). No necesita navegador.
 - `node pruebas/diarios_flujo.cjs [url] [carpeta]`: resumen del partido y retos con la interfaz real, incluidas recargas y cambio de día.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.

@@ -1,4 +1,5 @@
 // Dibujo de las cartas: un SVG por carta, nítido a cualquier tamaño, con un diseño propio para cada rareza y cada marco de la tienda. Los efectos de luz son capas aparte que solo se mueven con `transform` y `opacity`.
+import { tr } from './idioma.js';
 import { RAREZAS_CARTA, STATS, PESOS, cartaDe } from './cartas.js';
 const W = 500, H = 700, r1 = v => Math.round(v * 10) / 10, P = L => L.map(p => p.map(r1).join()).join(' '), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const espejo = L => [...L, ...L.slice().reverse().filter(p => p[0] !== 250).map(([x, y]) => [W - x, y])];          // media silueta, de arriba a abajo por la derecha
@@ -59,7 +60,7 @@ let serie = 0;
 export const diseno = (d, marco) => { const k = marco && marco.replace('tarjeta_', ''); return DISENO[k] ? k : RAREZAS_CARTA[d.rareza][0]; };
 /** HTML de una carta. `d`: cartaDe(…) · `marco`: producto de la tienda o null · `mini`: versión para tamaños pequeños, sin estadísticas y con lo demás más grande · `viva`: con destellos y luz en movimiento */
 export function carta(d, { marco = null, mini = false, viva = false, clase = '' } = {}) {
-  const k = diseno(d, marco), T = DISENO[k], u = 'k' + ++serie, L = P(T.forma), n = d.n.toUpperCase(), rar = RAREZAS_CARTA[d.rareza][1], X = T.tinta, t = (x, y, px, s, a = '') => `<text x="${x}" y="${y}" font-size="${px}" ${a}>${s}</text>`;
+  const k = diseno(d, marco), T = DISENO[k], u = 'k' + ++serie, L = P(T.forma), n = tr(d.n).toUpperCase(), rar = RAREZAS_CARTA[d.rareza][1], X = T.tinta, t = (x, y, px, s, a = '') => `<text x="${x}" y="${y}" font-size="${px}" ${a}>${s}</text>`;
   const pie = mini ? 514 : 422, tam = Math.min(mini ? 78 : 56, (mini ? 640 : 610) / Math.max(5, n.length * (mini ? .86 : .82))), claro = k === 'normal';
   const svg = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${grad('m' + u, T.metal, 'x2="1" y2="1"')}${grad('p' + u, [T.panel[0] + '00', T.panel[0] + 'f2', T.panel[0], T.panel[1]])}${halo('c' + u, d.c[0], .9)}<clipPath id="s${u}"><polygon points="${L}"/></clipPath><linearGradient id="v${u}" x2="0" y2="1"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="a${u}"><rect width="500" height="${pie + 60}" fill="url(#v${u})"/></mask></defs>`
     + `<g clip-path="url(#s${u})">${T.fondo(u)}<ellipse cx="275" cy="330" rx="210" ry="200" fill="url(#c${u})" opacity="${claro ? .55 : .5}"/><g mask="url(#a${u})"><image href="assets/cartas/${d.id}.webp" x="${mini ? 62 : 92}" y="${mini ? 76 : 70}" width="${mini ? 440 : 392}" height="${mini ? 503 : 448}" preserveAspectRatio="xMidYMin meet"/></g><rect y="${pie - 40}" width="500" height="${H - pie + 40}" fill="url(#p${u})"/>`

@@ -25,3 +25,5 @@
 .mira #marca{opacity:1}[data-medio=mando] :is(select,input,textarea,.op):focus-visible{outline:2px solid var(--oro);outline-offset:2px}
 [data-medio=mando].juego :is(#def,#atq) button{position:relative}[data-medio=mando].juego :is(#def,#atq) button::after{position:absolute;right:3px;top:3px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:var(--tinta);font:700 14px/22px "Barlow Condensed",sans-serif;text-align:center;z-index:3;opacity:1;transform:none;inset:3px 3px auto auto;width:auto}
 [data-medio=mando].juego #sj::after{content:"A"}[data-medio=mando].juego #dl::after{content:"LB"}[data-medio=mando].juego #dr::after{content:"RB"}[data-medio=mando].juego #dp::after{content:"B"}[data-medio=mando].juego [data-gesto=mano]::after{content:"X"}[data-medio=mando].juego [data-gesto=volea]::after{content:"Y"}[data-medio=mando].juego [data-gesto=suelo]::after{content:"B"}
+/* inglés: el único texto que vive en el css */
+html[lang=en] [data-modo=blocajes] #sj span::after{content:"Catch"}
