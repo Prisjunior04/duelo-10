@@ -5,3 +5,5 @@
 Ninguno de los dos pone restricciones de uso, tampoco comercial. CMU pide este reconocimiento:
 
 > The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+`penalti.json` es la patada de los penaltis: una animación que trajo el dueño del juego, exportada de KinemIQ en GLB (`IMG_7052.glb`). Se guardan solo los huesos, la pose de reposo y el movimiento, sin el maniquí. La lee `08_penalti.py`.

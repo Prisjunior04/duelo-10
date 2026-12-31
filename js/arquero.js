@@ -129,8 +129,8 @@ export class Arquero {
   /** adónde correr para encontrarse con un balón que rueda */
   cruce(ball) { const t = Math.min(.8, Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) / 5), f = t * (1 - .1 * t); return [ball.p[0] + ball.v[0] * f, 0, ball.p[2] + ball.v[2] * f]; }
   // ---------- ataque ----------
-  /** clip de cada golpe. Con el balón en el suelo depende de la patada comprada (`patada`) y de si es un penalti (`penal`: el balón ya está en su punto y se corre desde atrás). Todas ponen el pie en el mismo sitio y en el mismo instante: solo cambia el gesto */
-  clipDe(kind) { const n = TIROS[kind].clip; if (kind !== 'suelo') return this.C[n]; const f = this.patada && this.C[this.patada] ? this.patada : n; return this.C[this.penal ? f + '_penal' : f]; }
+  /** clip de cada golpe. Con el balón en el suelo depende de la patada comprada (`patada`) y de si es un penalti (`penal`: el balón ya está en su punto y se corre desde atrás): en los penaltis, quien no lleva una patada comprada usa `penalti`. Todas ponen el pie en el mismo sitio y en el mismo instante: solo cambia el gesto */
+  clipDe(kind) { const n = TIROS[kind].clip; if (kind !== 'suelo') return this.C[n]; const f = this.patada && this.C[this.patada] ? this.patada : n; return this.penal ? f === n ? this.C.penalti : this.C[f + '_penal'] : this.C[f]; }
   /** empieza la preparación y se queda en la pose de carga hasta que se suelta el tiro. Con el balón a los pies ya está colocado: solo retrocede */
   startCharge(kind, ball) {
     if (kind === 'suelo' && this.state === 'subir' && this.vuelta) { this.carga = { kind, c: this.clip }; this.vuelta = null; this.state = 'carga'; this.rate = RETROCEDE; this.pw = 0; this.toque = null; this.aimY = undefined; this.tPrep = 0; return; }          // volvió a apuntar mientras regresaba

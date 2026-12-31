@@ -1,0 +1,10 @@
+{
+ "penalti": {
+  "dur": 2.55,
+  "loop": false,
+  "fps": 60,
+  "carga": 0.05,
+  "contacto": 1.75,
+  "base": "patada"
+ }
+}
