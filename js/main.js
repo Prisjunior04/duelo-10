@@ -183,7 +183,7 @@ const piezas = {
 const piezasT = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(piezas), ...Object.getOwnPropertyDescriptors({
   medio: () => ctl.medio, pinta: t => ui.tutorial(t), avisa: (s, ms, tono) => toast(s, ms, tono), guia: q => { document.body.dataset.guia = q; },
   /** botón con el que el jugador se lanza hacia ese lado del campo, con la cámara de ahora */
-  boton: d => lado(d) < 0 ? 'dl' : 'dr',
+  boton: d => lado(d) < 0 ? 'dl' : 'dr', lee: () => ball.free ? A.read(ball, path) : null, hace: (d, alto) => api.dive(lado(d), alto, true),
   fin() { const r = tienda.paga('tutorial', 'tutorial'); store.set('tutorial', '1'); ui.monedas(r.ok ? [['Tutorial', r.monedas]] : []); G.mode = 'fin'; G.live = false; tiro.cancela(); ctl.reset(); $('toast').className = ''; son.finReto(true); for (const k of [A, B]) { k.has = k.pies = false; k.shot = k.carga = k.puesto = null; } document.body.className = 'fin'; ui.finTutorial(); festeja(A, .3); }
 }) });
 /** lo mismo para los entrenamientos de portero. Los tiros salen del gesto y de la física de siempre */
@@ -307,10 +307,10 @@ function hud() { cifra('sa', G.score[0]); cifra('sb', G.score[1]); $('clk').text
 const ve = () => A.reflejo === undefined || !G.live || (A.awareT || 0) >= reaccion(A, A.reflejo, A.especial ? A.read(ball, path) : null);
 const lado = d => Math.abs(G.der[0]) > .5 ? d * Math.sign(G.der[0]) : d;          // izquierda y derecha según lo que muestra la cámara
 const api = {
-  start, toast, pausa, finRep: () => finRep(true), dive(d, high, ya) { if (!enJuego() || A.has) return; d = lado(d); if (practica() && !ya && reto.pide(d, high)) return; const inc = ball.free && ball.v[2] > 2, i = inc && ve() ? A.read(ball, path) : null; A.dive(d, i && i.t < 1 && Math.sign(i.x - A.p[0]) === d ? i : null, high); },
+  start, toast, pausa, finRep: () => finRep(true), dive(d, high, ya) { if (!enJuego() || A.has) return; d = lado(d); if (!ya && reto && reto.pide && reto.pide(d, high)) return; const inc = ball.free && ball.v[2] > 2, i = inc && ve() ? A.read(ball, path) : null; A.dive(d, i && i.t < 1 && Math.sign(i.x - A.p[0]) === d ? i : null, high); },
   /** blocaje: despejar en vez de atrapar */
   despeja() { if (enJuego() && practica()) reto.accion('despejar'); },
-  jump(ya) { if (!enJuego() || A.busy || A.has) return; if (practica() && ya !== true && (reto.accion('atrapar') || reto.pide(0))) return; if (A.suelto(ball) && A.aTiro(ball, 3.4)) return A.aTiro(ball, 1.7) ? A.agacha(ball) : undefined; /* balón que rueda cerca: se agacha a por él, no salta; si aún está lejos, corre */ const i = ball.free && ball.v[2] > 2 && ve() ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
+  jump(ya) { if (!enJuego() || A.busy || A.has) return; if (practica() && ya !== true && (reto.accion('atrapar') || reto.pide(0))) return; if (ya !== true && P && P.modo === 'tutorial' && reto && reto.pide(0)) return; if (A.suelto(ball) && A.aTiro(ball, 3.4)) return A.aTiro(ball, 1.7) ? A.agacha(ball) : undefined; /* balón que rueda cerca: se agacha a por él, no salta; si aún está lejos, corre */ const i = ball.free && ball.v[2] > 2 && ve() ? A.read(ball, path) : null; A.save(i && i.t < .8 ? { ...i, x: clamp(i.x, A.p[0] - .5, A.p[0] + .5) } : { x: A.p[0], y: 2, t: .3 }); },
   hasBall: () => A && A.has, contra: () => A.has && !practica() && !A.pies && !A.shot && G.gesto === 'mano' && G.hold < (A.tContra || 1.9) && G.tuvo, tecla: (k, d) => { if (!d || enJuego() && A.has && !practica()) tiro.tecla(k, d); },
   /** con qué se pega: 'mano' o 'volea' con el balón en las manos, 'suelo' con el balón a los pies */
   gesto(k) { if (!enJuego() || practica() || G.prep || A.shot) return; if (k === 'suelo') { if (A.has) A.baja(); return; } G.gesto = k; store.set('gesto', k); if (A.pies) A.sube(); }, gestoAct: () => A.pies || A.state === 'bajar' ? 'suelo' : G.gesto, audio, saque, sigueCopa, sigueFestejo, verGol, escena, store, sonido: () => audio.start(),

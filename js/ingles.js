@@ -480,6 +480,7 @@ Esta vez toca un lado del balón: se curva hacia el otro.|This time tap one side
 Esta vez pulsa una flecha a un lado y luego Espacio: se curva hacia el otro.|This time press a side arrow and then Space: it curves to the other side.
 Esta vez mueve la palanca a un lado y pulsa A: se curva hacia el otro.|This time push the stick to one side and press A: it curves to the other.
 ¡Eso es!|That's it!
+Espera a que salga el balón|Wait for the ball to leave
 ¡Atajada!|Saved!
 Casi. Lánzate en cuanto salga el balón|Close. Dive as soon as the ball leaves
 ¡Gol!|Goal!
