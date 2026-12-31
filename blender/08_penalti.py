@@ -14,6 +14,9 @@ def lee(f, fps=120):
         r = h['anim'].get('rotation'); p = h['anim'].get('translation'); L = Slerp(r[0], RR.from_quat(r[1]))(np.clip(t, r[0][0], r[0][-1])).as_matrix() if r else np.tile(RR.from_quat(h['r']).as_matrix(), (len(t), 1, 1))
         T = np.stack([np.interp(t, p[0], np.array(p[1])[:, k]) for k in range(3)], 1) if p else np.tile(np.array(h['t'], float), (len(t), 1)); a = h['p']; G[h['n']] = G[a] @ L if a else L; X[h['n']] = X[a] + np.einsum('nij,nj->ni', G[a], T) if a else T
     for h in H: de(h)
+    # la grabación empieza unos 9 cm por encima del suelo y baja al apoyar: se resta la altura del pie más bajo en cada momento
+    hueso = lambda b: np.linalg.inv(np.array(H[ix[b]]['ibm']).reshape(4, 4).T)[1, 3]; piso = np.minimum(X['ball_l'][:, 1], X['ball_r'][:, 1]) - hueso('ball_l'); piso = gaussian_filter1d(minimum_filter1d(piso, int(.24 * fps) | 1, mode='nearest'), .05 * fps, mode='nearest')
+    for b in X: X[b] = X[b] - np.stack([0 * piso, piso, 0 * piso], 1)
     M = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); g, x = [], []
     for j, b in NOMBRES.items():
         r = np.linalg.inv(np.array(H[ix[b]]['ibm']).reshape(4, 4).T); g.append(np.concatenate([(r[:3, :3] / np.linalg.norm(r[:3, :3], axis=0))[None], G[b]])); x.append(np.concatenate([r[None, :3, 3], X[b]]))
