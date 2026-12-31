@@ -1,7 +1,7 @@
 // Miniaturas de las atajadas y patadas de la tienda: el propio juego dibuja el gesto en el instante del contacto, sin fondo.  node blender/tienda/mini_atajadas.cjs [url] [producto ...]   (hace falta un servidor en la raíz del juego)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), url = process.argv[2] || 'http://localhost:8000', OUT = path.join(__dirname, '../../assets/tienda/mini');
 /** producto: giro del arquero. El encuadre se ajusta solo a lo que ocupa la figura con el balón */
-const V = { atajada_original: 0, atajada_vuelo: 0, atajada_escorpion: 1.25, atajada_mano: 0, atajada_reflejos: 0, patada_original: 1.15, patada_corta: 1.15, patada_firme: 1.15 }, SOLO = process.argv.slice(3);
+const V = { atajada_original: 0, atajada_vuelo: 0, atajada_escorpion: 1.25, atajada_mano: 0, atajada_reflejos: 0, patada_original: 1.15, patada_corta: 1.15, patada_firme: 1.15, patada_salto: 1.15 }, SOLO = process.argv.slice(3);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 360 }, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log(e.stack));
   await p.addInitScript(() => { localStorage.setItem('duelo10-calidadFija', '2'); localStorage.setItem('duelo10-tienda', '{"v":1,"saldo":0,"tengo":[],"puesto":{},"pagos":[]}'); }); await p.goto(url + '/index.html#prueba'); await p.waitForFunction(() => window.__d, null, { timeout: 90000 });

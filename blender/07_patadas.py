@@ -12,7 +12,7 @@ MODELOS = os.path.join(AQUI, '..', 'assets')
 CARGA, CONTACTO, FIN = 1.30, 2.25, 1.0          # segundos: pose de espera, golpe y lo que sigue después
 PEN = 1.75                                      # el golpe en la carrera de penalti
 MC = (-.080, .665)                              # dónde queda la punta del pie al golpear (x, adelante), respecto al arquero
-# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa
+# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
 FAMILIAS = {
     'patada': dict(f='11_01.bvh', espera=1.10, tramo=.60, penal=1.75, sale=('models', 'patada')),
     'corta': dict(f='10_02.bvh', espera=1.25, tramo=.55, penal=1.55, sale=('tienda/modelos', 'patada_corta')),
@@ -82,7 +82,7 @@ def captura(F, tau, suave=0.):
         for b in ORDER:
             if b not in P: a = PAR[b]; P[b] = P[a] + Dm[a] @ (P0[b] - P0[a]); Dm[b] = mat(R[b][i]) if b in R else Dm[a]
         fr.append((Dm, P))
-    base = float(np.median([suela(*fr[i], s) for s in 'lr' for i in np.where(AP[s])[0]])); punta = np.array(fr[int(np.abs(tau).argmin())][1]['ball_r']); org = Vector((punta[0] - MC[0], punta[1] + MC[1], base)); PB = {s: np.array([f[1][f'ball_{s}'][:] for f in fr]) for s in 'lr'}; COR = {}
+    base = float(np.median([suela(*fr[i], s) for s in 'lr' for i in np.where(AP[s])[0]])); punta = np.array(fr[int(np.abs(tau).argmin())][1]['ball_r']); org = Vector((punta[0] - MC[0], punta[1] + MC[1], base)) if not F.get('centro') else Vector((*fr[0][1]['pelvis'][:2], base)); PB = {s: np.array([f[1][f'ball_{s}'][:] for f in fr]) for s in 'lr'}; COR = {}
     for s in 'lr':          # cada apoyo se queda en un solo sitio
         co, w, i = np.zeros((n, 3)), np.zeros(n), 0
         while i < n:
@@ -193,10 +193,10 @@ def retrocede(meta):
     return S
 
 for fam, F in FAMILIAS.items():
-    HECHOS = {}; rig.animation_data_create()
+    fin = F.get('sigue', FIN); HECHOS = {}; rig.animation_data_create()
     for tr in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(tr)
     # de la espera al golpe: arranca parado, los primeros pasos van más ligeros y la zancada final a su velocidad
-    u = np.arange(int(round((CONTACTO - CARGA + FIN) * 60)) + 1) / 60; lleg = CONTACTO - CARGA; g = PchipInterpolator([0, .06, lleg - F['tramo'], lleg, lleg + FIN], [-F['espera'], -F['espera'] + .035, -F['tramo'], 0, FIN]); tau = np.where(u > lleg - F['tramo'], u - lleg, g(u))
+    u = np.arange(int(round((CONTACTO - CARGA + fin) * 60)) + 1) / 60; lleg = CONTACTO - CARGA; g = PchipInterpolator([0, .06, lleg - F['tramo'], lleg, lleg + fin], [-F['espera'], -F['espera'] + .035, -F['tramo'], 0, fin]); tau = np.where(u > lleg - F['tramo'], u - lleg, g(u))
     fuerte = captura(F, tau); espera = local(*fuerte[0]); ini = retrocede(fuerte[0]); k0 = int(round((CARGA - .20) * 60))
     for i in range(k0, len(ini)): x = (i - k0) / (len(ini) - 1 - k0); ini[i] = mezcla(ini[i], espera, x * x * (3 - 2 * x))
     f_ = ini + [local(*q) for q in fuerte[1:]]; s_ = ini + [local(*q) for q in captura(F, tau, .45)[1:]]; tiempos = dict(carga=CARGA, suelta=.34, contacto=CONTACTO); escribe(fam, s_, **tiempos); escribe(fam + '_f', f_, **tiempos)
@@ -208,7 +208,7 @@ for fam, F in FAMILIAS.items():
             PES.append(w)
         PES = gaussian_filter1d(minimum_filter1d(np.array(PES), 7), 1.5); L = [suma(*x, float(w)) for x, w in zip(L, PES)]; print(fam, v, 'peso al golpear', round(float(PES[int(round((CONTACTO - CARGA) * 60))]), 2), 'mínimo', round(float(PES[30:].min()), 2))
         escribe(f'{fam}_{v}', L, de=fam, desde=CARGA)
-    tau = np.arange(int(round((PEN + FIN) * 60)) + 1) / 60 - PEN; esc = np.clip(tau, -F['penal'], None); escribe(fam + '_penal', [local(*q) for q in captura(F, esc)], carga=.05, contacto=PEN, base=fam)
+    tau = np.arange(int(round((PEN + fin) * 60)) + 1) / 60 - PEN; esc = np.clip(tau, -F['penal'], None); escribe(fam + '_penal', [local(*q) for q in captura(F, esc)], carga=.05, contacto=PEN, base=fam)
     d, a = F['sale']; json.dump(HECHOS, open(os.path.join(MODELOS, d, a + '.json'), 'w'), indent=1); ocultos = [o for o in bpy.data.objects if o.type == 'MESH']
     for ob in ocultos: bpy.data.objects.remove(ob)
     bpy.context.scene.render.fps = 60; bpy.ops.export_scene.gltf(filepath=os.path.join(MODELOS, d, a + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True); print(fam, HECHOS)

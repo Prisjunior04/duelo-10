@@ -6,4 +6,4 @@ Ninguno de los dos pone restricciones de uso, tampoco comercial. CMU pide este r
 
 > The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
-`penalti.json` (la patada de los penaltis, de `IMG_7070.glb`) y `firme.json` («Paso firme», de `IMG_7052.glb`) son animaciones que trajo el dueño del juego, exportadas de KinemIQ en GLB. Se guardan solo los huesos, la pose de reposo y el movimiento, sin el maniquí. Las lee `08_penalti.py`.
+`salto.json` («Salto y remate», de `IMG_7070.glb`), `firme.json` («Paso firme», de `IMG_7052.glb`) y `volea.json` (la volea, de `IMG_7074.glb`) son animaciones que trajo el dueño del juego, exportadas de KinemIQ en GLB. Se guardan solo los huesos, la pose de reposo y el movimiento, sin el maniquí. Las leen `08_patadas_kinemiq.py` y `09_volea.py`.

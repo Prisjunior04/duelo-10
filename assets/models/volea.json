@@ -1,0 +1,11 @@
+{
+ "volea_lado": {
+  "dur": 1.7,
+  "loop": false,
+  "fps": 60,
+  "carga": 0.2,
+  "suelta": 0.39,
+  "contacto": 0.95,
+  "base": "volea"
+ }
+}

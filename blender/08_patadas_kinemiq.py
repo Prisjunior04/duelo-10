@@ -1,8 +1,8 @@
-"""Patadas que solo salen en los penaltis, a partir de las animaciones que trajo el dueño del juego (blender/captura/*.json, ver ORIGEN.md).
-   python 08_penalti.py   -> assets/models/penalti.glb (la de todos) y assets/tienda/modelos/patada_firme.glb («Paso firme», de la tienda)
-   Usa el mismo paso al esqueleto que 07_patadas.py: el golpe cae en el mismo instante y el pie en el mismo sitio que en las otras patadas."""
+"""Patadas de la tienda a partir de las animaciones que trajo el dueño del juego (blender/captura/*.json, ver ORIGEN.md).
+   python 08_patadas_kinemiq.py   -> assets/tienda/modelos/patada_salto.glb («Salto y remate») y patada_firme.glb («Paso firme»)
+   Usa el mismo paso al esqueleto que 07_patadas.py y da los mismos clips: sirven en el partido y en los penaltis, con el golpe en el mismo instante y el pie en el mismo sitio."""
 import sys, os, json
-AQUI = os.path.dirname(os.path.abspath(__file__)); exec(open(os.path.join(AQUI, '07_patadas.py'), encoding='utf8').read().split('# ---------- las variantes del remate')[0])
+AQUI = os.path.dirname(os.path.abspath(__file__)); _A, _B = open(os.path.join(AQUI, '07_patadas.py'), encoding='utf8').read().split('# ---------- las variantes del remate'); exec(_A)
 NOMBRES = {j: b for b, j in HUESO.items()}; NOMBRES.update(LeftToeBase='ball_l', RightToeBase='ball_r', Head='Head');
 
 def lee(f, fps=120):
@@ -22,15 +22,8 @@ def lee(f, fps=120):
         r = np.linalg.inv(np.array(H[ix[b]]['ibm']).reshape(4, 4).T); g.append(np.concatenate([(r[:3, :3] / np.linalg.norm(r[:3, :3], axis=0))[None], G[b]])); x.append(np.concatenate([r[None, :3, 3], X[b]]))
     return {j: i for i, j in enumerate(NOMBRES)}, np.einsum('ij,ntjk,lk->ntil', M, np.stack(g, 1), M), np.einsum('ij,ntj->nti', M, np.stack(x, 1)), 1 / fps
 
-# archivo de captura -> clip · dónde se guarda · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad) · sigue: lo que dura el gesto después
-PENALTIS = {
-    'penalti': dict(clip='penalti', golpe=3.965, sigue=.55, sale=('models', 'penalti')),
-    'firme': dict(clip='patada_firme_penal', sigue=.80, sale=('tienda/modelos', 'patada_firme')),
+FAMILIAS = {
+    'patada_salto': dict(f='salto.json', golpe=3.965, espera=1.05, tramo=.60, penal=1.75, sigue=.55, sale=('tienda/modelos', 'patada_salto')),
+    'patada_firme': dict(f='firme.json', espera=.80, tramo=.60, penal=1.75, sigue=.80, sale=('tienda/modelos', 'patada_firme')),
 }
-for ob in [o for o in bpy.data.objects if o.type == 'MESH']: bpy.data.objects.remove(ob)
-for f, F in PENALTIS.items():
-    HECHOS = {}; rig.animation_data_create()
-    for tr in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(tr)
-    tau = np.arange(int(round((PEN + F['sigue']) * 60)) + 1) / 60 - PEN; escribe(F['clip'], [local(*q) for q in captura(dict(f=f + '.json', golpe=F.get('golpe')), tau)], carga=.05, contacto=PEN, base='patada')
-    d, a = F['sale']; json.dump(HECHOS, open(os.path.join(MODELOS, d, a + '.json'), 'w'), indent=1)
-    bpy.context.scene.render.fps = 60; bpy.ops.export_scene.gltf(filepath=os.path.join(MODELOS, d, a + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True); print(HECHOS)
+if __name__ == '__main__' and not globals().get('SOLO_LEE'): exec('#' + _B)

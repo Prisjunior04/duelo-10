@@ -28,7 +28,7 @@ export class Practica {
   cambia(b) { const g = this.m.ball, e = o => ({ p: o.p.slice(), v: o.v.slice(), w: o.w.slice(), q: o.q.slice() }), x = e(g), y = e(b), quieto = Math.abs(x.p[2]) > this.m.st.linea - .6; g.shoot(y.p, y.v, y.w); g.q = y.q; g.free = false; g.lastBy = null; b.shoot(x.p, quieto ? [0, 0, 0] : x.v, x.w); b.q = x.q; b.free = true; b.lastBy = null; b.servicio = 99; }
   /** potencia del tiro. Si a esa rapidez el balón no puede llegar a la altura pedida sin botar antes, sube lo justo */
   potencia(k, t) {
-    const c = TIROS[t.gesto].v, L = this.m.st.linea, P = k.wd([0, t.gesto === 'suelo' ? R : t.gesto === 'volea' ? .5 : 1.7, .8]), T = [t.x, t.y, L]; let v = t.v; const pw = () => clamp((v - c[0]) / (c[1] - c[0]), .02, 1);
+    const c = TIROS[t.gesto].v, L = this.m.st.linea, P = k.wd([0, t.gesto === 'suelo' ? R : t.gesto === 'volea' ? .7 : 1.7, .8]), T = [t.x, t.y, L]; let v = t.v; const pw = () => clamp((v - c[0]) / (c[1] - c[0]), .02, 1);
     if (t.zona !== 'bajo' && t.gesto !== 'raso') for (let i = 0; i < 12; i++, v += .8) { const q = calcula(t.gesto, P, T, pw(), t.curva, k.side, k); if (cruza(P, golpea(t.gesto, q.dir, pw(), q.toque, k.side, k), L)[1] > t.y - .12) break; } return pw();
   }
   arma() {

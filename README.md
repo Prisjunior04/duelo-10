@@ -34,11 +34,12 @@ Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio,
 
 ### Patadas
 
-Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre y *Golpe seco* se compra en Atajadas y patadas por 900 monedas. En los penaltis, quien no lleva una comprada usa la suya propia (`penalti.glb`), y *Paso firme* (900 monedas) solo cambia los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea no cambia.
+Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre, gratis; *Golpe seco*, *Paso firme* y *Salto y remate* se compran en Atajadas y patadas por 900 monedas cada una y valen en el partido y en los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea es la misma para todos (`volea.glb`): las manos sostienen el balón, lo sueltan y el empeine le pega de lado, a la derecha del cuerpo; por eso `fire` corrige la dirección para que cruce la línea donde apunta la flecha.
 
     python blender/07_patadas.py                     # pasa las capturas de blender/captura al esqueleto y escribe patada.glb y patada_corta.glb
-    python blender/08_penalti.py                     # las que solo salen en los penaltis: penalti.glb y patada_firme.glb; después, 05_comprimir.py
-    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme
+    python blender/08_patadas_kinemiq.py             # patada_salto.glb y patada_firme.glb; después, 05_comprimir.py
+    python blender/09_volea.py                       # volea.glb; después, 05_comprimir.py
+    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme patada_salto
 
 ### Cartas
 

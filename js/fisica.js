@@ -8,7 +8,7 @@ export const TIROS = {
   efecto: { clip: 'lanzar_efecto', v: [12, 29.5], sube: 3, err: .95, rate: 1.2, son: 'mano' },
   raso: { clip: 'lanzar_raso', v: [13, 34], sube: 1, err: .62, rate: 1.25, son: 'mano' },
   contra: { clip: 'lanzar_contra', v: [12, 29], sube: 2.2, err: 1.0, rate: 1.15, son: 'mano' },
-  volea: { clip: 'volea', v: [15, 39], sube: 4.6, err: 1.3, rate: 1.15, son: 'pie' },
+  volea: { clip: 'volea_lado', v: [15, 39], sube: 3.6, err: 1.3, rate: 1.15, son: 'pie' },
   suelo: { clip: 'patada', v: [16, 41], penal: [16.3, 32.8], sube: 5, err: 1.0, rate: 1.3, son: 'pie' }
 };
 /** ambiente: lo pone clima.js y vale igual para los dos arqueros. roce: cuánto frena el césped · bote, agarre: del balón en el suelo · guante: del guante mojado · pisa: de las botas · viento: m/s hacia +x */

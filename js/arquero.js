@@ -129,8 +129,8 @@ export class Arquero {
   /** adónde correr para encontrarse con un balón que rueda */
   cruce(ball) { const t = Math.min(.8, Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) / 5), f = t * (1 - .1 * t); return [ball.p[0] + ball.v[0] * f, 0, ball.p[2] + ball.v[2] * f]; }
   // ---------- ataque ----------
-  /** clip de cada golpe. Con el balón en el suelo depende de la patada comprada (`patada`) y de si es un penalti (`penal`: el balón ya está en su punto y se corre desde atrás): en los penaltis, quien no lleva una patada comprada usa `penalti`. Todas ponen el pie en el mismo sitio y en el mismo instante: solo cambia el gesto */
-  clipDe(kind) { const n = TIROS[kind].clip; if (kind !== 'suelo') return this.C[n]; return this.penal ? this.C[this.patada + '_penal'] || this.C.penalti : this.C[this.patada] || this.C[n]; }
+  /** clip de cada golpe. Con el balón en el suelo depende de la patada comprada (`patada`) y de si es un penalti (`penal`: el balón ya está en su punto y se corre desde atrás). Todas ponen el pie en el mismo sitio y en el mismo instante: solo cambia el gesto */
+  clipDe(kind) { const n = TIROS[kind].clip; if (kind !== 'suelo') return this.C[n]; const f = this.patada && this.C[this.patada] ? this.patada : n; return this.C[this.penal ? f + '_penal' : f]; }
   /** empieza la preparación y se queda en la pose de carga hasta que se suelta el tiro. Con el balón a los pies ya está colocado: solo retrocede */
   startCharge(kind, ball) {
     if (kind === 'suelo' && this.state === 'subir' && this.vuelta) { this.carga = { kind, c: this.clip }; this.vuelta = null; this.state = 'carga'; this.rate = RETROCEDE; this.pw = 0; this.toque = null; this.aimY = undefined; this.tPrep = 0; return; }          // volvió a apuntar mientras regresaba
@@ -141,11 +141,11 @@ export class Arquero {
   apoya(c) { const m = this.footAt(c), q = this.puesto; q.meta = [m[0], 0, m[2] + .165]; }
   /** tiro de la máquina: elige un punto del arco y calcula cómo pegarle; el error propio se añade al salir */
   startShot(kind, aim, power, lado = 0) {
-    if (!this.has || this.shot) return; const P = this.wd([0, kind === 'suelo' ? R : kind === 'volea' ? .5 : kind === 'raso' ? .45 : 1.7, .8]), T = [aim[0], Math.max(R, aim[1]), -this.side * this.st.linea];
+    if (!this.has || this.shot) return; const P = this.wd([0, kind === 'suelo' ? R : kind === 'volea' ? .7 : kind === 'raso' ? .45 : 1.7, .8]), T = [aim[0], Math.max(R, aim[1]), -this.side * this.st.linea];
     this.lanza(kind, { aim: aim.slice(), toque: calcula(kind, P, T, power, lado, this.side, this).toque, lado, power }); this.aimX = aim[0];
   }
   /** tiro del jugador: dirección, potencia y punto de contacto elegidos por separado. Nada los corrige */
-  golpe(kind, dir, power, toque) { if (!this.has || this.shot) return; this.lanza(kind, { dir, power, toque }); if (!this.shot.c.contacto) this.aimY = .95 - toque[1] * 1.3; }
+  golpe(kind, dir, power, toque) { if (!this.has || this.shot) return; this.lanza(kind, { dir, power, toque, de: this.p.slice() }); if (!this.shot.c.contacto) this.aimY = .95 - toque[1] * 1.3; }
   lanza(kind, s) {
     this.cansa(.03 + .06 * s.power);
     const T = TIROS[kind], c = this.clipDe(kind); if (this.carga && this.carga.kind === kind && this.state === 'carga') this.rate = T.rate; else { this.play(c.name, { fade: .13, rate: T.rate }); this.pw = s.power; this.puesto = null; this.vr = 0; this.tPrep = 0; }
@@ -164,7 +164,7 @@ export class Arquero {
   fire(ball, from) {
     const s = this.shot; let dir = s.dir, toque = s.toque, alza = 0, tuerce = 0;
     if (s.aim) { const e = (s.power > .97 ? .20 : .05 + .07 * s.power) * TIROS[s.kind].err * (this.err || 1), T = [s.aim[0] + gauss() * e * 1.7, Math.max(R, s.aim[1] + gauss() * e * 1.35), -this.side * this.st.linea]; ({ dir, toque } = calcula(s.kind, from, T, s.power, s.lado, this.side, this)); }
-    else dir += clamp(gauss(), -2, 2) * .0025 * (this.err || 1);          // pulso del arquero: unos centímetros en el arco rival
+    else { if (s.kind === 'volea' && s.de) { const L = this.side * this.st.linea; dir = Math.atan((this.side * (s.de[0] - from[0]) + Math.tan(dir) * Math.abs(s.de[2] + L)) / Math.abs(from[2] + L)); } /* le pega a un lado del cuerpo: cruza la línea de gol donde apuntaba la flecha, que sale de los pies */ dir += clamp(gauss(), -2, 2) * .0025 * (this.err || 1); }          // pulso del arquero: unos centímetros en el arco rival
     if (this.disp && !s.aim) { const e = this.disp * (.55 + .65 * s.power); dir += tuerce = clamp(gauss(), -2, 2) * e; alza = clamp(gauss(), -2, 2) * e * .5; }          // en la carrera manda la precisión, y pegarle fuerte la empeora
     const o = golpea(s.kind, dir, s.power, toque, this.side, this); if (alza) o.v[1] += V.len(o.v) * alza; ball.shoot(from, o.v, o.w); ball.lastBy = this; ball.free = true; this.has = this.pies = false; this.puesto = null; this.cool = .5; this.tried = 0; this.onShot && this.onShot(s.kind, V.len(o.v), s.power, { P: from.slice(), v: o.v, w: o.w, toque, power: s.power, tuerce });
   }
