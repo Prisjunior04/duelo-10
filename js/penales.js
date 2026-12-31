@@ -3,13 +3,16 @@ import { V, clamp, rnd, gauss } from './mates.js';
 import { R, TIROS, calcula, golpea, cruza } from './fisica.js';
 /** tiros de la serie inicial y distancia del punto a la línea de gol (m) */
 export const TANDA = 5, PUNTO = 11;
+/** el portero espera con los pies sobre la línea de gol: el centro del cuerpo queda un poco detrás (m) */
+const RAYA = .06;
 /** cómo va la tanda. a, b: lista de aciertos (true) y fallos de quien empieza y del otro. Termina en cuanto ya no se puede alcanzar */
 export function estado(a, b) {
   const n = L => L.filter(Boolean).length, ga = n(a), gb = n(b), muerte = a.length >= TANDA && b.length >= TANDA, q = k => Math.max(0, TANDA - k.length), gana = muerte ? a.length === b.length && ga !== gb ? ga > gb ? 'a' : 'b' : null : ga > gb + q(b) ? 'a' : gb > ga + q(a) ? 'b' : null;
   return { ga, gb, gana, turno: a.length > b.length ? 'b' : 'a', ronda: Math.min(a.length, b.length) + 1, muerte: Math.min(a.length, b.length) >= TANDA };
 }
-/** el rival según la dificultad. v: rapidez de sus tiros (m/s) · esquina: a cuánto del centro apunta (m) · falla: probabilidad de mandarla fuera · pista: cuánto gira el cuerpo hacia donde va a tirar · finta: probabilidad de girarlo hacia el otro lado · aguanta: probabilidad de esperar a ver el balón en vez de adivinar · lee: probabilidad de notar tu lado por la carrera · mira: probabilidad de cambiar al lado libre si te ve corrido */
-export const RIVAL = [{ v: [14.8, 17.3], esquina: [1.2, 2.8], falla: .12, pista: 1, finta: 0, aguanta: .3, lee: 0, mira: 0 }, { v: [19.3, 22.3], esquina: [2.3, 3.25], falla: .08, pista: .55, finta: .22, aguanta: .2, lee: .2, mira: .12 }, { v: [20.3, 23.8], esquina: [2.6, 3.3], falla: .05, pista: .3, finta: .42, aguanta: .15, lee: .36, mira: .3 }];
+const TOPE = TIROS.suelo.penal[1];
+/** el rival según la dificultad. v: rapidez de sus tiros (m/s); en todas llega al mismo tope que el jugador · esquina: a cuánto del centro apunta (m) · falla: probabilidad de mandarla fuera · pista: cuánto gira el cuerpo hacia donde va a tirar · finta: probabilidad de girarlo hacia el otro lado · aguanta: probabilidad de esperar a ver el balón en vez de adivinar · lee: probabilidad de notar tu lado por la carrera · mira: probabilidad de cambiar al lado libre si te ve corrido */
+export const RIVAL = [{ v: [16.3, TOPE], esquina: [1.2, 2.8], falla: .12, pista: 1, finta: 0, aguanta: .3, lee: 0, mira: 0 }, { v: [19.3, TOPE], esquina: [2.3, 3.25], falla: .08, pista: .55, finta: .22, aguanta: .2, lee: .2, mira: .12 }, { v: [22.3, TOPE], esquina: [2.6, 3.3], falla: .05, pista: .3, finta: .42, aguanta: .15, lee: .36, mira: .3 }];
 /** cuánto se desvía un tiro del jugador a máxima potencia (rad): pegarle más suave es más seguro */
 const PULSO = .02;
 /** marcas guardadas */
@@ -23,13 +26,13 @@ export class Penales {
   get ataja() { return this.tuyo ? this.m.B : this.m.A; }
   /** lo que se lee en el reloj del marcador */
   get reloj() { const e = this.est; return e.muerte ? 'Súbita' : `${Math.min(TANDA, e.ronda)}/${TANDA}`; }
-  sal() { for (const k of [this.m.A, this.m.B]) { k.penal = k.libre = false; k.disp = 0; k.has = k.pies = false; k.shot = k.carga = k.puesto = null; k.reset(true); } }
+  sal() { for (const k of [this.m.A, this.m.B]) { k.penal = k.libre = false; k.raya = undefined; k.disp = 0; k.has = k.pies = false; k.shot = k.carga = k.puesto = null; k.reset(true); } }
   pon(f) { this.fase = f; this.t = 0; this.m.pinta(this); }
   /** balón en el punto, uno detrás de él y el otro sobre su línea */
   coloca() {
-    const { m } = this, { ball, st, G } = m; this.turno = this.est.turno; const k = this.tira, o = this.ataja, p = [0, R, k.side * (PUNTO - st.linea)]; for (const q of [k, o]) { q.penal = q.libre = false; q.reset(true); q.aimX = undefined; }
+    const { m } = this, { ball, st, G } = m; this.turno = this.est.turno; const k = this.tira, o = this.ataja, p = [0, R, k.side * (PUNTO - st.linea)]; for (const q of [k, o]) { q.penal = q.libre = false; q.raya = undefined; q.reset(true); q.aimX = undefined; }
     ball.shoot(p, [0, 0, 0]); ball.q = [0, 0, 0, 1]; ball.lastBy = null; ball.servicio = 0; ball.free = false; G.hold = 0; G.live = false; G.tiro = null; k.penal = k.libre = true; k.has = k.pies = true; const c = k.clipDe('suelo').mc, l = k.L([c[0], 0, c[2] + .165]); k.p = [p[0] - l[0], 0, p[2] - l[2]]; k.startCharge('suelo', ball); k.salta = 0; k.aimX = 0;
-    o.p = [0, 0, o.side * (st.linea - .2)]; o.cool = 0; this.plan = null; this.toco = 0; this.gesto = false; this.pon('previo');
+    o.raya = st.linea + RAYA; o.p = [0, 0, o.side * o.raya]; o.cool = 0; this.plan = null; this.toco = 0; this.gesto = false; this.pon('previo');
   }
   /** el tiro del rival: lado, altura y fuerza. Repite poco el mismo sitio y a veces la manda fuera */
   elige() {
