@@ -27,3 +27,7 @@
 [data-medio=mando].juego #sj::after{content:"A"}[data-medio=mando].juego #dl::after{content:"LB"}[data-medio=mando].juego #dr::after{content:"RB"}[data-medio=mando].juego #dp::after{content:"B"}[data-medio=mando].juego [data-gesto=mano]::after{content:"X"}[data-medio=mando].juego [data-gesto=volea]::after{content:"Y"}[data-medio=mando].juego [data-gesto=suelo]::after{content:"B"}
 /* inglés: el único texto que vive en el css */
 html[lang=en] [data-modo=blocajes] #sj span::after{content:"Catch"}
+/* tanda de penaltis: marcador con un cuadro por tiro; los botones de atajar solo salen cuando toca atajar */
+#tanda{position:fixed;left:50%;top:calc(var(--sa) + 40px);transform:translateX(-50%);display:flex;gap:46px;pointer-events:none;visibility:hidden}#tanda span{display:flex;gap:4px;width:118px}#tanda span:first-child{justify-content:flex-end}#tanda i{width:19px;height:8px;background:#0b1a12b3;box-shadow:inset 0 0 0 1px #ffffff59;transform:skewX(-20deg)}#tanda .ya{background:#ffffff8c}#tanda .si{background:var(--verde);box-shadow:none}#tanda .no{background:#e5484d;box-shadow:none}
+.juego[data-modo=penales]:not(.pausa) #tanda{visibility:visible}[data-modo=penales] :is(#atq,#bCam,#pto,#pad,#zona){visibility:hidden!important}.juego[data-modo=penales]:not([data-penal=ataja]) #def{visibility:hidden}[data-modo=penales] #clk{font-size:16px}
+@media (min-height:700px) and (min-width:1000px){#tanda{transform:translateX(-50%) scale(1.35);transform-origin:50% 0;top:calc(var(--sa) + 54px)}}

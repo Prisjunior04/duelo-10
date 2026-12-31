@@ -1429,4 +1429,43 @@ Al fondo|Far side
 Al frente|Near side
 Contra|Counter
 de ¤|of §
+Atajadas y patadas|Saves and kicks
+Carrera larga|Long run-up
+La patada de siempre: coge impulso desde atrás y acompaña el golpe con todo el cuerpo. Es tuya.|The usual kick: builds up speed from behind and follows through with the whole body. It's yours.
+Golpe seco|Snap shot
+Espera de frente, da dos pasos y remata con un latigazo de la pierna. Para penaltis y balones en el suelo. Solo cambia el gesto.|Waits square on, takes two steps and whips the leg through. For penalties and balls on the ground. Only the motion changes.
+Equipada. Así le pegarás al balón en el suelo|Equipped. This is how you'll strike a ball on the ground
+Vuelve la patada original|Back to the original kick
+Penaltis|Penalties
+Tanda de penaltis|Penalty shootout
+Tanda de penaltis: §|Penalty shootout: §
+Cinco tiros por lado y, si hay empate, muerte súbita. Tú pateas y tú atajas.|Five kicks each and, if tied, sudden death. You shoot and you save.
+Cinco tiros por lado y, si hay empate, muerte súbita. Mejor racha: ¤ tandas.|Five kicks each and, if tied, sudden death. Best streak: § shootouts.
+Pateas:|You shoot:
+arrastra desde el balón y elige dónde pegarle. Cuanto más fuerte, menos puntería.|drag from the ball and choose where to hit it. The harder the shot, the less accurate.
+Atajas:|You save:
+elige un lado mientras corre. Fíjate hacia dónde gira el cuerpo.|pick a side during the run-up. Watch which way the body turns.
+Rival:|Opponent:
+. Ganaste|. You won
+. Mejor racha:|. Best streak:
+. Ganar da|. Winning gives
+¤ monedas|§ coins
+Tu primer penalti: arrastra desde el balón|Your first penalty: drag from the ball
+Tu penalti|Your penalty
+Ataja su penalti|Save the penalty
+Muerte súbita|Sudden death
+Súbita|Sudden
+Siguen iguales: muerte súbita|Still level: sudden death
+Gol del rival|Opponent scores
+Te lo atajó|Saved by the keeper
+¡Lo atajaste!|You saved it!
+¡Al palo!|Off the post!
+Se te desvió: tan fuerte es difícil apuntar|Off target: hard to aim at that power
+¡Ganaste la tanda!|You won the shootout!
+Tanda normal|Regular kicks
+Penaltis atajados|Penalties saved
+Tandas ganadas|Shootouts won
+Otra tanda|Another shootout
+¤ tiros|§ kicks
+¤ tiro|§ kick
 `;

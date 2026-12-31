@@ -1,0 +1,54 @@
+{
+ "corta": {
+  "dur": 3.25,
+  "loop": false,
+  "fps": 60,
+  "carga": 1.3,
+  "suelta": 0.34,
+  "contacto": 2.25
+ },
+ "corta_f": {
+  "dur": 3.25,
+  "loop": false,
+  "fps": 60,
+  "carga": 1.3,
+  "suelta": 0.34,
+  "contacto": 2.25
+ },
+ "corta_abajo": {
+  "dur": 1.95,
+  "loop": false,
+  "fps": 60,
+  "de": "corta",
+  "desde": 1.3
+ },
+ "corta_arriba": {
+  "dur": 1.95,
+  "loop": false,
+  "fps": 60,
+  "de": "corta",
+  "desde": 1.3
+ },
+ "corta_int": {
+  "dur": 1.95,
+  "loop": false,
+  "fps": 60,
+  "de": "corta",
+  "desde": 1.3
+ },
+ "corta_ext": {
+  "dur": 1.95,
+  "loop": false,
+  "fps": 60,
+  "de": "corta",
+  "desde": 1.3
+ },
+ "corta_penal": {
+  "dur": 2.75,
+  "loop": false,
+  "fps": 60,
+  "carga": 0.05,
+  "contacto": 1.75,
+  "base": "corta"
+ }
+}

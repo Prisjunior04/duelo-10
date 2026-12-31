@@ -2,7 +2,7 @@
 
 Juega: https://prisjunior04.github.io/duelo-10/
 
-Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Desafíos** de tiro y **Entrenamiento** de precisión, esquinas, estiradas, blocajes y reflejos. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
+Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos: **Carrera**, **Torneo**, **Duelo rápido**, **Penaltis**, **Desafíos** de tiro y **Entrenamiento** de precisión, esquinas, estiradas, blocajes y reflejos. Porterías profesionales de 7,32 x 2,44 m con malla hexagonal que se deforma con cada impacto. HTML, CSS y JavaScript con un motor WebGL2 propio (sin Three.js). Modelos y animaciones hechos con scripts de Blender y exportados a GLB.
 
 ## Tienda
 
@@ -31,6 +31,13 @@ Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio,
     python blender/02_animaciones.py especiales      # poses en poses_especiales.py; después, 05_comprimir.py --archivo assets/tienda/modelos/especiales.glb
     node blender/tienda/mini_atajadas.cjs [url]      # miniaturas, dentro del juego
     node pruebas/especiales.cjs jugadas|bono|tienda [url]
+
+### Patadas
+
+Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre y *Golpe seco* se compra en Atajadas y patadas por 900 monedas. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea no cambia.
+
+    python blender/07_patadas.py                     # pasa las capturas de blender/captura al esqueleto y escribe patada.glb y patada_corta.glb
+    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta
 
 ### Cartas
 
@@ -98,6 +105,8 @@ Una mejora sube 2 y cuesta 1 punto hasta 40, 2 hasta 60, 3 hasta 75, 4 hasta 90 
 **Torneo.** Ocho arqueros: cuartos, semifinal y final. Se elige arquero, regla (el primero en 5 goles, o más goles al terminar 2:00) y dificultad; los rivales mejoran en cada ronda. Los otros partidos se simulan después de cada encuentro. El progreso se guarda en el navegador, también a mitad de partido (marcador, reloj y estadísticas), y se retoma con "Continuar". Al ganar la final: premiación, repetición del último gol y estadísticas del campeonato.
 
 **Duelo rápido.** Arquero, rival, distancia entre arcos (25, 30 o 35 m), por goles o por tiempo, y dificultad. Al terminar, "Revancha" repite el partido con la misma configuración.
+
+**Penaltis.** Tanda contra la máquina: cinco tiros por lado y, si siguen iguales, muerte súbita; termina en cuanto ya no se puede alcanzar. Primero patea el jugador, con el mismo Golpeo del partido desde 11 m, y después ataja: puede elegir el lado durante la carrera del rival y la estirada sale con el golpe. El cuerpo del rival gira hacia donde va a tirar, aunque en normal y difícil a veces engaña. La dificultad (tabla `RIVAL` de `js/penales.js`) cambia la rapidez y la colocación de sus tiros, cuántos falla, cuántas fintas hace y cuánto adivina su portero. Ganar da 50 monedas; se guardan tandas ganadas, racha y mejor racha.
 
 **Desafíos.** Racha de tiros: raso, con efecto y libre. Todos tienen que ser gol. Cada ronda combina más requisitos (potencia, altura, lado, sentido de la curva), sube las exigencias y mejora al arquero. El primer fallo termina la racha y se guarda la mejor. `Medidor` (js/retos.js) deduce el tipo de tiro del recorrido real del balón: altura en el tramo final, metros que se aparta de la recta de salida y velocidad.
 
@@ -269,6 +278,7 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/ia.js          rival y niveles
     js/retos.js       desafíos y entrenamiento: medición del tiro, requisitos, zonas y puntos
     js/entrenos.js    estiradas, blocajes y reflejos: tiros, puntos y premios
+    js/penales.js     tanda de penaltis: reglas, turnos, tirador y portero de la máquina
     js/practica.js    una ronda de esos entrenamientos: tiradores, balones y fases
     js/mandos.js      aspecto de los mandos del partido y su vista previa
     js/anim.js        mezcla de animaciones, IK de manos, mirada
@@ -308,6 +318,7 @@ Con Blender 5.x, o `pip install bpy numpy pillow scipy` (Python 3.13):
     python blender/03_campo.py [arco] [campo] [balon] [trofeo] [foco] [texturas]
     python blender/04_ambiente.py [cesped] [arboles] [cielo]
     python blender/06_publico.py        # espectadores: assets/models/publico.bin
+    python blender/07_patadas.py        # patadas con el balón en el suelo (no necesita Blender ni 05)
     python blender/05_comprimir.py      # siempre al final: reduce el peso de los .glb
 
 Los retratos de `assets/retratos` son capturas del propio juego.
@@ -341,6 +352,8 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/diarios_flujo.cjs [url] [carpeta]`: resumen del partido y retos con la interfaz real, incluidas recargas y cambio de día.
 - `node pruebas/carrera_flujo.cjs [url]`: recorre la carrera con la interfaz real, incluidas las recargas. El rival juega debilitado para que el resultado sea seguro.
 
+- `node pruebas/penales.mjs`: reglas de la tanda (final anticipado, muerte súbita, guardado). No necesita navegador.
+- `node pruebas/penales.cjs [url] [dificultad 0..2] [tandas] [original|corta] [semilla]`: juega tandas completas y mide aciertos por dificultad, saltos del cuerpo y distancia del pie al balón.
 - `node pruebas/tienda.mjs`: compras, paquetes, recompensas, guardados dañados y anuncios. No necesita navegador.
 - `node pruebas/tienda_flujo.cjs compra|premios|fisica [url] [carpeta]`: compra y equipa con la interfaz real, recarga, juega, cobra premios y comprueba que un partido con la misma semilla sale idéntico con y sin cosméticos.
 - `node pruebas/sonido.cjs [url] [carpeta]`: juega con la interfaz real y comprueba qué suena en cada momento (disparo, atajada, postes, gol, fuera, pausa, final y copa). Con una carpeta, guarda además la grabación.
@@ -352,5 +365,6 @@ Las `.cjs` usan Playwright.
 ## Origen de los recursos
 
 - La anatomía base y el esqueleto vienen de MakeHuman (CC0, licencia en `blender/base_cc0/`). Ropa, guantes, botas, pelo, texturas y animaciones son propios.
+- Las dos patadas con el balón en el suelo parten de capturas de movimiento de la base de datos de Carnegie Mellon (mocap.cs.cmu.edu), de uso libre también comercial; detalles en `blender/captura/ORIGEN.md`.
 - La malla del arco se calcula en el navegador, sin archivos externos.
 - Los sonidos son de Freesound, todos CC0: autores y enlaces en `assets/audio/CREDITOS.md`.
