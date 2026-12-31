@@ -41,7 +41,7 @@ Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una ca
 
 ### Cartas
 
-`js/cartas.js` saca seis estadísticas de portero (reflejos, estirada, posicionamiento, manejo, saques y velocidad) de los atributos con los que se juega, y la valoración es su media ponderada (`PESOS`). De ella depende la rareza: Normal, Especial (70), Rara (75), Élite (80) y Legendaria (86). En la carrera la carta sube con tus mejoras. `js/cartaUI.js` dibuja cada una en SVG, con silueta, fondo y detalles propios; los cuatro marcos de la tienda son otros cuatro diseños para la carta de tu arquero. Nacionalidades y clubes son inventados.
+`js/cartas.js` saca seis estadísticas de portero (reflejos, estirada, posicionamiento, manejo, saques y velocidad) de los atributos con los que se juega, y la valoración es su media ponderada (`PESOS`). De ella depende la rareza: Normal, Especial (70), Rara (75), Élite (80) y Legendaria (86). En la carrera la carta sube con tus mejoras. `js/cartaUI.js` dibuja cada una en SVG, con silueta, fondo y detalles propios; los cuatro marcos de la tienda son otros cuatro diseños para la carta de tu arquero. El marcador del partido lleva la carta de los dos en pequeño y toma sus bordes del color de cada una (`MARCA`). Nacionalidades y clubes son inventados.
 
     node blender/tienda/foto_cartas.cjs [url]        # fotos de los arqueros (assets/cartas), dentro del juego
     node blender/tienda/mini_marcos.cjs [url]        # miniaturas de los marcos
