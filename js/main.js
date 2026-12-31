@@ -363,7 +363,7 @@ const mando = {
   cancela: () => A && !A.penal && A.cancelCharge(), balon: () => ball && pantalla(ball.p),
   golpea(p, toque) { if (A.has) A.golpe(p.kind, p.dir, clamp(p.pow, .04, 1), toque); },
   /** sentido (dx, dy) en la pantalla -> ángulo en el campo, con cualquier cámara: la flecha sale justo al contrario del dedo. En las dos vistas pegadas al hombro la cámara está ladeada: ahí hacia atrás siempre es recto */
-  rumbo(dx, dy) { if (!A.penal && (G.vista === 'potencia' || G.vista === 'cesped')) { const a = Math.atan2(dx, -dy); return Math.abs(a) > 1.75 ? null : a * .7; } const o = pieFlecha(), b = pantalla(o); if (!b) return null; const l = Math.hypot(dx, dy) || 1, g = cesped(b[0] + dx / l * 6, b[1] + dy / l * 6); return g ? Math.atan2(g[0] - o[0], -(g[2] - o[2])) : null; }
+  rumbo(dx, dy) { if (G.vista === 'potencia' || G.vista === 'cesped') { const a = Math.atan2(dx, -dy); return Math.abs(a) > 1.75 ? null : a * .7; } const o = pieFlecha(), b = pantalla(o); if (!b) return null; const l = Math.hypot(dx, dy) || 1, g = cesped(b[0] + dx / l * 6, b[1] + dy / l * 6); return g ? Math.atan2(g[0] - o[0], -(g[2] - o[2])) : null; }
 };
 /** el balón ampliado es el mismo modelo del partido, dibujado una vez */
 function fotoBalon() {
@@ -427,7 +427,7 @@ function camera(dt) {
   if (G.repe) { const s = VW.tramo; key = 'rep' + VW.k; const ld = s.tira ? -G.repe.lado : G.repe.lado, k = VW.pies[ld > 0 ? 2 : 5]; c = repeticion(s.cam, VW.p, ld, k, L, asp, VW.u); }
   else if (G.mode === 'menu' || G.mode === 'intro' || G.mode === 'campeon') { c = G.esc.cam(G.escT, asp, por, enEscena, G.panel); key = c.key; }
   else if (G.mode === 'fin' || g && g.t > .95) { const k = g ? g.who : (reto || G.score[0] > G.score[1] ? A : B), q = g ? .5 + g.t * .16 : G.festejo ? -.75 + G.festejo.t * .24 : Math.sin(t * .3) * .5; key = 'fest'; c = { eye: [k.p[0] + Math.sin(q) * 3.3, 1.25, k.p[2] - k.side * Math.cos(q) * 3.6], tgt: [k.p[0], 1.05, k.p[2]], fov: por ? 1.05 : .70 }; if (!g && !por && !G.festejo) c = encuadra(c.eye, c.tgt, c.fov, -.46, asp); }
-  else if (reto && reto.camara) { key = 'pen' + reto.tuyo; c = reto.camara(asp); G.der = [1, 0]; }
+  else if (reto && reto.camara && (c = reto.camara(G.vista, asp))) { key = 'pen' + G.vista + reto.tuyo; G.der = derecha(c); }
   else { key = G.vista; G.carga = damp(G.carga, G.prep || A.shot && !A.shot.done || ball.free && ball.lastBy === A && G.live && ball.v[2] < -3 ? 1 : 0, 5, dt); G.pie = damp(G.pie || 0, A.pies ? 1 : 0, 5, dt); c = vista(G.vista, A, B, ball, L, asp, G.carga, G.pie); }
   if (!G.cam || G.camM !== key) G.cam = c; else { const k = 1 - Math.exp(-(G.repe ? 9 : 6.5) * dt); G.cam = { eye: V.lerp(G.cam.eye, c.eye, k), tgt: V.lerp(G.cam.tgt, c.tgt, k), fov: lerp(G.cam.fov, c.fov, k) }; }
   G.camM = key; if (G.dbg) G.cam = { ...G.dbg }; G.cam.eye[1] = Math.max(.22, G.cam.eye[1]); if (!G.repe && key === G.vista) G.der = derecha(G.cam); G.golpe = damp(G.golpe, 0, 7, dt); const q = key === G.vista && ball.lastBy === A ? G.golpe : 0, s = Math.sin(time * 71) * q * .018;          // el golpe fuerte sacude un instante la cámara y abre la vista

@@ -9,7 +9,7 @@ export function estado(a, b) {
   return { ga, gb, gana, turno: a.length > b.length ? 'b' : 'a', ronda: Math.min(a.length, b.length) + 1, muerte: Math.min(a.length, b.length) >= TANDA };
 }
 /** el rival según la dificultad. v: rapidez de sus tiros (m/s) · esquina: a cuánto del centro apunta (m) · falla: probabilidad de mandarla fuera · pista: cuánto gira el cuerpo hacia donde va a tirar · finta: probabilidad de girarlo hacia el otro lado · aguanta: probabilidad de esperar a ver el balón en vez de adivinar · lee: probabilidad de notar tu lado por la carrera */
-export const RIVAL = [{ v: [16, 19.5], esquina: [1.2, 2.8], falla: .12, pista: 1, finta: 0, aguanta: .45, lee: .05 }, { v: [22.5, 26.5], esquina: [2.3, 3.25], falla: .08, pista: .55, finta: .2, aguanta: .22, lee: .32 }, { v: [23.5, 28.5], esquina: [2.6, 3.3], falla: .05, pista: .4, finta: .28, aguanta: .15, lee: .42 }];
+export const RIVAL = [{ v: [12, 14.5], esquina: [1.2, 2.8], falla: .12, pista: 1, finta: 0, aguanta: .3, lee: 0 }, { v: [16.5, 19.5], esquina: [2.3, 3.25], falla: .08, pista: .55, finta: .22, aguanta: .2, lee: .2 }, { v: [17.5, 21], esquina: [2.6, 3.3], falla: .05, pista: .3, finta: .42, aguanta: .15, lee: .36 }];
 /** cuánto se desvía un tiro del jugador a máxima potencia (rad): pegarle más suave es más seguro */
 const PULSO = .02;
 /** marcas guardadas */
@@ -34,11 +34,11 @@ export class Penales {
   /** el tiro del rival: lado, altura y fuerza. Repite poco el mismo sitio y a veces la manda fuera */
   elige() {
     const { n, m } = this, k = m.B, L = m.st.linea; let s = Math.random() < .5 ? -1 : 1; if (s === this.ultimo && Math.random() < .3) s = -s; this.ultimo = s; const alto = Math.random(), x = Math.random() < .08 ? rnd(-.5, .5) : s * rnd(...n.esquina), T = [x, alto < .5 ? rnd(.15, .5) : alto < .8 ? rnd(.6, 1.2) : rnd(1.3, 1.95)]; if (Math.random() < n.falla) Math.random() < .5 ? T[0] = s * rnd(3.85, 4.4) : T[1] = rnd(2.65, 3.1);
-    const v = TIROS.suelo.v, lado = rnd(-.35, .35), P = m.ball.p; let q = rnd(...n.v), pw = 0; for (let i = 0; i < 12; i++, q += .8) { pw = clamp((q - v[0]) / (v[1] - v[0]), .02, 1); const c = calcula('suelo', P, [...T, L], pw, lado, k.side, k); if (T[1] < .6 || cruza(P, golpea('suelo', c.dir, pw, c.toque, k.side, k), L)[1] > T[1] - .15) break; }          // si a esa rapidez no llega arriba sin botar, le pega un poco más fuerte
+    const v = TIROS.suelo.penal, lado = rnd(-.35, .35), P = m.ball.p; let q = rnd(...n.v), pw = 0; for (let i = 0; i < 12; i++, q += .8) { pw = clamp((q - v[0]) / (v[1] - v[0]), .02, 1); const c = calcula('suelo', P, [...T, L], pw, lado, k.side, k); if (T[1] < .6 || cruza(P, golpea('suelo', c.dir, pw, c.toque, k.side, k), L)[1] > T[1] - .15) break; }          // si a esa rapidez no llega arriba sin botar, le pega un poco más fuerte
     k.startShot('suelo', T, pw, lado); k.aimX = T[0] * n.pista * (Math.random() < n.finta ? -1 : 1);
   }
   /** salió el balón */
-  disparo() { if (this.fase === 'vuelo') return; this.pon('vuelo'); if (this.tuyo) { this.vio = Math.max(.12, this.m.ia.n.mu * .8 + gauss() * .04); this.ruido = gauss() * this.m.ia.n.noise * .8; } }
+  disparo() { if (this.fase === 'vuelo') return; this.pon('vuelo'); if (this.tuyo) { this.vio = Math.max(.12, this.m.ia.n.mu * 1.2 + gauss() * .04); this.ruido = gauss() * this.m.ia.n.noise * .8; } }
   sigue() {}
   gol() { this.resuelve('gol'); }
   /** botones de atajar: se puede elegir el lado durante la carrera; el salto sale con el golpe, hacia ese lado */
@@ -75,6 +75,16 @@ export class Penales {
   acaba() {
     const e = this.est, y = marcas(this.m.store); this.fase = 'fin'; this.gano = this.completo = e.gana === 'a'; y.jugadas++; if (this.gano) { y.ganadas++; y.racha++; } else y.racha = 0; this.record = this.gano && y.racha > y.mejor; y.mejor = Math.max(y.mejor, y.racha); this.m.store.set('reto-penales', JSON.stringify(y)); this.marca = y; this.m.fin(this);
   }
-  /** cámara fija de cada turno: detrás de quien patea o detrás de la portería propia */
-  camara(asp) { const L = this.m.st.linea, por = asp < 1; return this.tuyo ? { eye: [por ? .5 : 1.25, 2.15, 5.4 - L + PUNTO], tgt: [por ? 0 : .1, .55, 3.5 - L], fov: por ? 1.15 : .72 } : { eye: [0, 2.3, L + (por ? 4.6 : 3.9)], tgt: [0, .8, L - PUNTO], fov: por ? 1.2 : .80 }; }
+  /** las mismas cámaras del partido, encuadradas en el área del penalti. null: sirve tal cual la de camara.js */
+  camara(id, asp) {
+    const L = this.m.st.linea, por = asp < 1, mia = this.tuyo, s = mia ? -1 : 1, z = s * (L - PUNTO / 2) - (mia ? 0 : 2.2);          // s: hacia qué arco se tira; z: a mitad de camino, y corrido para que los botones de atajar no tapen a quien patea
+    if (id === 'tercera') return mia ? { eye: [por ? .5 : 1.25, 2.15, 5.4 - L + PUNTO], tgt: [por ? 0 : .1, .55, 3.5 - L], fov: por ? 1.15 : .72 } : { eye: [0, 2.3, L + (por ? 4.6 : 3.9)], tgt: [0, .8, L - PUNTO], fov: por ? 1.2 : .80 };
+    if (id === 'panoramica') return { eye: [18, 4.4, z], tgt: [0, .7, z], fov: por ? 1.2 : .50 };
+    if (id === 'lateral') return { eye: [11.5, 2.6, z - s * 2.4], tgt: [0, .7, z - s * .3], fov: por ? 1.3 : .64 };
+    if (id === 'tv') return { eye: [11, 8, z - s * 6], tgt: [0, .2, z - s * .2], fov: por ? 1.3 : .62 };
+    if (id === 'travesano' && mia) return { eye: [0, 5, 7 - L + PUNTO], tgt: [0, -1.3, 1 - L], fov: por ? 1.2 : .72 };
+    if (id === 'rival') return mia ? { eye: [2.3, 1.9, -(L + 3.8)], tgt: [.2, .8, PUNTO - L], fov: por ? 1.1 : .60 } : { eye: [-1.25, 2.1, L - PUNTO - 5.4], tgt: [-.1, .7, L], fov: por ? 1.1 : .66 };          // detrás de su arco, o detrás de él cuando patea
+    if (id === 'cesped' && !mia) return { eye: [.9, .6, L + 2.8], tgt: [0, 1.05, L - PUNTO], fov: por ? 1.2 : .92 };
+    return null;
+  }
 }

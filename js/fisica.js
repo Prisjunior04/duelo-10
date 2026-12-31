@@ -2,14 +2,14 @@
 import { V, clamp } from './mates.js';
 import { solidos, llega } from './choque.js';
 export const R = .11, G = 9.81, DT = 1 / 300, MAG = .0056;
-/** los gestos: clip de Blender, rapidez mínima y máxima (m/s) según la potencia, elevación de un golpe al centro (grados), dispersión de la máquina y ritmo de la animación. La patada con el balón en el suelo puede ser otra (`Arquero.clipDe`) */
+/** los gestos: clip de Blender, rapidez mínima y máxima (m/s) según la potencia, elevación de un golpe al centro (grados), dispersión de la máquina y ritmo de la animación. `penal`: rapidez en los penaltis, unos 40 km/h menos a tope. La patada con el balón en el suelo puede ser otra (`Arquero.clipDe`) */
 export const TIROS = {
   mano: { clip: 'lanzar', v: [12, 32], sube: 2.2, err: .72, rate: 1.2, son: 'mano' },
   efecto: { clip: 'lanzar_efecto', v: [12, 29.5], sube: 3, err: .95, rate: 1.2, son: 'mano' },
   raso: { clip: 'lanzar_raso', v: [13, 34], sube: 1, err: .62, rate: 1.25, son: 'mano' },
   contra: { clip: 'lanzar_contra', v: [12, 29], sube: 2.2, err: 1.0, rate: 1.15, son: 'mano' },
   volea: { clip: 'volea', v: [15, 39], sube: 4.6, err: 1.3, rate: 1.15, son: 'pie' },
-  suelo: { clip: 'patada', v: [16, 41], sube: 5, err: 1.0, rate: 1.3, son: 'pie' }
+  suelo: { clip: 'patada', v: [16, 41], penal: [13.5, 30], sube: 5, err: 1.0, rate: 1.3, son: 'pie' }
 };
 /** ambiente: lo pone clima.js y vale igual para los dos arqueros. roce: cuánto frena el césped · bote, agarre: del balón en el suelo · guante: del guante mojado · pisa: de las botas · viento: m/s hacia +x */
 export const AMB = { roce: 1, bote: 1, agarre: .42, guante: 1, pisa: 1, viento: 0 };
@@ -18,7 +18,7 @@ const ALZA = 16, BAJA = 5, GRADO = Math.PI / 180;
     dir: ángulo respecto al frente del arquero (+ = su derecha) · pow: 0..1 · toque [x, y]: punto del balón que se golpea, -1..1 (x + = lado derecho, y + = arriba)
     centro = recto · abajo = se eleva con retroceso · arriba = sale a ras · un lado = se curva hacia el contrario. m: arquero que tira (fuerza y giro propios) */
 export function golpea(kind, dir, pow, [x, y], side, m = {}) {
-  const c = TIROS[kind], e = Math.min(1, Math.hypot(x, y)), sp = (c.v[0] + (c.v[1] - c.v[0]) * pow) * (m.fuerza || 1) * (m.brio || 1) * (1 - .14 * e * e);          // pegarle lejos del centro da giro a cambio de velocidad
+  const c = TIROS[kind], e = Math.min(1, Math.hypot(x, y)), q = m.penal && c.penal || c.v, sp = (q[0] + (q[1] - q[0]) * pow) * (m.fuerza || 1) * (m.brio || 1) * (1 - .14 * e * e);          // pegarle lejos del centro da giro a cambio de velocidad
   const el = (c.sube + (y < 0 ? ALZA * Math.pow(-y, 1.3) : -BAJA * y)) * GRADO, s = -side, ce = Math.cos(el), f = [-s * Math.sin(dir), 0, s * Math.cos(dir)], r = [-f[2], 0, f[0]];          // f: hacia dónde sale; r: su derecha
   const atras = y < 0 ? 4 - 24 * y : 4 - 38 * y, lado = 64 * Math.sign(x) * Math.pow(Math.abs(x), 1.15) * (m.giro || 1) * (.72 + .28 * pow);
   return { v: [f[0] * sp * ce, sp * Math.sin(el), f[2] * sp * ce], w: [r[0] * atras, lado, r[2] * atras], sp };
