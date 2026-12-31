@@ -184,7 +184,7 @@ const piezas = {
 const piezasT = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(piezas), ...Object.getOwnPropertyDescriptors({
   medio: () => ctl.medio, pinta: t => ui.tutorial(t), avisa: (s, ms, tono) => toast(s, ms, tono), guia: q => { document.body.dataset.guia = q; },
   /** botón con el que el jugador se lanza hacia ese lado del campo, con la cámara de ahora */
-  boton: d => lado(d) < 0 ? 'dl' : 'dr',
+  boton: d => lado(d) < 0 ? 'dl' : 'dr', lee: () => ball.free ? A.read(ball, path) : null, hace: (d, alto) => api.dive(lado(d), alto, true),
   fin() { const r = tienda.paga('tutorial', 'tutorial'); store.set('tutorial', '1'); ui.monedas(r.ok ? [['Tutorial', r.monedas]] : []); G.mode = 'fin'; G.live = false; tiro.cancela(); ctl.reset(); $('toast').className = ''; son.finReto(true); for (const k of [A, B]) { k.has = k.pies = false; k.shot = k.carga = k.puesto = null; } document.body.className = 'fin'; ui.finTutorial(); festeja(A, .3); }
 }) });
 /** lo mismo para los entrenamientos de portero. Los tiros salen del gesto y de la física de siempre */
