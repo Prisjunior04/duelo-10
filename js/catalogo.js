@@ -137,6 +137,8 @@ const L = [
   ['fest_reverencia', 'Reverencia', 1, 'Un paso atrás y una inclinación para la tribuna.'],
   ['fest_erupcion', 'Erupción', 2, 'Se agacha, tiembla y explota hacia arriba.'],
   ['fest_orbita', 'Órbita', 3, 'Salto con un giro completo y aterrizaje en aspa.'],
+  ['fest_baile', 'Bailecito', 2, 'Hombros, manos y cadera al ritmo de la tribuna.', { archivo: 'celebraciones_kinemiq' }],
+  ['fest_silencio', 'A callar', 2, 'Un dedo en los labios y la mano en la oreja: no se oye a nadie.', { archivo: 'celebraciones_kinemiq' }],
   ['efecto_escarcha', 'Escarcha', 1, 'Copos y astillas alrededor del balón al atajar.'],
   ['efecto_llamas', 'Llamarada', 1, 'Lenguas de fuego que se abren en círculo.'],
   ['efecto_voltaje', 'Alto Voltaje', 2, 'Descargas y chispas en cada atajada.'],

@@ -1,0 +1,12 @@
+{
+ "fest_baile": {
+  "dur": 4.2667,
+  "loop": false,
+  "fps": 60
+ },
+ "fest_silencio": {
+  "dur": 2.7,
+  "loop": false,
+  "fps": 60
+ }
+}

@@ -17,7 +17,7 @@ export const PRECIOS = {
   // tarjetas de jugador
   tarjeta_lava: 350, tarjeta_hielo: 350, tarjeta_cosmos: 450, tarjeta_real: 600,
   // celebraciones
-  fest_latido: 300, fest_muralla: 350, fest_reverencia: 450, fest_erupcion: 550, fest_orbita: 700,
+  fest_latido: 300, fest_muralla: 350, fest_reverencia: 450, fest_erupcion: 550, fest_orbita: 700, fest_baile: 600, fest_silencio: 600,
   // efectos de atajada
   efecto_escarcha: 450, efecto_llamas: 500, efecto_voltaje: 550, efecto_estelar: 650, efecto_oro: 750,
   // guayos

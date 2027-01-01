@@ -1357,6 +1357,10 @@ Un paso atrás y una inclinación para la tribuna.|One step back and a bow to th
 Erupción|Eruption
 Se agacha, tiembla y explota hacia arriba.|Crouches, shakes and bursts upwards.
 Salto con un giro completo y aterrizaje en aspa.|A full-spin jump and a star landing.
+Bailecito|Little Dance
+Hombros, manos y cadera al ritmo de la tribuna.|Shoulders, hands and hips to the rhythm of the stands.
+A callar|Hush
+Un dedo en los labios y la mano en la oreja: no se oye a nadie.|A finger to the lips and a hand to the ear: not a sound to be heard.
 Escarcha|Frost
 Copos y astillas alrededor del balón al atajar.|Flakes and shards around the ball when you save.
 Llamarada|Blaze

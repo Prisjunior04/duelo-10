@@ -52,7 +52,7 @@ Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una ca
 
 Un partido solo descarga lo equipado; en la tienda, cada modelo se pide al mirarlo y se liberan los que quedan atrás.
 
-Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`, los `*_pro.py`, los `*_elite.py` y `estadios_obras.py`), y los festejos, de `blender/02_animaciones.py -- tienda`. Los `.blend` están en `blender/blend/tienda/`.
+Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`, los `*_pro.py`, los `*_elite.py` y `estadios_obras.py`), y los festejos, de `blender/02_animaciones.py -- tienda`, menos *Bailecito* y *A callar*, que vienen de KinemIQ: `blender/10_celebraciones_kinemiq.py`, después `05_comprimir.py --archivo assets/tienda/modelos/celebraciones_kinemiq.glb` y sus miniaturas con `mini_atajadas.cjs [url] fest_baile fest_silencio`. Los `.blend` están en `blender/blend/tienda/`.
 
 ### Skins Pro
 

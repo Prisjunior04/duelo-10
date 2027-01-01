@@ -57,7 +57,7 @@ export const ESCENAS = {
   tienda: {
     v: { modo: 'objeto', yaw: 0, pitch: 0 },
     arma(K, X) { X.balon = this.v.balon ? [.62, .11, .35] : [0, .11, -200]; this.fest = null; this.tF = -9; this.sig = null; this.cx = 0; const k = K[0]; if (!k) return; k.reset(true); k.p = [0, 0, 0]; k.yaw = 0; k.actua('desafio', { yaw: 0, fade: 0 }); },
-    paso(t, dt, K, X) { const k = K[0], v = this.v; if (!k || !k.guion) return; if (v.patea) return patea(this, k, v, dt, X); if (v.ataja) return muestra(this, k, v, dt, X); if (v.fest && (v.fest !== this.fest || t - this.tF > 4.2)) { this.fest = v.fest; this.tF = t; k.guion = null; k.actua(v.fest, { yaw: v.yaw, fade: .15, luego: 'desafio' }); } else if (!v.fest) this.fest = null; k.guion.yaw = v.yaw; },
+    paso(t, dt, K, X) { const k = K[0], v = this.v; if (!k || !k.guion) return; if (v.patea) return patea(this, k, v, dt, X); if (v.ataja) return muestra(this, k, v, dt, X); if (v.fest && (v.fest !== this.fest || t - this.tF > this.dF)) { this.fest = v.fest; this.tF = t; this.dF = Math.max(4.2, k.C[v.fest].dur + 1.4); k.guion = null; k.actua(v.fest, { yaw: v.yaw, fade: .15, luego: 'desafio' }); } else if (!v.fest) this.fest = null; k.guion.yaw = v.yaw; },
     cam(t, asp) {
       const v = this.v, off = .60; if (v.modo === 'estadio') { const a = v.yaw + t * .05; return { key: 'tiE', ...encuadra([Math.sin(a) * 10, 2.6, Math.cos(a) * 10], [-Math.sin(a) * 20, 6.4, -Math.cos(a) * 20], .95, .34, asp) }; }
       if (v.sitio) { const [y, fov] = PLANOS[v.sitio] || [.84, .44]; return { key: 'tiA', ...encuadra([0, y + .18, 7], [0, y, 0], fov, off, asp) }; }          // accesorio: puesto en el arquero y de cerca
