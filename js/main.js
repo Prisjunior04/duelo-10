@@ -170,7 +170,7 @@ const vib = n => { if (ctl && ctl.medio === 'mando') vibra(n); try { navigator.v
 function serve(k) { if (reto) { k = A; if (B.has && !B.busy) B.toMove(.25); } ball.free = true; A.has = B.has = false; const s = k.p[0] > 0 ? 1 : -1, P = [k.p[0] + s * 10.5, 1.5, k.side * (st.linea - 3.4)], T = V.add(k.p, [0, 1.12, -k.side * .3]); estela.length = 0; ball.shoot(P, solveServe(P, T, 1.1)); ball.servicio = 1.2; ball.lastBy = null; ball.para = { k, p: k.p.slice() }; G.dead = 0; G.live = false; k.cool = 0; }
 const solveServe = (P, T, t) => { const d = V.sub(T, P); return [d[0] / t * 1.09, d[1] / t + .5 * 9.81 * t * 1.04, d[2] / t * 1.09]; };
 /** deja el campo limpio: nada pendiente del partido anterior */
-function limpia() { G.pausa = son.enPausa = false; son.limpia(); G.repe = null; G.cola = null; G.rep = G.cand = G.festejo = G.gala = null; G.goal = null; G.prep = null; tiro.cancela(); G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.fx = null; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); marca(null); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
+function limpia() { G.cierre = undefined; /* quién juega el último tiro con el reloj en cero; null: ya salió */ G.pausa = son.enPausa = false; son.limpia(); G.repe = null; G.cola = null; G.rep = G.cand = G.festejo = G.gala = null; G.goal = null; G.prep = null; tiro.cancela(); G.tiro = null; G.live = false; G.red = null; G.cam = null; G.X = {}; G.fx = null; G.dead = G.idle = G.hold = G.wait = 0; estela.length = 0; parts.length = 0; document.body.classList.remove('repe', 'pausa'); marca(null); A.celebro = B.celebro = 0; for (const k of [A, B]) { k.shot = k.carga = k.puesto = null; k.has = false; k.aimX = undefined; k.reset(true); } ball.free = false; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; big(''); $('toast').className = ''; ctl.reset(); }
 /** lo que un desafío o un entrenamiento usa del partido */
 const piezas = {
   get A() { return A; }, get B() { return B; }, get ball() { return ball; }, get st() { return st; }, G, store, sirve: () => { G.tuvo = false; serve(A); }, avisa: (s, ms) => toast(s, ms), pinta: r => ui.reto(r),
@@ -277,7 +277,7 @@ let marcaP = null;
 function marca(q = punto(P, G.score, G.clock, G.gold, ui && ui.rival)) { const s = q ? q.join('|') : '', antes = marcaP; if (s === (antes || '')) return false; marcaP = s || null; document.body.classList.toggle('punto', !!q); $('pto').textContent = q ? q[1] : ''; $('pto').dataset.de = q ? q[0] : ''; if (q && G.mode !== 'intro') audio.suena('desbloqueo', { v: .35, cada: 2 }); return !!q; }
 function golden() { G.gold = true; toast('Gol de oro: el próximo gana'); hud(); }
 function finish() {
-  const w = G.score[0] > G.score[1], oro = G.gold; if (G.cand) { G.cand.en = 0; anotaCand(); } marca(null); G.mode = 'fin'; son.final(); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = A.pies = B.pies = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; tiro.cancela(); ui.monedas([...cobra(w), ...anotaDiario(w)]);
+  const w = G.score[0] > G.score[1], oro = G.gold; if (G.cand) { G.cand.en = 0; anotaCand(); } marca(null); G.mode = 'fin'; tiro.cancela(); son.final(); big(''); $('toast').className = ''; if (!ball.free) { A.has = B.has = A.pies = B.pies = false; A.shot = B.shot = A.carga = B.carga = A.puesto = B.puesto = null; ball.free = true; ball.shoot(ball.p, [0, .4, 0]); ball.lastBy = null; } ctl.reset(); G.rep = null; ui.monedas([...cobra(w), ...anotaDiario(w)]);
   if (P.modo === 'torneo' && torneo) { const vale = torneo.estado === 'curso' && torneo.ronda === P.ronda; T.registra(torneo, { yo: { ...G.S.a }, el: { ...G.S.b }, oro }); guardaTorneo(); if (vale) { fama = Y.partidoTorneo(leeTray(), torneo, P.ronda, { yo: G.S.a, el: G.S.b, oro }); guardaTray(); } if (torneo.estado === 'campeon') return celebra(w, premia); }
   if (P.modo === 'carrera' && carrera) { premio = K.registra(carrera, P.clave, { yo: G.S.a, el: G.S.b, oro }); guardaCarrera(); if (premio) { fama = Y.partidoCarrera(leeTray(), carrera, premio, P.clave, { yo: G.S.a, el: G.S.b, oro }); guardaTray(); } if (premio && premio.trofeo) return celebra(w, premia); }
   const acta = () => { if (gala(acta)) return; document.body.className = 'fin'; son.resultado(w, premio); if (hecho.length) audio.suena('desbloqueo', { en: 2.6 }); if (P.modo === 'carrera') ui.car.final(P, G.S, premio); else ui.final(P, G.S, oro, torneo); festeja(w ? A : B, .2); (w ? B : A).play('lamento', { fade: .3 }); };
@@ -384,7 +384,7 @@ function sim(dt) {
   if (ball.servicio > 0) { ball.servicio -= dt; }
   path = ball.free ? predict(ball, ball.p, ball.v, ball.w) : [];
   if (G.mode === 'juego') {
-    if (!(ball.free && ball.lastBy === null && ball.servicio > 0)) G.clock -= dt; if (G.clock <= 0 && !G.gold) { if (G.score[0] === G.score[1]) golden(); else if (!ball.free || V.len(ball.v) < 3 || ball.v[2] === 0) return finish(); }
+    if (!(ball.free && ball.lastBy === null && ball.servicio > 0)) G.clock -= dt; if (G.clock <= 0 && !G.gold) { if (G.score[0] === G.score[1]) golden(); else if (acabo()) return finish(); }
     A.awareT = (A.awareT || 0) + dt; const m0 = ctl.move(), D = G.der, mv = [D[0] * m0[0] - D[1] * -m0[1], D[1] * m0[0] + D[0] * m0[1]]; A.move = mv; { const p = G.prep, d = p ? p.dir : A.shot && A.shot.dir; if (!G.piloto) A.aimX = !A.has && !A.shot ? undefined : d === undefined || d === null ? 0 : A.p[0] + Math.tan(d) * (A.p[2] + st.linea); } A.alerta = ball.free && ball.lastBy === B && ball.v[2] > 3;
     if (prac) { prac.quieto = Math.hypot(...mv) < .1; const e = prac.empuja(prac.quieto); if (e) A.move = [e[0], prac.quieto ? e[1] : mv[1]]; }
     if (!prac && !(reto && reto.mueve) && !A.busy && !A.has && ball.free && Math.hypot(...mv) < .1 && ball.p[2] > .15 && !(ball.servicio > 0) && V.len(ball.v) < (G.live ? 3.2 : 7) && Math.abs(ball.p[2]) < st.linea) { const q = A.cruce(ball), dx = q[0] - A.p[0], dz = q[2] - A.p[2], l = Math.hypot(dx, dz); if (l > .55) A.move = [dx / l, dz / l]; }
@@ -413,6 +413,11 @@ function sim(dt) {
   if (reto && G.mode === 'juego') reto.paso(dt);
   if (G.mode === 'juego' && !reto && ball.free && V.len(ball.v) < .5) { G.idle += dt; /* entre las dos líneas nadie puede ir a buscarlo: se reanuda antes */ if (G.idle > (Math.abs(ball.p[2]) < A.zona - 1 ? 1.1 : 2.6)) { G.idle = 0; A.shot = B.shot = A.carga = B.carga = null; tiro.cancela(); const to = ball.p[2] > 0 ? A : B; to.reset(true); serve(to); } } else G.idle = 0;
   updateNets(dt); for (let i = parts.length; i--;) { const q = parts[i]; q.t -= dt; q.v[1] -= 6 * dt; q.p = V.mad(q.p, q.v, dt); if (q.t < 0) parts.splice(i, 1); }
+}
+/** con el reloj en cero, ¿ya no queda nada por ver? Quien preparaba su tiro lo termina (su tiempo de posesión lo limita) y un balón en juego sigue hasta que entra, lo atrapan o habría que sacar */
+function acabo() {
+  if (ball.free) { G.cierre = null; return ball.lastBy === null; } const k = A.has ? A : B; if (G.cierre === k && k.has) return false; if (G.cierre === null || !k.has || !(k.carga || k.shot || k === A && G.prep)) return true;
+  G.cierre = k; if (k === A) toast('¡Último tiro!', 1600); return false;
 }
 /** ¿el balón se va a quedar entre las dos líneas que ningún arquero puede pasar? En cuanto se ve que no llega a nadie, o que llegaría arrastrándose, se saca otra vez */
 function varado(dt) {

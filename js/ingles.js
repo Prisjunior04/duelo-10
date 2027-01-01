@@ -665,6 +665,7 @@ Cámara: §|Camera: §
 Gol tuyo|Your goal
 Gol de §|Goal by §
 Tu tiro|Your shot
+¡Último tiro!|Last shot!
 Prepárate para atajar|Get ready to save
 Tu remate va en camino|Your shot is on its way
 ¡Ataja!|Save it!

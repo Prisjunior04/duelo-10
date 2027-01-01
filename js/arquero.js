@@ -161,7 +161,7 @@ export class Arquero {
     this.carga = null; this.state = 'tiro'; this.toque = s.toque; this.shot = { kind, c, key: c.contacto || c.suelta, rel: false, hit: false, ...s }; if (this.puesto) this.apoya(c);
   }
   cancelCharge() {
-    if (this.state !== 'carga') return; if (this.carga.kind === 'suelo') { this.carga = null; this.vuelta = { pies: this.pies }; this.state = 'subir'; this.rate = -RETROCEDE; return; }          // desanda la carrera hasta el balón: el mismo gesto al revés
+    if (this.state !== 'carga' || !this.carga) return; if (this.carga.kind === 'suelo') { this.carga = null; this.vuelta = { pies: this.pies }; this.state = 'subir'; this.rate = -RETROCEDE; return; }          // desanda la carrera hasta el balón: el mismo gesto al revés
     if (this.carga.kind === 'volea') this.settle(); /* la volea se arma medio paso atrás: se queda ahí, no resbala */ this.carga = null; this.puesto = null; this.toMove(.22);
   }
   /** deja el balón en el césped delante de los pies */
