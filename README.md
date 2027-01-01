@@ -269,7 +269,7 @@ Gente de pie detrás de vallas, sin gradas (`js/publico.js`, dibujo en `js/publi
     js/trayectoria.js reputación, premios, logros, temporadas y guardado
     js/museo.js       museo de la carrera y gala de premios
     js/torneo.js      cuadro, simulación de partidos, estadísticas y guardado
-    js/rivales.js     los ocho arqueros: datos, uniforme y estilo de juego
+    js/rivales.js     los arqueros: datos, uniforme y estilo de juego
     js/camara.js      cámaras de juego y ángulos de repetición
     js/repeticion.js  grabación y cámara lenta
     js/decisivo.js    semifinales y finales, y elección de la mejor jugada
@@ -367,7 +367,7 @@ Las `.cjs` usan Playwright.
 
 ## Origen de los recursos
 
-- La anatomía base y el esqueleto vienen de MakeHuman (CC0, licencia en `blender/base_cc0/`). Ropa, guantes, botas, pelo, texturas y animaciones son propios.
+- La anatomía base y el esqueleto vienen de MakeHuman (CC0, licencia en `blender/base_cc0/`). La piel de Lobo también: `blender/base_cc0/pieles/ORIGEN.md`. Ropa, guantes, botas, pelo, texturas y animaciones son propios.
 - Las dos patadas con el balón en el suelo parten de capturas de movimiento de la base de datos de Carnegie Mellon (mocap.cs.cmu.edu), de uso libre también comercial; detalles en `blender/captura/ORIGEN.md`.
 - La malla del arco se calcula en el navegador, sin archivos externos.
 - Los sonidos son de Freesound, todos CC0: autores y enlaces en `assets/audio/CREDITOS.md`.

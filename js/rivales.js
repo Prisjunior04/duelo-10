@@ -1,4 +1,4 @@
-// Los ocho arqueros: nombre, uniforme y estilo. Los atributos (0-100, 75 = medio) cambian de verdad el juego de quien los use, humano o máquina.
+// Los arqueros: nombre, uniforme y estilo. Los atributos (0-100, 75 = medio) cambian de verdad el juego de quien los use, humano o máquina.
 import { NIVEL, PERSONAS, viste } from './ia.js';
 import { clamp, lerp } from './mates.js';
 /** `f`: archivos de assets; `c`: color del uniforme y de contraste para la interfaz; `pelo`: color en lineal; `tiros`: gesto -> frecuencia cuando lo maneja la máquina; `per`: su personalidad (PERSONAS, ia.js) y `lado`: su lado favorito, 1 = la derecha del jugador */
@@ -10,7 +10,8 @@ export const ARQUEROS = [
   { id: 'lince', f: 'arquero_lince', n: 'Lince', nombre: 'Elías Navarro', estilo: 'Reacción', lema: 'Ataja y contraataca al instante', c: ['#fcd41c', '#1c1c22'], pelo: [.011, .008, .006], pot: 66, pre: 72, rea: 97, efe: 66, per: 'defensivo', lado: 1, tiros: { mano: 4, efecto: 2, raso: 4, volea: 1, suelo: 1 } },
   { id: 'cobra', f: 'arquero_cobra', n: 'Cobra', nombre: 'Iker Salas', estilo: 'Efecto', lema: 'La pelota se le dobla a ras del suelo', c: ['#ec287a', '#3a0a3a'], pelo: [.070, .026, .010], pot: 68, pre: 74, rea: 66, efe: 95, per: 'bajo', lado: -1, tiros: { mano: 1, efecto: 7, raso: 1, volea: 1, suelo: 3 } },
   { id: 'ciclon', f: 'arquero_ciclon', n: 'Ciclón', nombre: 'Tomás Prado', estilo: 'Efecto', lema: 'Comba y velocidad', c: ['#1868f2', '#081852'], pelo: [.009, .007, .006], pot: 78, pre: 66, rea: 76, efe: 88, per: 'agresivo', lado: -1, tiros: { mano: 1, efecto: 4, raso: 1, volea: 3, suelo: 4 } },
-  { id: 'titan', f: 'arquero_titan', n: 'Titán', nombre: 'Kofi Mensah', estilo: 'Completo', lema: 'El campeón vigente', c: ['#c02430', '#1a1b20'], pelo: [.008, .006, .006], pot: 85, pre: 81, rea: 83, efe: 75, per: 'defensivo', lado: -1, tiros: { mano: 2, efecto: 2, raso: 3, volea: 3, suelo: 3 } }
+  { id: 'titan', f: 'arquero_titan', n: 'Titán', nombre: 'Kofi Mensah', estilo: 'Completo', lema: 'El campeón vigente', c: ['#c02430', '#1a1b20'], pelo: [.008, .006, .006], pot: 85, pre: 81, rea: 83, efe: 75, per: 'defensivo', lado: -1, tiros: { mano: 2, efecto: 2, raso: 3, volea: 3, suelo: 3 } },
+  { id: 'lobo', f: 'arquero_lobo', n: 'Lobo', nombre: 'Nils Varden', estilo: 'Reacción', lema: 'Huele el tiro antes de que salga', c: ['#78ccf0', '#0e1e3c'], pelo: [.025, .012, .008], pot: 72, pre: 82, rea: 81, efe: 66, per: 'preciso', lado: 1, tiros: { mano: 4, efecto: 1, raso: 4, volea: 2, suelo: 2 } }
 ];
 export const arquero = id => ARQUEROS.find(a => a.id === id) || ARQUEROS[0];
 export const persona = a => PERSONAS[a.per];

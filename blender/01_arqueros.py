@@ -28,6 +28,9 @@ KEEPERS = {
      kit=dict(base=(24, 104, 242), dark=(8, 24, 82), acc=(255, 255, 255), num='77', name='CICLÓN', patron='olas'), glove=((.94, .96, .98), (.05, .22, .75)), boot=((.95, .97, 1.), (.06, .30, .90))),
  'arquero_titan': dict(african=.95, extra=[('head-square', .5), ('chin-bones-incr', .5), ('chin-width-incr', .4)], skin=(92, 58, 42), hair=(12, 10, 10), pelo='calvo', barba=.75,
      kit=dict(base=(30, 31, 37), dark=(150, 14, 22), acc=(226, 178, 74), num='1', name='TITÁN', patron='chevron'), glove=((.10, .10, .11), (.72, .56, .20)), boot=((.80, .62, .24), (.06, .06, .07))),
+ # con piel fotográfica CC0 de MakeHuman (`foto`, en base_cc0/pieles); `skin` es su color medio
+ 'arquero_lobo': dict(african=0., extra=[('head-oval', .8), ('chin-bones-incr', .7), ('chin-prominent-incr', .5)], skin=(206, 158, 134), hair=(44, 30, 22), pelo='rapado', barba=.62, ceja=.85, foto='joven_clara', tinte=(.90, .87, .85),
+     kit=dict(base=(120, 204, 240), dark=(14, 30, 60), acc=(255, 255, 255), num='16', name='LOBO', patron='colmillos'), glove=((.95, .97, .98), (.10, .42, .66)), boot=((.94, .96, .98), (.08, .34, .60))),
 }
 
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)

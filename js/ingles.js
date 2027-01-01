@@ -636,6 +636,7 @@ Legendaria|Legendary
 POR|GK
 Colombia|Colombia
 Alemania|Germany
+Noruega|Norway
 Italia|Italy
 Perú|Peru
 España|Spain
@@ -728,6 +729,7 @@ Ataja y contraataca al instante|Saves and counterattacks instantly
 La pelota se le dobla a ras del suelo|Bends the ball along the ground
 Comba y velocidad|Curve and speed
 El campeón vigente|The reigning champion
+Huele el tiro antes de que salga|Smells the shot before it leaves
 Sol de frente: sombras largas hacia ti|Sun in your eyes: long shadows towards you
 Noche: se juega con los focos|Night: playing under the lights
 Viento: apunta un poco en contra|Wind: aim slightly against it

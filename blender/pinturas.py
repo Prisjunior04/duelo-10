@@ -26,6 +26,7 @@ def skin_texture(path, H, faces, C, J, T, N=1024):
         if an - ac > math.pi: an -= 2 * math.pi
         elif ac - an > math.pi: an += 2 * math.pi
         return (.5 + an / (2 * math.pi), .165 + .83 * (p[2] - zb) / (zt - zb))
+    foto = C.get('foto'); muv = np.zeros((N, N, 2), np.float32)          # `foto`: piel CC0 de MakeHuman (base_cc0/pieles), leída con las UV originales de la malla
     pos = np.zeros((N, N, 3), np.float32); has = np.zeros((N, N), bool); best = np.full((N, N), -1., np.float32)
     for f, t in faces:
         P = H.V[f]; ce = P.mean(0); U0 = np.array([uv(p, ce) for p in P]) * N
@@ -41,42 +42,47 @@ def skin_texture(path, H, faces, C, J, T, N=1024):
                 if abs(d) < 1e-9: continue
                 b = ((X - u[0, 0]) * (u[2, 1] - u[0, 1]) - (u[2, 0] - u[0, 0]) * (Y - u[0, 1])) / d; c = ((u[1, 0] - u[0, 0]) * (Y - u[0, 1]) - (X - u[0, 0]) * (u[1, 1] - u[0, 1])) / d; a = 1 - b - c
                 q = a[..., None] * p[0] + b[..., None] * p[1] + c[..., None] * p[2]; r = np.hypot(q[..., 0], q[..., 1] - hy); sl = (slice(y0, y1 + 1), slice(x0, x1 + 1))
-                m = (a > -.03) & (b > -.03) & (c > -.03) & (r > best[sl]); pos[sl][m] = q[m]; best[sl][m] = r[m]; has[sl] |= m
+                m = (a > -.03) & (b > -.03) & (c > -.03) & (r > best[sl]); pos[sl][m] = q[m]; w_ = H.VT[[t[k] for k in tri]]; muv[sl][m] = (a[..., None] * w_[0] + b[..., None] * w_[1] + c[..., None] * w_[2])[m]; best[sl][m] = r[m]; has[sl] |= m
     col = np.ones((N, N, 3), np.float32) * np.array(C['skin'], np.float32); hair = np.array(C['hair'], np.float32)
     n1, n2 = fbm(N, N, 24, 1), fbm(N, N, 200, 2, 3); col *= (1 + (n1 - .5) * .13 + (n2 - .5) * .10)[..., None]
     x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    if foto:
+        from scipy.ndimage import map_coordinates
+        im_ = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base_cc0', 'pieles', foto + '.webp')).convert('RGB'), np.float32); n_ = len(im_); P_ = [(1 - muv[..., 1]) * n_ - .5, muv[..., 0] * n_ - .5]
+        col = np.stack([map_coordinates(im_[..., k], P_, order=1, mode='nearest') for k in range(3)], -1); col *= np.array(C.get('tinte', (1, 1, 1)), np.float32)
     eye = {s: H.V[np.unique([i for f, _ in H.F[f'helper-{s}-eye'] for i in f])].mean(0) for s in 'lr'}; ez = (eye['l'][2] + eye['r'][2]) / 2; ex = abs(eye['l'][0]); ey = eye['l'][1]
     VG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base_cc0', 'basemesh_vertex_groups.json')))
     mouth = H.V[H.cubes['mouth']].mean(0); face = ss(ey + .05, ey + .03, y) * (z > J['neck_01'].z)
     # la punta de los labios: vértice más adelantado cerca de la boca
     B = H.V[np.unique([i for f, _ in H.F['body'] for i in f])]; ml = B[(np.abs(B[:, 0]) < .004) & (B[:, 2] < ez - .055) & (B[:, 2] > ez - .085)]; zu = ml[ml[:, 2] > ez - .072]; zu = zu[zu[:, 1].argmin()]; my = zu[1]; ln = ml[(ml[:, 1] < my + .014) & (ml[:, 2] < zu[2] - .003) & (ml[:, 2] > zu[2] - .012)]; mz = ln[np.argsort(-ln[:, 1])][:3, 2].mean(); print('boca', mz)          # la línea de la boca es el surco bajo el labio superior
     top = B[:, 2].max(); hc = (J['head'].y + T['head'].y) / 2
+    pinta = 0 if foto else 1
     def mixc(m, c, k=1): col[:] = col + (np.array(c, np.float32) - col) * (np.clip(m, 0, 1) * k)[..., None]
     S = np.array(C['skin'], np.float32)
     # mejillas, nariz y orejas más rojas; cuencas algo más oscuras
     for sg in (-1, 1):
-        mixc(np.exp(-(((x - sg * .042) / .026) ** 2 + ((z - ez + .036) / .024) ** 2)) * face, S * (1.03, .88, .84), .40)
-        mixc(np.exp(-(((x - sg * ex) / .021) ** 2 + ((z - ez) / .013) ** 2)) * face, S * (.74, .66, .64), .5)
-    mixc(np.exp(-((x / .016) ** 2 + ((z - ez + .034) / .02) ** 2)) * face, S * (1.03, .88, .84), .3); mixc(ss(.073, .083, np.abs(x)) * ss(J['head'].z, J['head'].z + .02, z) * ss(top - .06, top - .085, z), S * (1.03, .82, .77), .4)
+        mixc(np.exp(-(((x - sg * .042) / .026) ** 2 + ((z - ez + .036) / .024) ** 2)) * face, S * (1.03, .88, .84), .40 * pinta)
+        mixc(np.exp(-(((x - sg * ex) / .021) ** 2 + ((z - ez) / .013) ** 2)) * face, S * (.74, .66, .64), .5 * pinta)
+    mixc(np.exp(-((x / .016) ** 2 + ((z - ez + .034) / .02) ** 2)) * face, S * (1.03, .88, .84), .3 * pinta); mixc(ss(.073, .083, np.abs(x)) * ss(J['head'].z, J['head'].z + .02, z) * ss(top - .06, top - .085, z), S * (1.03, .82, .77), .4 * pinta)
     # labios
     lw = .026; q = np.abs(x) / lw; hl = .0095 * np.sqrt(np.clip(1 - q ** 2, 0, 1)); m = ss(hl + .0015, hl - .0015, np.abs(z - mz + .0005)) * (q < 1) * (y < my + .022) * face
-    mixc(m, S * (.86, .60, .58), .85); mixc(ss(.0016, .0004, np.abs(z - mz)) * (q < 1.02) * (y < my + .024) * face, S * .35, .8)
+    mixc(m, S * (.86, .60, .58), .85 * pinta); mixc(ss(.0016, .0004, np.abs(z - mz)) * (q < 1.02) * (y < my + .024) * face, S * .35, .8 * pinta)
     # cejas con pelitos
     for sg in (-1, 1):
         t = (x * sg - .012) / .038; cz = ez + .0195 + .006 * np.sin(np.clip(t, 0, 1) * 2.3) - .004 * np.clip(t - .7, 0, 1) * 3; wd = .0052 * (1 - .55 * np.clip(t, 0, 1))
-        m = ss(wd + .002, wd - .002, np.abs(z - cz)) * ss(-.06, .06, t) * ss(1.06, .9, t) * (y < ey + .03) * face; mixc(m * (.72 + .5 * n2), hair * .8, .88)
+        m = ss(wd + .002, wd - .002, np.abs(z - cz)) * ss(-.06, .06, t) * ss(1.06, .9, t) * (y < ey + .03) * face; mixc(m * (.72 + .5 * n2), hair * .8, .88 * (pinta or C.get('ceja', .5)))
     # línea de pestañas
     for sg in (-1, 1):
-        r = np.hypot((x - sg * ex) / .0165, (z - ez) / .0085); mixc(ss(.35, .0, np.abs(r - 1)) * (z > ez) * face * (y < ey + .01), hair * .4, .55)
+        r = np.hypot((x - sg * ex) / .0165, (z - ez) / .0085); mixc(ss(.35, .0, np.abs(r - 1)) * (z > ez) * face * (y < ey + .01), hair * .4, .55 * (pinta or .6))
     # barba corta sombreada
     jaw = ss(mz + .012 + np.abs(x) * .42, mz - .012 + np.abs(x) * .42, z) * ss(J['neck_01'].z + .035, J['neck_01'].z + .085, z) * ss(hc + .03, hc - .005, y) + ss(.013, .004, np.abs(z - mz - .0165)) * ss(.034, .02, np.abs(x)) * face
     side = ss(.054, .064, np.abs(x)) * ss(ez + .03, ez - .02, z) * ss(mz - .02, mz + .02, z) * ss(hc + .02, hc - .002, y) * ss(ey + .02, ey + .055, y); lip = ss(.013, .008, np.abs(z - mz)) * ss(.032, .026, np.abs(x))
     g = np.random.default_rng(5).random((N, N)); mixc(np.clip(jaw + side, 0, 1) * (1 - lip) * (.55 + .8 * g), S * .45 + hair * .35, C.get('barba', .40))
     # cuero cabelludo bajo el pelo (degradado en la nuca y patillas)
     fr = y - hc; front = ss(.05, -.07, fr); line = (1 - front) * (J['head'].z + .022 + .05 * ss(.09, 0, fr)) + front * (top - .062 - .02 * (np.abs(x) / .07) ** 2)
-    m = ss(line - .022, line + .012, z) * (z > J['head'].z - .03) * ~((np.abs(x) > .074) & (z < top - .085)); mixc(m * (.75 + .35 * g), hair, .93 if C['pelo'] != 'calvo' else .10)
+    m = ss(line - .022, line + .012, z) * (z > J['head'].z - .03) * (1 - ss(.066, .078, np.abs(x)) * ss(top - .070, top - .100, z) if foto else ~((np.abs(x) > .074) & (z < top - .085))); mixc(m * (.75 + .35 * g), hair, .93 if C['pelo'] != 'calvo' else .10)
     # rodillas
-    leg = z < hz; kz = J['calf_l'].z; mixc(leg * np.exp(-((z - kz) / .035) ** 2) * (y < J['calf_l'].y), S * (1.0, .82, .77), .5)
+    leg = z < hz; kz = J['calf_l'].z; mixc(leg * np.exp(-((z - kz) / .035) ** 2) * (y < J['calf_l'].y), S * (1.0, .82, .77), .5 * pinta)
     col[~has] = S; im = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)[::-1])
     # dilata los bordes para que no aparezcan costuras
     bl = np.asarray(im.filter(ImageFilter.GaussianBlur(3))); a = np.asarray(im).copy(); a[~has[::-1]] = bl[~has[::-1]]; Image.fromarray(a).save(path, quality=90)
@@ -116,6 +122,8 @@ def kit_texture(path, K, J, W=2048, Hh=1024):
         d = (x * np.where(front, 1, -1)) * .72 + (z - hip - .30) * .69; mix(torso * ss(e_, -e_, np.abs(d) - .062), dark); mix(torso * ss(.0045, .003, np.abs(np.abs(d) - .076)), acc)
     elif patron == 'olas':          # espiral de ondas
         d = ((z - hip) / .070 + .55 * np.sin(x * 17 + (z - hip) * 6)) % 1; lv = ss(hip + .50, hip - .02, z); mix(torso * ss(.06, -.06, np.abs(d - .5) * 2 - lv * .95), dark, .85); mix(torso * ss(.05, .02, np.abs(np.abs(d - .5) * 2 - lv * .95)) * (lv > .1), acc, .45)
+    elif patron == 'colmillos':          # dientes afilados que suben desde la cintura
+        d = np.abs(((x / .085) % 1) - .5) * 2; h = hip + .11 + .11 * d * (.75 + .5 * ((np.floor(x / .085) % 2) == 0)); mix(ss(h + e_, h - e_, z) * torso, dark, .92); mix(ss(.006, .003, np.abs(z - h - .014)) * torso, acc, .9)
     elif patron == 'chevron':          # galones en el pecho
         d = z - (hip + .27) - ax * .75
         for k in range(4): mix(torso * ss(e_, -e_, np.abs(d - k * .058) - .017 + .003 * k), acc if k == 1 else dark, .95)

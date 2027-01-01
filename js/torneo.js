@@ -7,7 +7,7 @@ export const dificultad = (nivel, ronda) => BASE[nivel] + ronda * .45;
 const vacio = () => ({ goles: 0, atajadas: 0, palos: 0, tiros: 0, vmax: 0 });
 const mezcla = (l, r) => { l = l.slice(); for (let i = l.length; i-- > 1;) { const j = r() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export function nuevo({ yo, regla, dur, nivel }, r = Math.random) {
-  const otros = mezcla(ARQUEROS.map(a => a.id).filter(i => i !== yo), r), k = otros.indexOf('titan'); if (k >= 0 && k < 3) { const j = 3 + (r() * 4 | 0); [otros[k], otros[j]] = [otros[j], otros[k]]; }          // el campeón vigente espera al otro lado del cuadro
+  const todos = mezcla(ARQUEROS.map(a => a.id).filter(i => i !== yo), r), otros = mezcla([...todos.filter(i => i === 'titan'), ...todos.filter(i => i !== 'titan')].slice(0, 7), r), k = otros.indexOf('titan'); if (k >= 0 && k < 3) { const j = 3 + (r() * 4 | 0); [otros[k], otros[j]] = [otros[j], otros[k]]; }          // el campeón vigente espera al otro lado del cuadro
   let q = [yo, ...otros]; if (r() < .5) q = [...q.slice(4), ...q.slice(0, 4)];
   return { v: VERSION, yo, regla, meta: META, dur, nivel, ronda: 0, estado: 'curso', campeon: null, parcial: null, rondas: [[0, 2, 4, 6].map(i => cruce(q[i], q[i + 1])), [cruce(), cruce()], [cruce()]] };
 }
