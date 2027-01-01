@@ -1,7 +1,7 @@
 // Tandas de penaltis completas en el juego real, sin dibujar: siempre terminan, el cuerpo no da saltos, el pie llega al balón y cada dificultad da un resultado razonable.  node pruebas/penales.cjs [url] [dificultad 0..2] [tandas] [patada: original|corta|firme|salto|zurda|pausa] [semilla] [quieto|mueve]
 const { chromium } = require('playwright'), assert = require('assert'), [, , url = 'http://localhost:8000', dif = '1', N = '14', pat = 'original', sem = '7', anda = 'quieto'] = process.argv;
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 320, height: 200 } }), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e)));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 320, height: 200 } }), errs = []; require('./conprecios.cjs')(p); p.on('pageerror', e => errs.push(String(e.stack || e)));
   await p.addInitScript(([s, pat]) => { Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; localStorage.setItem('duelo10-calidadFija', '0'); if (pat !== 'original') localStorage.setItem('duelo10-tienda', JSON.stringify({ v: 1, saldo: 0, tengo: ['patada_' + pat], puesto: { patada: 'patada_' + pat }, pagos: [] })); const r = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => window.para ? 0 : r(f); }, [+sem, pat]);
   await p.goto(url + '/index.html#prueba'); await p.waitForFunction(() => window.__d, null, { timeout: 60000 });
   const r = await p.evaluate(async ([dif, N, anda]) => {

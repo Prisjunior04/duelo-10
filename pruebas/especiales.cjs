@@ -1,7 +1,7 @@
 // Atajadas especiales: cuándo salen, cuánto suben de verdad y cómo se compran.  node pruebas/especiales.cjs jugadas|bono|tienda [url]
 const [, , parte = 'jugadas', url = 'http://localhost:8000'] = process.argv, { chromium } = require('playwright'), assert = require('assert');
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; p.on('pageerror', e => { errs.push(e.stack); console.log('ERR', e.stack); });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), errs = []; require('./conprecios.cjs')(p); p.on('pageerror', e => { errs.push(e.stack); console.log('ERR', e.stack); });
   await p.addInitScript(() => { let s = 7; window.semilla = v => s = v; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; localStorage.setItem('duelo10-calidadFija', '0'); });
   const abre = async () => { await p.goto(url + '/index.html#prueba'); await p.reload(); await p.waitForFunction(() => window.__d, null, { timeout: 90000 }); };
   await abre();

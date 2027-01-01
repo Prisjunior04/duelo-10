@@ -3,9 +3,12 @@ import assert from 'node:assert';
 import { existsSync } from 'node:fs';
 import { Tienda, lee } from '../js/tienda.js';
 import { PRODUCTOS, CATEGORIAS, producto, ZONAS, enZona } from '../js/catalogo.js';
-import { PRECIOS, PREMIOS } from '../js/precios.js';
+import { GRATIS, PRECIOS, PREMIOS } from '../js/precios.js';
 import { Anuncios } from '../js/anuncios.js';
 const disco = (o = {}) => ({ o, get(k) { return this.o[k] ?? null; }, set(k, v) { this.o[k] = v; } }), rico = (s, d = disco()) => { d.set('tienda', JSON.stringify({ v: 1, saldo: s })); return d; };
+// tienda abierta: todo se equipa sin pagar, no se apunta como comprado y al volver a cobrar cada uno conserva lo suyo
+{ const antes = GRATIS.todo, d = disco(); d.set('tienda', JSON.stringify({ v: 1, saldo: 40, tengo: ['guante_real'] })); GRATIS.todo = true; let t = new Tienda(d); for (const p of PRODUCTOS) { assert(t.tiene(p.id)); assert.equal(t.precio(p.id), 0); assert(t.equipa(p.id).ok, p.id); assert(t.equipado(p.id), p.id); } t.equipa('balon_oro'); t.equipa('guante_real'); assert.equal(new Tienda(d).puesto('balon'), 'balon_oro'); assert.equal(t.saldo, 40); assert.deepEqual(t.s.tengo, ['guante_real']);
+  GRATIS.todo = false; t = new Tienda(d); assert(!t.tiene('balon_oro')); assert.equal(t.puesto('balon'), null); assert.equal(t.puesto('guante'), 'guante_real'); assert.equal(t.saldo, 40); console.log('0. tienda abierta: todo gratis, y se puede volver a los precios sin perder nada. Ahora mismo:', antes ? 'GRATIS' : 'con precios'); }
 // catálogo
 const pago = PRODUCTOS.filter(p => !p.gratis); assert(pago.length >= 30); assert.equal(new Set(PRODUCTOS.map(p => p.id)).size, PRODUCTOS.length); assert.deepEqual(Object.keys(PRECIOS).sort(), pago.map(p => p.id).sort());
 for (const p of pago) { assert(Number.isInteger(p.precio) && p.precio >= 150 && p.precio <= 3000, p.id); assert(p.nombre && p.desc && CATEGORIAS.some(c => c[0] === p.cat)); } for (const p of PRODUCTOS) assert(existsSync(p.mini), p.mini);

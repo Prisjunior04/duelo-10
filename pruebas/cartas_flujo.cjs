@@ -1,7 +1,7 @@
 // Cartas en las pantallas reales y en varios teléfonos.  node pruebas/cartas_flujo.cjs [url] [carpeta de capturas]
 const [, , url = 'http://localhost:8000', dir] = process.argv, { chromium } = require('playwright'), assert = require('assert');
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } }), errs = []; p.on('pageerror', e => { errs.push(e.stack); console.log('ERR', e.stack); }); await p.addInitScript(() => localStorage.setItem('duelo10-calidadFija', '0'));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } }), errs = []; require('./conprecios.cjs')(p); p.on('pageerror', e => { errs.push(e.stack); console.log('ERR', e.stack); }); await p.addInitScript(() => localStorage.setItem('duelo10-calidadFija', '0'));
   await p.goto(url + '/index.html#prueba'); await p.evaluate(() => localStorage.setItem('duelo10-tienda', JSON.stringify({ v: 1, saldo: 500, tengo: ['tarjeta_hielo'], puesto: { tarjeta: 'tarjeta_hielo' } }))); await p.reload(); await p.waitForFunction(() => window.__d, null, { timeout: 90000 });
   const clic = s => p.evaluate(s => { const e = document.querySelector(s); if (!e || e.disabled || getComputedStyle(e).visibility !== 'visible') throw new Error('no visible ' + s); e.click(); }, s), foto = async n => dir && p.screenshot({ path: `${dir}/${n}.png` });
   /** texto de la carta ampliada en píxeles y si algo se sale de la pantalla */

@@ -1,5 +1,5 @@
 // Monedas, inventario y equipamiento. No toca la página: se prueba con Node (pruebas/tienda.mjs).
-import { PREMIOS, REGALOS } from './precios.js';
+import { GRATIS, PREMIOS, REGALOS } from './precios.js';
 import { PRODUCTOS, SITIOS, producto } from './catalogo.js';
 const CLAVE = 'tienda', VERSION = 1, PAGOS = 600;
 export const vacia = () => ({ v: VERSION, saldo: 0, tengo: [], puesto: {}, pagos: [] });
@@ -8,7 +8,7 @@ const entero = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
 export function lee(txt) {
   let o; try { o = JSON.parse(txt); } catch (_) { return null; } if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const s = vacia(), lista = x => Array.isArray(x) ? x.filter(q => typeof q === 'string') : []; s.saldo = entero(o.saldo); s.tengo = [...new Set(lista(o.tengo))]; s.pagos = lista(o.pagos).slice(-PAGOS);          // lo comprado se conserva aunque esta versión no conozca el producto
-  for (const h of SITIOS) { const p = producto(o.puesto && o.puesto[h]); if (p && p.sitio === h && s.tengo.includes(p.id)) s.puesto[h] = p.id; }
+  for (const h of SITIOS) { const p = producto(o.puesto && o.puesto[h]); if (p && p.sitio === h && (GRATIS.todo || s.tengo.includes(p.id))) s.puesto[h] = p.id; }
   return s;
 }
 export class Tienda {
@@ -23,7 +23,7 @@ export class Tienda {
     const t = JSON.stringify(n); this.store.set(CLAVE, t); if (this.store.get(CLAVE) !== t) return { ok: false, error: 'guardar' }; this.s = n; this.avisa(); return { ok: true, ...r };
   }
   get saldo() { return this.s.saldo; }
-  tiene(id) { const p = producto(id); return !!p && (!!p.gratis || (p.piezas ? p.piezas.every(q => this.tiene(q)) : this.s.tengo.includes(id))); }
+  tiene(id) { const p = producto(id); return !!p && (GRATIS.todo || !!p.gratis || (p.piezas ? p.piezas.every(q => this.tiene(q)) : this.s.tengo.includes(id))); }
   /** producto puesto en un hueco, o null si va el original */
   puesto(h) { return this.s.puesto[h] || null; }
   equipado(id) { const p = producto(id); return !p ? false : p.gratis ? !this.puesto(p.sitio) : p.piezas ? this.tiene(id) && p.piezas.every(q => this.equipado(q)) : this.puesto(p.sitio) === id; }

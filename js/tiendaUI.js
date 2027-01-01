@@ -1,6 +1,6 @@
 // Pantalla de la tienda: categorías, filtros, rejilla de productos, vista previa y confirmación. La economía está en tienda.js.
 import { PRODUCTOS, CATEGORIAS, RAREZAS, ZONAS, enZona, producto } from './catalogo.js';
-import { PREMIOS, REGALOS } from './precios.js';
+import { GRATIS, PREMIOS, REGALOS } from './precios.js';
 import { TEXTOS } from './anuncios.js';
 import { ARQUEROS } from './rivales.js';
 import { carta, amplia, cartaDe } from './cartaUI.js';
@@ -8,7 +8,7 @@ import { RAREZAS_CARTA } from './cartas.js';
 import { cuenta } from './interfaz.js';
 import { muestra, ajusta } from './mandos.js';
 import { ESPECIALES, BONO } from './especiales.js';
-const $ = i => document.getElementById(i), n = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.'), MO = '<i class="mo" aria-hidden="true"></i>', ESTADO = { disponible: 'Disponible', comprado: 'Comprado', equipado: 'Equipado' };
+const $ = i => document.getElementById(i), n = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.'), MO = '<i class="mo" aria-hidden="true"></i>', ESTADO = { disponible: 'Disponible', comprado: GRATIS.todo ? 'Gratis' : 'Comprado', equipado: 'Equipado' };
 const ERROR = { saldo: 'No te alcanzan las monedas', repetido: 'Ya lo tienes', precio: 'El precio cambió. Revísalo y confirma otra vez', guardar: 'No se pudo guardar en este navegador. No se cobró nada', falta: 'Todavía no lo tienes' };
 export class MenuTienda {
   constructor(menus) {

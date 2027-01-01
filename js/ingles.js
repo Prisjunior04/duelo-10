@@ -951,6 +951,7 @@ Mis cartas|My cards
 Tu carrera|Your career
 Disponible|Available
 Comprado|Owned
+Gratis|Free
 Equipado|Equipped
 No te alcanzan las monedas|You don't have enough coins
 Ya lo tienes|You already have it

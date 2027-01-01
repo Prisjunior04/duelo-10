@@ -1,4 +1,6 @@
 // Economía de la tienda. TODOS los precios y las recompensas se cambian aquí y en ningún otro sitio. Son monedas del juego: no se compran con dinero.
+/** true: toda la tienda está abierta y se equipa sin pagar. false: vuelven los precios de abajo; cada uno conserva sus monedas y solo lo que compró de verdad */
+export const GRATIS = { todo: true };
 /** lo que se gana */
 export const PREMIOS = { victoria: 50, campeonato: 250, reto: 60, anuncio: 100 };
 /** regalos: el tutorial (una vez), la entrada de cada día según los días seguidos y las tres metas del evento de la semana */
