@@ -2,6 +2,8 @@
 import { clamp } from './mates.js';
 /** cuánto mejora cada especial lo suyo, y solo lo suyo, mientras se ejecuta */
 export const BONO = 1.2;
+/** las bonificaciones se suman: con `n` especiales puestas, cada una mejora lo suyo n × 20 % */
+export const bonoDe = n => 1 + (BONO - 1) * Math.max(1, n);
 /** lo que enseña la tienda de cada una. `vista`: clip de muestra · `mejora`: qué sube y cómo leerlo */
 export const ESPECIALES = {
   vuelo: { clip: 'vuelo_total_izq', mejora: 'alcance de estirada', cuando: 'Balón por el aire y lejos de ti', grito: '¡Vuelo total!' },
@@ -20,10 +22,13 @@ export const cercano = (k, i) => (k.awareT ?? 9) + i.t < .60 || k.susto > 0;
 /** ¿El tiro da poco tiempo? Cercano o inesperado, y ya casi encima */
 export const apremia = (k, i) => i.t < .34 && cercano(k, i);
 /** segundos que tarda en reaccionar a un tiro. Los reflejos extremos los recortan, pero solo ante un disparo cercano o inesperado */
-export const reaccion = (k, t, i) => k.especial === 'reflejos' && i && cercano(k, i) ? t / k.bono : t;
+export const reaccion = (k, t, i) => k.especial && k.especial.includes('reflejos') && i && cercano(k, i) ? t / k.bono : t;
 /** `i`: lo que leyó del balón (x, y, t, sp, vx, vy) · `via`: 'solo' (reacciona él), 'salto' o 'vuelo' (lo pidió el jugador). Devuelve la especial que corresponde, o null si va mejor un gesto original */
-export function elige(k, i, via, vuelo) {
-  const e = k.especial; if (!e || !i || !i.sp || k.busy && via !== 'salto' || k.has) return null; const dx = i.x - k.p[0], ax = Math.abs(dx), dir = Math.sign(dx) || 1, y = i.y, contra = -k.vel[0] * dir;          // contra: rapidez con la que el cuerpo se está yendo al otro lado
+export function elige(k, i, via, vuelo) { const E = k.especial; if (!E || !i) return null; for (const e of ORDEN) if (E.includes(e) && pide(k, i, via, vuelo, e)) return e; return null; }
+/** si dos sirven, primero la más urgente */
+const ORDEN = ['reflejos', 'escorpion', 'mano', 'vuelo'];
+function pide(k, i, via, vuelo, e) {
+  if (!e || !i || !i.sp || k.busy && via !== 'salto' || k.has) return null; const dx = i.x - k.p[0], ax = Math.abs(dx), dir = Math.sign(dx) || 1, y = i.y, contra = -k.vel[0] * dir;          // contra: rapidez con la que el cuerpo se está yendo al otro lado
   if (i.sp < 9 || contra > 2.4) return null;          // un balón flojo se toma con las dos manos, y yéndose al lado contrario no hay cómo lanzarse
   if (e === 'vuelo') { // lejos, por el aire y con tiempo de despegar. Si ni con la bonificación llega, tampoco finge
     if (via !== 'vuelo' || y < .62 || y > 2.35 || i.t < .26 || i.t > .85) return null; const L = alcanceVuelo(k, i.t, vuelo); return ax > L * .80 && ax < L * k.bono + .42 ? e : null; }

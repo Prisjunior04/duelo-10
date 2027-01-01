@@ -1,5 +1,5 @@
 // Pantalla de la tienda: categorías, filtros, rejilla de productos, vista previa y confirmación. La economía está en tienda.js.
-import { PRODUCTOS, CATEGORIAS, RAREZAS, ZONAS, enZona, producto } from './catalogo.js';
+import { ATAJADAS, PRODUCTOS, CATEGORIAS, RAREZAS, ZONAS, enZona, producto } from './catalogo.js';
 import { GRATIS, PREMIOS, REGALOS } from './precios.js';
 import { TEXTOS } from './anuncios.js';
 import { ARQUEROS } from './rivales.js';
@@ -7,7 +7,7 @@ import { carta, amplia, cartaDe } from './cartaUI.js';
 import { RAREZAS_CARTA } from './cartas.js';
 import { cuenta } from './interfaz.js';
 import { muestra, ajusta } from './mandos.js';
-import { ESPECIALES, BONO } from './especiales.js';
+import { ESPECIALES, bonoDe } from './especiales.js';
 const $ = i => document.getElementById(i), n = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.'), MO = '<i class="mo" aria-hidden="true"></i>', ESTADO = { disponible: 'Disponible', comprado: GRATIS.todo ? 'Gratis' : 'Comprado', equipado: 'Equipado' };
 const ERROR = { saldo: 'No te alcanzan las monedas', repetido: 'Ya lo tienes', precio: 'El precio cambió. Revísalo y confirma otra vez', guardar: 'No se pudo guardar en este navegador. No se cobró nada', falta: 'Todavía no lo tienes' };
 export class MenuTienda {
@@ -54,12 +54,12 @@ export class MenuTienda {
   ficha() {
     if (this.cat === 'cartas') return this.fichaCarta();
     const p = producto(this.id), T = this.t, e = T.estado(p.id), c = T.precio(p.id), lista = p.piezas && !T.tiene(p.id) && c < p.precio;
-    $('tiF').className = 'r' + p.rareza; $('tiF').innerHTML = `<div class="tiN"><span class="rar">${RAREZAS[p.rareza]}</span><span>${ESTADO[e]}</span></div><h3>${p.nombre}</h3>${ESPECIALES[p.clave] && p.cat === 'atajada' ? `<div class="bono"><b>+${Math.round((BONO - 1) * 100)} %</b><span>${ESPECIALES[p.clave].mejora}</span></div>` : ''}<p>${p.desc}</p>` + (p.piezas ? `<div class="pzs">${p.piezas.map(q => { const x = producto(q), t = T.tiene(q); return `<button data-id="${q}" class="${t ? 'si' : ''}" aria-label="${x.nombre}${t ? ', ya lo tienes' : ''}"><img src="${x.mini}" alt=""></button>`; }).join('')}</div>` : '')
+    $('tiF').className = 'r' + p.rareza; $('tiF').innerHTML = `<div class="tiN"><span class="rar">${RAREZAS[p.rareza]}</span><span>${ESTADO[e]}</span></div><h3>${p.nombre}</h3>${ESPECIALES[p.clave] && p.cat === 'atajada' ? `<div class="bono"><b>+${Math.round((bonoDe(e === 'equipado' ? ATAJADAS.filter(q => T.equipado(q)).length : 1) - 1) * 100)} %</b><span>${ESPECIALES[p.clave].mejora}</span></div>` : ''}<p>${p.desc}</p>` + (p.piezas ? `<div class="pzs">${p.piezas.map(q => { const x = producto(q), t = T.tiene(q); return `<button data-id="${q}" class="${t ? 'si' : ''}" aria-label="${x.nombre}${t ? ', ya lo tienes' : ''}"><img src="${x.mini}" alt=""></button>`; }).join('')}</div>` : '')
       + `<div class="dos">${p.cat === 'tarjeta' ? '<button class="sec" data-acc="grande">Ampliar</button>' : ''}${e === 'disponible' ? `<button class="pri" data-acc="compra">Comprar ${MO}${n(c)}${lista ? ` <s>${n(p.precio)}</s>` : ''}</button>` : e === 'comprado' ? '<button class="pri" data-acc="equipa">Equipar</button>' : p.gratis ? '<button class="sec" disabled>Equipado</button>' : p.cat === 'mandos' ? '<button class="sec" disabled>Equipado</button><button class="sec" data-acc="quita">Quitar</button>' : '<button class="sec" data-acc="quita">Quitar</button>'}</div>`;
   }
   accion(a) {
     if (a === 'grande') return void (this.cat === 'cartas' ? amplia(this.d, { marco: this.marcoDe(this.car) }) : amplia(cartaDe(this.m.yo), { marco: this.id }));
-    if (a === 'compra') return this.pregunta(); const r = this.t[a](this.id); if (!r.ok) return this.m.aviso(ERROR[r.error] || 'No se pudo hacer'); this.api.equipa(); this.m.aviso(producto(this.id).sitio === 'patada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Así le pegarás al balón en el suelo' : 'Vuelve la patada original' : producto(this.id).cat === 'atajada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Reemplaza a la especial que tenías' : 'Vuelven las atajadas originales' : a === 'equipa' ? 'Equipado. Lo verás en tu próximo partido' : 'Vuelve el diseño original');
+    if (a === 'compra') return this.pregunta(); const r = this.t[a](this.id); if (!r.ok) return this.m.aviso(ERROR[r.error] || 'No se pudo hacer'); this.api.equipa(); this.m.aviso(producto(this.id).sitio === 'patada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Así le pegarás al balón en el suelo' : 'Vuelve la patada original' : producto(this.id).cat === 'atajada' ? a === 'equipa' && !producto(this.id).gratis ? 'Equipada. Su +20 % se suma al de las demás' : 'Vuelven las atajadas originales' : a === 'equipa' ? 'Equipado. Lo verás en tu próximo partido' : 'Vuelve el diseño original');
   }
   dialogo(h) { $('tiD').firstElementChild.innerHTML = h; $('tiD').hidden = false; const b = $('tiD').querySelector('.pri,.sec'); if (b) b.focus({ preventScroll: true }); }
   /** devuelve true si había algo que cerrar */

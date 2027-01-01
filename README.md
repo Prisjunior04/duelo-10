@@ -19,7 +19,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 ### Atajadas especiales
 
-Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio, así que nunca se suman. `js/especiales.js` lee la jugada (lado, altura, velocidad, tiempo, postura) y decide si la equipada es la que pide el balón; si no, sale el gesto original. La bonificación (`BONO`, 1,2) solo cuenta mientras se ejecuta y el toque lo decide siempre el choque físico.
+Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y se pueden llevar las cuatro a la vez; cada una se pone y se quita por su cuenta. `js/especiales.js` lee la jugada (lado, altura, velocidad, tiempo, postura) y decide si la equipada es la que pide el balón; si no, sale el gesto original. Si dos sirven, sale la más urgente. La bonificación (`BONO`, 1,2) se suma: con dos puestas es +40 % y con las cuatro +80 % (`bonoDe`). Solo cuenta mientras se ejecuta y el toque lo decide siempre el choque físico.
 
 | Atajada | Cuándo sale | +20 % en |
 |---|---|---|
@@ -30,7 +30,7 @@ Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio,
 
     python blender/02_animaciones.py especiales      # poses en poses_especiales.py; después, 05_comprimir.py --archivo assets/tienda/modelos/especiales.glb
     node blender/tienda/mini_atajadas.cjs [url]      # miniaturas, dentro del juego
-    node pruebas/especiales.cjs jugadas|bono|tienda [url]
+    node pruebas/especiales.cjs jugadas|juntas|bono|tienda [url]
 
 ### Patadas
 

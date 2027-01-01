@@ -968,7 +968,7 @@ Equipar|Equip
 Quitar|Remove
 §, ya lo tienes|§, already owned
 No se pudo hacer|Couldn't do it
-Equipada. Reemplaza a la especial que tenías|Equipped. It replaces the special you had
+Equipada. Su +20 % se suma al de las demás|Equipped. Its +20% adds to the others
 Vuelven las atajadas originales|Back to the original saves
 Equipado. Lo verás en tu próximo partido|Equipped. You'll see it in your next match
 Vuelve el diseño original|Back to the original design

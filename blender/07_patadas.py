@@ -12,7 +12,7 @@ MODELOS = os.path.join(AQUI, '..', 'assets')
 CARGA, CONTACTO, FIN = 1.30, 2.25, 1.0          # segundos: pose de espera, golpe y lo que sigue después
 PEN = 1.75                                      # el golpe en la carrera de penalti
 MC = (-.080, .665)                              # dónde queda la punta del pie al golpear (x, adelante), respecto al arquero
-# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · zurda: le pega con la izquierda · planta: endereza cada apoyo · giro: grados que se gira la grabación, para llegar en diagonal y no tapar el balón · viva: (carrera, golpe, después) cuántas veces más rápido que en la grabación va cada parte, para quien se grabó despacio · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
+# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · zurda: le pega con la izquierda · planta: endereza cada apoyo · giro: grados que se gira la grabación, para llegar en diagonal y no tapar el balón · apoyo: (x, adelante, giro) donde pisa firme el pie de apoyo mientras golpea, si en la grabación patina o cruza las piernas · viva: (carrera, golpe, después) cuántas veces más rápido que en la grabación va cada parte, para quien se grabó despacio · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
 FAMILIAS = {
     'patada': dict(f='11_01.bvh', espera=1.10, tramo=.60, penal=1.75, sale=('models', 'patada')),
     'corta': dict(f='10_02.bvh', espera=1.25, tramo=.55, penal=1.55, sale=('tienda/modelos', 'patada_corta')),
@@ -111,8 +111,11 @@ def captura(F, tau, suave=0.):
         for s in 'lr':
           tb, cb, fb, bb = (f'{q}_{s}' for q in ('thigh', 'calf', 'foot', 'ball')); T = P[fb] + vec(COR[s][i]); bajo = suela(Dm, P, s)
           if bajo < 0 or AP[s][i] and bajo < .03: T.z -= bajo
+          fuera = 0          # la rodilla de apoyo mira al frente y no se mete en el camino de la otra
+          if s == 'l' and F.get('apoyo'):          # llega en el aire, pisa plano y quieto durante el golpe y sale hacia el paso siguiente
+              ax_, ay_, gi = F['apoyo']; w = float(np.interp(tau[i], [-.32, -.12, .16, .38], [0, 1, 1, 0])); w = w * w * (3 - 2 * w); fuera = w; pl = Matrix.Rotation(math.radians(gi), 3, 'Z'); Dm[fb] = Dm[fb].to_quaternion().slerp(pl.to_quaternion(), w).to_matrix(); T = T.lerp(Vector((ax_, -ay_, P0[bb].z)) - pl @ (P0[bb] - P0[fb]), w) + Vector((0, 0, .05 * 4 * w * (1 - w)))
           for _ in (0, 1):          # la segunda vuelta corrige lo que el tope del tobillo baja la punta
-            la, lc = (P0[cb] - P0[tb]).length, (P0[fb] - P0[cb]).length; d = T - P[tb]; L = min(d.length, (la + lc) * .997); d.normalize(); k0 = P[cb] - P[tb]; k0 -= d * k0.dot(d); po = k0 if k0.length > .02 else Dm['pelvis'] @ Vector((0, -1, 0)); po = (po - d * po.dot(d)).normalized(); ca = (la * la + L * L - lc * lc) / (2 * la * L); kj = P[tb] + d * (la * ca) + po * (la * math.sqrt(max(0, 1 - ca * ca))); fj = P[tb] + d * L
+            la, lc = (P0[cb] - P0[tb]).length, (P0[fb] - P0[cb]).length; d = T - P[tb]; L = min(d.length, (la + lc) * .997); d.normalize(); k0 = P[cb] - P[tb]; k0 -= d * k0.dot(d); po = k0 if k0.length > .02 else Dm['pelvis'] @ Vector((0, -1, 0)); po = po.normalized().lerp(Vector((.25, -1, 0)).normalized(), fuera); po = (po - d * po.dot(d)).normalized(); ca = (la * la + L * L - lc * lc) / (2 * la * L); kj = P[tb] + d * (la * ca) + po * (la * math.sqrt(max(0, 1 - ca * ca))); fj = P[tb] + d * L
             for b, h, v in ((tb, cb, kj - P[tb]), (cb, fb, fj - kj)): Dm[b] = (Dm[b] @ (P0[h] - P0[b])).rotation_difference(v).to_matrix() @ Dm[b]
             P[cb], P[fb] = kj, fj; bisagra(Dm, P, tb, cb, fb, Vector((0, -1, 0))); Dm[fb] = tobillo(Dm[cb], Dm[fb], 1 if s == 'l' else -1); P[bb] = fj + Dm[fb] @ (P0[bb] - P0[fb]); pit = math.degrees(-math.asin(max(-1, min(1, (Dm[fb] @ Vector((0, -1, 0))).z)))); Dm[bb] = Dm[fb] @ rot(-min(48, max(0, pit)) * float(np.clip((.10 - P[bb].z) / .06, 0, 1)), 0, 0)
             bajo = suela(Dm, P, s)
@@ -179,16 +182,17 @@ def baja_de(pose):
 _bake = bake; bake = lambda name, *a, **k: META.setdefault(name, {}); exec(open(os.path.join(AQUI, 'poses.py'), encoding='utf8').read()); bake = _bake
 def retrocede(meta):
     """claves del gesto de siempre hasta que se levanta y, desde ahí, cuatro pasos hasta la pose de espera `meta` = (rotación, posición)"""
+    # `ro`: yendo hacia la derecha las piernas se cruzan; cada pie rodea al que está apoyado en vez de atravesarlo
     Dm, P = meta; pie = lambda s: np.array([P[f'foot_{s}'].x, -P[f'foot_{s}'].y]); giro = lambda s: math.degrees(math.atan2((Dm[f'foot_{s}'] @ Vector((0, -1, 0))).x, -(Dm[f'foot_{s}'] @ Vector((0, -1, 0))).y)); hc = (P0['thigh_l'] + P0['thigh_r']) / 2; c = (P['thigh_l'] + P['thigh_r']) / 2; C = np.array([c.x, -c.y])
-    yaw = math.degrees(math.atan2((Dm['pelvis'] @ Vector((0, -1, 0))).x, -(Dm['pelvis'] @ Vector((0, -1, 0))).y)); L0, D0 = np.array([.18, -.02]), np.array([-.13, -.52]); L1, D1 = pie('l'), pie('r'); a, b = L0 + (L1 - L0) * .52, D0 + (D1 - D0) * .55; z = lambda v, h=.078: (float(v[0]), float(v[1]), h); med = lambda u, v, h=.17: z((u + v) / 2, h); cuerpo = lambda u, h: z(np.array([.04, -.22]) + (C - np.array([.04, -.22])) * u, h); g = lambda u: (13, 0, yaw * u)
+    yaw = math.degrees(math.atan2((Dm['pelvis'] @ Vector((0, -1, 0))).x, -(Dm['pelvis'] @ Vector((0, -1, 0))).y)); L0, D0 = np.array([.18, -.02]), np.array([-.13, -.52]); L1, D1 = pie('l'), pie('r'); a, b = L0 + (L1 - L0) * .52, D0 + (D1 - D0) * .55; ro = L1 - L0; ro = np.array([-ro[1], ro[0]]) / np.linalg.norm(ro) * (.24 if L1[0] < D0[0] else 0); z = lambda v, h=.078: (float(v[0]), float(v[1]), h); med = lambda u, v, h=.17: z((u + v) / 2, h); cuerpo = lambda u, h: z(np.array([.04, -.22]) + (C - np.array([.04, -.22])) * u, h); g = lambda u: (13, 0, yaw * u)
     br = dict(hl=(.36, .20, -.32), hr=(-.36, .22, -.32), fl=(.05, .75, -.4), fr=(-.05, .75, -.4), pl=(-.6, .3, -.7), pr2=(.6, .3, -.7), cl=.3, cr=.3)
     K = [k for k in _suelo(lambda u, v: v) if k[0] < .47] + [
         (.50, dict(pel=(.04, -.24, .78), pr=(22, 0, 0), sp=(22, 0, 0), nk=(-4, 0, 0), flw=z(L0, .10), far=(20, 8), frw=z(D0), fbr=(0, -14), **br)),
-        (.60, dict(pel=cuerpo(.18, .85), pr=g(.2), sp=(15, 0, 0), nk=(2, 0, 0), flw=med(L0, a), far=(22, 8))),
+        (.60, dict(pel=cuerpo(.18, .85), pr=g(.2), sp=(15, 0, 0), nk=(2, 0, 0), flw=med(L0 + ro, a + ro), far=(22, 8))),
         (.70, dict(pel=cuerpo(.36, .87), pr=g(.4), flw=z(a), far=(0, 10), frw=z(D0, .10), fbr=(24, -12), hl=(.37, .26, -.30), hr=(-.37, .14, -.32))),
-        (.80, dict(pel=cuerpo(.54, .87), pr=g(.6), frw=med(D0, b), fbr=(20, -8))),
+        (.80, dict(pel=cuerpo(.54, .87), pr=g(.6), frw=med(D0 - ro, b - ro), fbr=(20, -8))),
         (.90, dict(pel=cuerpo(.70, .87), pr=g(.8), frw=z(b), fbr=(0, giro('r') * .6), flw=z(a, .10), far=(24, giro('l') * .6), hl=(.37, .12, -.32), hr=(-.37, .26, -.30))),
-        (.99, dict(pel=cuerpo(.84, .875), pr=g(.9), flw=med(a, L1), far=(18, giro('l')))),
+        (.99, dict(pel=cuerpo(.84, .875), pr=g(.9), flw=med(a + ro, L1 + ro), far=(18, giro('l')))),
         (1.08, dict(pel=cuerpo(.94, .88), pr=g(1), flw=z(L1), far=(0, giro('l')), frw=z(b, .10), fbr=(22, giro('r')))),
         (1.17, dict(pel=cuerpo(.99, c.z), frw=med(b, D1, .15), fbr=(16, giro('r')))),
         (1.25, dict(pel=cuerpo(1, c.z), frw=z(D1, float(P['foot_r'].z)), fbr=(4, giro('r')))), (CARGA, {})]

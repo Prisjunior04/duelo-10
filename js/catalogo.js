@@ -178,7 +178,9 @@ const L = [
   ['pack_real', 'Royal Gold', 3, 'La colección de la corona, con oro de verdad en los detalles.', { piezas: ['kit_real', 'guante_real', 'bota_real', 'balon_oro', 'efecto_oro', 'tarjeta_real'] }]
 ];
 /** { id, cat, nombre, rareza 0..3, desc, precio, mini, sitio, gratis?, piezas? } · `sitio`: hueco que ocupa al equiparlo · `corte`: [altura, inclinación] desde donde el gorro tapa el pelo · `prensa`: [centro, medio ancho, inclinación, caída a los lados] de la franja que aplasta el pelo, en metros desde el hueso de la cabeza */
-export const PRODUCTOS = L.map(([id, nombre, rareza, desc, x = {}]) => { const cat = id.split('_')[0]; return { id, cat, clave: id.slice(cat.length + 1), nombre, rareza, desc, precio: x.gratis ? 0 : PRECIOS[id], mini: `assets/tienda/mini/${id}.webp`, sitio: cat === 'pack' ? null : x.sitio || cat, ...x }; });
+export const PRODUCTOS = L.map(([id, nombre, rareza, desc, x = {}]) => { const cat = id.split('_')[0]; return { id, cat, clave: id.slice(cat.length + 1), nombre, rareza, desc, precio: x.gratis ? 0 : PRECIOS[id], mini: `assets/tienda/mini/${id}.webp`, sitio: cat === 'pack' ? null : x.sitio || (cat === 'atajada' && !x.gratis ? id : cat), ...x }; });
 const IX = new Map(PRODUCTOS.map(p => [p.id, p]));
 export const producto = id => IX.get(id) || null;
+/** las atajadas especiales: cada una tiene su hueco y se llevan todas las que se quiera */
+export const ATAJADAS = PRODUCTOS.filter(p => p.sitio === p.id && p.cat === 'atajada').map(p => p.id);
 export const SITIOS = [...new Set(PRODUCTOS.map(p => p.sitio).filter(Boolean))];

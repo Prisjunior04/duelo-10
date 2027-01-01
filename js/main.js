@@ -12,7 +12,7 @@ import { Sonidos } from './sonidos.js';
 import { Controles } from './controles.js';
 import { Golpeo } from './golpeo.js';
 import { CAMS, vista, repeticion, derecha } from './camara.js';
-import { reaccion, ESPECIALES } from './especiales.js';
+import { reaccion, ESPECIALES, bonoDe } from './especiales.js';
 import { Cinta } from './repeticion.js';
 import { Red, Hexagonos } from './red.js';
 import { arquero, fisico, manos, perfil } from './rivales.js';
@@ -28,7 +28,7 @@ import { Practica } from './practica.js';
 import { Penales } from './penales.js';
 import { esEntreno, premia as premiaEntreno } from './entrenos.js';
 import { Tienda } from './tienda.js';
-import { SITIOS, producto } from './catalogo.js';
+import { ATAJADAS, SITIOS, producto } from './catalogo.js';
 import { Equipo, sueltas } from './equipo.js';
 import * as mandos from './mandos.js';
 import { Anuncios } from './anuncios.js';
@@ -89,7 +89,7 @@ async function load() {
 const puestos = () => { const o = Object.fromEntries(SITIOS.map(h => [h, tienda.puesto(h)])), v = G.vit && producto(G.vit.id); if (v && v.sitio) o[v.sitio] = v.gratis ? null : v.id; if (v && v.piezas) for (const q of v.piezas) o[producto(q).sitio] = q; return SITIOS.map(h => o[h]).filter(Boolean); }, recientes = [];
 /** pone lo que ya está cargado. Son mallas y texturas, que nunca tocan la física ni los atributos; la patada solo cambia el gesto; la única excepción es la atajada especial, que cambia el gesto y su bonificación mientras se ejecuta (especiales.js) */
 function viste() {
-  const L = puestos(), de = h => { const id = L.find(i => producto(i).sitio === h); return id ? equipo.ya(id) : null; }; A.ropa = A.ajeno ? null : equipo.viste(A, L); bolaE = de('balon'); estadioE = de('estadio'); fxE = L.find(i => producto(i).cat === 'efecto') || null; { const f = de('fest'); festE = f && f.clip; } { const e = de('atajada'); A.especial = A.ajeno || !e ? null : e.clave; } { const e = de('patada'); A.patada = A.ajeno || !e ? null : e.clip; } { const m = de('mandos'); mandos.viste(m && m.clave); }
+  const L = puestos(), de = h => { const id = L.find(i => producto(i).sitio === h); return id ? equipo.ya(id) : null; }; A.ropa = A.ajeno ? null : equipo.viste(A, L); bolaE = de('balon'); estadioE = de('estadio'); fxE = L.find(i => producto(i).cat === 'efecto') || null; { const f = de('fest'); festE = f && f.clip; } { const e = ATAJADAS.map(de).filter(Boolean).map(q => q.clave); A.especial = A.ajeno || !e.length ? null : e; A.bono = bonoDe(e.length); } { const e = de('patada'); A.patada = A.ajeno || !e ? null : e.clip; } { const m = de('mandos'); mandos.viste(m && m.clave); }
   if (bolaF !== bolaE) { bolaF = bolaE; G.foto = true; }          // el dibujo del balón que se golpea se rehace en el próximo fotograma, justo antes de pintar la escena
 }
 let turnoE = 0;

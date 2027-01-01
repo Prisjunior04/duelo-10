@@ -1,6 +1,6 @@
 // Monedas, inventario y equipamiento. No toca la página: se prueba con Node (pruebas/tienda.mjs).
 import { GRATIS, PREMIOS, REGALOS } from './precios.js';
-import { PRODUCTOS, SITIOS, producto } from './catalogo.js';
+import { ATAJADAS, PRODUCTOS, SITIOS, producto } from './catalogo.js';
 const CLAVE = 'tienda', VERSION = 1, PAGOS = 600;
 export const vacia = () => ({ v: VERSION, saldo: 0, tengo: [], puesto: {}, pagos: [] });
 const entero = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
@@ -8,7 +8,8 @@ const entero = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
 export function lee(txt) {
   let o; try { o = JSON.parse(txt); } catch (_) { return null; } if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const s = vacia(), lista = x => Array.isArray(x) ? x.filter(q => typeof q === 'string') : []; s.saldo = entero(o.saldo); s.tengo = [...new Set(lista(o.tengo))]; s.pagos = lista(o.pagos).slice(-PAGOS);          // lo comprado se conserva aunque esta versión no conozca el producto
-  for (const h of SITIOS) { const p = producto(o.puesto && o.puesto[h]); if (p && p.sitio === h && (GRATIS.todo || s.tengo.includes(p.id))) s.puesto[h] = p.id; }
+  const puesto = { ...(o.puesto && typeof o.puesto === 'object' ? o.puesto : {}) }; if (ATAJADAS.includes(puesto.atajada)) puesto[puesto.atajada] = puesto.atajada;          // antes las especiales compartían un solo hueco
+  for (const h of SITIOS) { const p = producto(puesto[h]); if (p && p.sitio === h && (GRATIS.todo || s.tengo.includes(p.id))) s.puesto[h] = p.id; }
   return s;
 }
 export class Tienda {
@@ -26,7 +27,7 @@ export class Tienda {
   tiene(id) { const p = producto(id); return !!p && (GRATIS.todo || !!p.gratis || (p.piezas ? p.piezas.every(q => this.tiene(q)) : this.s.tengo.includes(id))); }
   /** producto puesto en un hueco, o null si va el original */
   puesto(h) { return this.s.puesto[h] || null; }
-  equipado(id) { const p = producto(id); return !p ? false : p.gratis ? !this.puesto(p.sitio) : p.piezas ? this.tiene(id) && p.piezas.every(q => this.equipado(q)) : this.puesto(p.sitio) === id; }
+  equipado(id) { const p = producto(id); return !p ? false : p.gratis ? !this.puesto(p.sitio) && !(p.sitio === 'atajada' && ATAJADAS.some(h => this.puesto(h))) : p.piezas ? this.tiene(id) && p.piezas.every(q => this.equipado(q)) : this.puesto(p.sitio) === id; }
   estado(id) { return this.equipado(id) ? 'equipado' : this.tiene(id) ? 'comprado' : 'disponible'; }
   /** lo que falta por pagar. En un paquete se descuenta la parte de cada pieza que ya se tiene */
   precio(id) {
@@ -41,7 +42,7 @@ export class Tienda {
       const nuevas = (p.piezas || [id]).filter(q => !n.tengo.includes(q)); n.saldo -= c; n.tengo.push(...nuevas); if (p.cat === 'atajada') n.puesto[p.sitio] = id; return { precio: c, nuevas };
     });
   }
-  equipa(id) { const p = producto(id); return this.cambia(n => { if (!p || !this.tiene(id)) return { ok: false, error: 'falta' }; if (p.gratis) delete n.puesto[p.sitio]; else for (const q of p.piezas || [id]) n.puesto[producto(q).sitio] = q; return {}; }); }
+  equipa(id) { const p = producto(id); return this.cambia(n => { if (!p || !this.tiene(id)) return { ok: false, error: 'falta' }; if (p.gratis) for (const h of p.sitio === 'atajada' ? [p.sitio, ...ATAJADAS] : [p.sitio]) delete n.puesto[h]; else for (const q of p.piezas || [id]) n.puesto[producto(q).sitio] = q; return {}; }); }
   quita(id) { const p = producto(id); return this.cambia(n => { if (!p) return { ok: false, error: 'producto' }; for (const q of p.piezas || [id]) { const h = producto(q).sitio; if (n.puesto[h] === q) delete n.puesto[h]; } return {}; }); }
   pagado(clave) { return this.s.pagos.includes(clave); }
   /** paga una sola vez por `clave` */
