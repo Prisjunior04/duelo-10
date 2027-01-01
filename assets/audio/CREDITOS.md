@@ -1,6 +1,6 @@
 # Origen de los sonidos
 
-Todos son grabaciones o efectos publicados en Freesound con licencia **Creative Commons 0 (CC0 1.0)**: se pueden usar, modificar e incluir en el juego, también con fines comerciales, sin obligación de citar. Aun así, aquí está cada fuente. La licencia se comprobó en la página de cada sonido el 26 de diciembre de 2026.
+Salvo los indicados al final, todos son grabaciones o efectos publicados en Freesound con licencia **Creative Commons 0 (CC0 1.0)**: se pueden usar, modificar e incluir en el juego, también con fines comerciales, sin obligación de citar. Aun así, aquí está cada fuente. La licencia se comprobó en la página de cada sonido el 26 de diciembre de 2026.
 
 Los archivos se prepararon con `herramientas/audio.py` a partir de la versión de escucha en alta calidad (OGG) que ofrece Freesound: recorte, mezcla, filtros, nivel y codificación en MP3. Con una cuenta de Freesound se pueden descargar los originales sin comprimir y volver a generarlos.
 
@@ -58,3 +58,5 @@ Los archivos se prepararon con `herramientas/audio.py` a partir de la versión d
 | [878609](https://freesound.org/s/878609/) | Ta-Da Fanfare | Qvantor | victoria |
 
 Lluvia, viento y truenos (`lluvia`, `viento`, `trueno_1`, `trueno_2`): sintetizados para este juego con `herramientas/clima_audio.py`, sin grabaciones.
+
+`patada_seca` (la patada fuerte) **no es CC0**: sale de la grabación de pantalla `RPReplay_Final1798828010.mp4` que trajo el dueño del juego, de un video de un entrenamiento (golpe del segundo 0,32, con el ruido reducido). No consta el permiso del autor del video. Para volver a la versión libre basta con poner `patada_fuerte: { f: n('patada_fuerte', 2), v: 1 }` en `js/audio.js`; sus dos archivos siguen aquí.
