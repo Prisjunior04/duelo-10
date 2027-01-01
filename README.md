@@ -34,12 +34,12 @@ Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y se pueden llevar las 
 
 ### Patadas
 
-Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre, gratis; *Golpe seco*, *Paso firme*, *Salto y remate*, *Zurdazo*, *Con pausa* y *Zurda a la carrera* se compran en Atajadas y patadas por 900 monedas cada una y valen en el partido y en los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. *Zurdazo* y *Zurda a la carrera* le pegan con la izquierda: sus clips llevan `pie: 'l'` y el juego busca el balón con ese pie. Quien la lleva es zurdo (`Arquero.zurdo`): la volea sale en espejo (`zurdea` en `js/anim.js`) y camina con el balón junto al pie izquierdo. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea es la misma para todos (`volea.glb`): las manos sostienen el balón, lo sueltan y el empeine le pega de lado, a la derecha del cuerpo; por eso `fire` corrige la dirección para que cruce la línea donde apunta la flecha.
+Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre, gratis; *Golpe seco*, *Paso firme*, *Salto y remate*, *Zurdazo*, *Con pausa*, *Zurda a la carrera* y *Derechazo* se compran en Atajadas y patadas por 900 monedas cada una y valen en el partido y en los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. *Zurdazo* y *Zurda a la carrera* le pegan con la izquierda: sus clips llevan `pie: 'l'` y el juego busca el balón con ese pie. Quien la lleva es zurdo (`Arquero.zurdo`): la volea sale en espejo (`zurdea` en `js/anim.js`) y camina con el balón junto al pie izquierdo. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea es la misma para todos (`volea.glb`): las manos sostienen el balón, lo sueltan y el empeine le pega de lado, a la derecha del cuerpo; por eso `fire` corrige la dirección para que cruce la línea donde apunta la flecha.
 
     python blender/07_patadas.py                     # pasa las capturas de blender/captura al esqueleto y escribe patada.glb y patada_corta.glb
-    python blender/08_patadas_kinemiq.py [patada_zurda ...]  # patada_salto, patada_firme, patada_zurda, patada_pausa y patada_zancada .glb; después, 05_comprimir.py --archivo RUTA con cada uno
+    python blender/08_patadas_kinemiq.py [patada_zurda ...]  # patada_salto, patada_firme, patada_zurda, patada_pausa, patada_zancada y patada_derecha .glb; después, 05_comprimir.py --archivo RUTA con cada uno
     python blender/09_volea.py                       # volea.glb; después, 05_comprimir.py
-    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme patada_salto patada_zurda patada_pausa patada_zancada
+    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme patada_salto patada_zurda patada_pausa patada_zancada patada_derecha
 
 ### Cartas
 
@@ -52,7 +52,7 @@ Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una ca
 
 Un partido solo descarga lo equipado; en la tienda, cada modelo se pide al mirarlo y se liberan los que quedan atrás.
 
-Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`, los `*_pro.py`, los `*_elite.py` y `estadios_obras.py`), y los festejos, de `blender/02_animaciones.py -- tienda`, menos *Bailecito* y *A callar*, que vienen de KinemIQ: `blender/10_celebraciones_kinemiq.py`, después `05_comprimir.py --archivo assets/tienda/modelos/celebraciones_kinemiq.glb` y sus miniaturas con `mini_atajadas.cjs [url] fest_baile fest_silencio`. Los `.blend` están en `blender/blend/tienda/`.
+Los modelos, texturas y miniaturas de `assets/tienda/` salen de `blender/tienda/` (`balones.py`, `equipo.py`, `uniformes.py`, `accesorios.py`, `extras.py`, `originales.py`, los `*_pro.py`, los `*_elite.py` y `estadios_obras.py`), y los festejos, de `blender/02_animaciones.py -- tienda`, menos *Bailecito*, *A callar*, *Aquí mando yo* y *Ni me inmuto*, que vienen de KinemIQ: `blender/10_celebraciones_kinemiq.py`, después `05_comprimir.py --archivo assets/tienda/modelos/celebraciones_kinemiq.glb` y sus miniaturas con `mini_atajadas.cjs [url] fest_baile fest_silencio fest_aqui fest_calma`. Los `.blend` están en `blender/blend/tienda/`.
 
 ### Skins Pro
 

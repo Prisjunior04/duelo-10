@@ -13,11 +13,11 @@ export const PRECIOS = {
   // atajadas especiales
   atajada_vuelo: 3000, atajada_escorpion: 3000, atajada_mano: 3000, atajada_reflejos: 3000,
   // patadas con el balón en el suelo
-  patada_corta: 900, patada_firme: 900, patada_salto: 900, patada_zurda: 900, patada_pausa: 900, patada_zancada: 900,
+  patada_corta: 900, patada_firme: 900, patada_salto: 900, patada_zurda: 900, patada_pausa: 900, patada_zancada: 900, patada_derecha: 900,
   // tarjetas de jugador
   tarjeta_lava: 350, tarjeta_hielo: 350, tarjeta_cosmos: 450, tarjeta_real: 600,
   // celebraciones
-  fest_latido: 300, fest_muralla: 350, fest_reverencia: 450, fest_erupcion: 550, fest_orbita: 700, fest_baile: 600, fest_silencio: 600,
+  fest_latido: 300, fest_muralla: 350, fest_reverencia: 450, fest_erupcion: 550, fest_orbita: 700, fest_baile: 600, fest_silencio: 600, fest_aqui: 600, fest_calma: 600,
   // efectos de atajada
   efecto_escarcha: 450, efecto_llamas: 500, efecto_voltaje: 550, efecto_estelar: 650, efecto_oro: 750,
   // guayos

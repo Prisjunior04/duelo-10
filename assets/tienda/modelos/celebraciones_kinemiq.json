@@ -8,5 +8,15 @@
   "dur": 2.7,
   "loop": false,
   "fps": 60
+ },
+ "fest_aqui": {
+  "dur": 2.6167,
+  "loop": false,
+  "fps": 60
+ },
+ "fest_calma": {
+  "dur": 3.0667,
+  "loop": false,
+  "fps": 60
  }
 }

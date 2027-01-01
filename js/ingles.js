@@ -1361,6 +1361,10 @@ Bailecito|Little Dance
 Hombros, manos y cadera al ritmo de la tribuna.|Shoulders, hands and hips to the rhythm of the stands.
 A callar|Hush
 Un dedo en los labios y la mano en la oreja: no se oye a nadie.|A finger to the lips and a hand to the ear: not a sound to be heard.
+Aquí mando yo|My Turf
+Los dos índices al piso y la mirada abajo: esta cancha tiene dueño.|Both fingers to the ground, eyes down: this pitch has an owner.
+Ni me inmuto|Unfazed
+Da un paso al frente, se cruza de brazos y se queda mirando a la tribuna.|Steps forward, folds the arms and stares down the stands.
 Escarcha|Frost
 Copos y astillas alrededor del balón al atajar.|Flakes and shards around the ball when you save.
 Llamarada|Blaze
@@ -1448,6 +1452,8 @@ Con pausa|Slow walk-up
 Camina despacio hacia el balón, arma la pierna atrás y remata cruzado. Para penaltis y balones en el suelo. Solo cambia el gesto.|Walks slowly up to the ball, draws the leg back and strikes across it. For penalties and balls on the ground. Only the motion changes.
 Zurda a la carrera|Running left-footer
 Arranca de parado, alarga la zancada y fusila con la zurda. Te vuelve zurdo también en la volea. Solo cambia el gesto.|Takes off from a standstill, lengthens the stride and blasts it with the left. Makes you left-footed on volleys too. Only the motion changes.
+Derechazo|Right-foot strike
+Dos pasos en diagonal, clava el pie izquierdo y suelta la derecha. Para penaltis y balones en el suelo. Solo cambia el gesto.|Two diagonal steps, plants the left foot and lets fly with the right. For penalties and balls on the ground. Only the motion changes.
 Golpe seco|Snap shot
 Espera de frente, da dos pasos y remata con un latigazo de la pierna. Para penaltis y balones en el suelo. Solo cambia el gesto.|Waits square on, takes two steps and whips the leg through. For penalties and balls on the ground. Only the motion changes.
 Equipada. Así le pegarás al balón en el suelo|Equipped. This is how you'll strike a ball on the ground

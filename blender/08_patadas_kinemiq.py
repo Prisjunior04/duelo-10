@@ -1,5 +1,5 @@
 """Patadas de la tienda a partir de las animaciones que trajo el dueño del juego (blender/captura/*.json, ver ORIGEN.md).
-   python 08_patadas_kinemiq.py [patada_zurda ...]   -> assets/tienda/modelos: patada_salto.glb («Salto y remate»), patada_firme.glb («Paso firme»), patada_zurda.glb («Zurdazo»), patada_pausa.glb («Con pausa») y patada_zancada.glb («Zurda a la carrera»)
+   python 08_patadas_kinemiq.py [patada_zurda ...]   -> assets/tienda/modelos: patada_salto.glb («Salto y remate»), patada_firme.glb («Paso firme»), patada_zurda.glb («Zurdazo»), patada_pausa.glb («Con pausa»), patada_zancada.glb («Zurda a la carrera») y patada_derecha.glb («Derechazo»)
    Usa el mismo paso al esqueleto que 07_patadas.py y da los mismos clips: sirven en el partido y en los penaltis, con el golpe en el mismo instante y el pie en el mismo sitio."""
 import sys, os, json
 SOLO = sys.argv[1:]; AQUI = os.path.dirname(os.path.abspath(__file__)); _A, _B = open(os.path.join(AQUI, '07_patadas.py'), encoding='utf8').read().split('# ---------- las variantes del remate'); exec(_A)
@@ -73,6 +73,7 @@ FAMILIAS = {
     'patada_zurda': ZURDAZO,
     'patada_pausa': dict(f='pausa.json', planta=True, golpe=5.80, espera=1.30, tramo=.60, penal=2.55, sigue=.72, viva=(1.45, 1.95, 1.4), sale=('tienda/modelos', 'patada_pausa')),
     'patada_zancada': dict(f='dobles.json', parte=(3.3, 6.5), piso=[(5, .37), (5.42, .32), (5.67, .37), (5.85, .33), (6.1, .21)], zurda=True, apoyo=(.20, .62, 6, [-.30, -.12, .20, .42]), golpe=5.79, remate=(ZURDAZO, .02, .22), alto=([-.15, 0, .10, .25, .45, .53], [0, .04, .05, .01, -.05, -.07]), espera=1.35, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zancada')),
+    'patada_derecha': dict(f='trio.json', parte=(5.95, 8.6), planta=True, apoyo=(.18, .74, -3, [-.26, -.10, .30, .48]), golpe=7.765, alto=([-.30, -.08, .12, .45], [0, .06, .06, 0]), espera=.90, tramo=.60, penal=1.75, sigue=.72, sale=('tienda/modelos', 'patada_derecha')),
 }
 if SOLO: FAMILIAS = {k: v for k, v in FAMILIAS.items() if k in SOLO}
 if __name__ == '__main__' and not globals().get('SOLO_LEE'): exec('#' + _B)

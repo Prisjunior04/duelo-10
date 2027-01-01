@@ -13,3 +13,5 @@ Ninguno de los dos pone restricciones de uso, tampoco comercial. CMU pide este r
 `pausa.json`, `firme.json` y `salto.json` se grabaron despacio (el pie llegaba al balón a 5-7 m/s). `viva` en `blender/08_patadas_kinemiq.py` les devuelve la velocidad de un golpeo real (10-11 m/s) sin mover el instante ni el sitio del contacto.
 
 `dobles.json` (de `copy_A65611B1-945D-494F-926E-4255CD55962E.glb`) también es de KinemIQ y trae dos patadas seguidas. Solo se usa la segunda, desde 3,3 s, «Zurda a la carrera» (`parte` en `08_patadas_kinemiq.py`): el cuerpo rebotaba y giraba 90° tras el golpe, así que termina como «Zurdazo» (`remate`). La primera, con la derecha, se quitó del juego.
+
+`trio.json` (de `copy_79C708C1-F769-4AB4-8C0C-F71B39810DB3.glb`), también de KinemIQ, trae tres gestos seguidos: hasta 2,7 s la celebración «Aquí mando yo», hasta 5,8 s la celebración «Ni me inmuto» (`10_celebraciones_kinemiq.py`) y desde 5,95 s la patada «Derechazo» (`08_patadas_kinemiq.py`).
