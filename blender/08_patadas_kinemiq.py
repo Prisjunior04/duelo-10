@@ -1,8 +1,8 @@
 """Patadas de la tienda a partir de las animaciones que trajo el dueño del juego (blender/captura/*.json, ver ORIGEN.md).
-   python 08_patadas_kinemiq.py   -> assets/tienda/modelos/patada_salto.glb («Salto y remate») y patada_firme.glb («Paso firme»)
+   python 08_patadas_kinemiq.py [patada_zurda ...]   -> assets/tienda/modelos: patada_salto.glb («Salto y remate»), patada_firme.glb («Paso firme»), patada_zurda.glb («Zurdazo») y patada_pausa.glb («Con pausa»)
    Usa el mismo paso al esqueleto que 07_patadas.py y da los mismos clips: sirven en el partido y en los penaltis, con el golpe en el mismo instante y el pie en el mismo sitio."""
 import sys, os, json
-AQUI = os.path.dirname(os.path.abspath(__file__)); _A, _B = open(os.path.join(AQUI, '07_patadas.py'), encoding='utf8').read().split('# ---------- las variantes del remate'); exec(_A)
+SOLO = sys.argv[1:]; AQUI = os.path.dirname(os.path.abspath(__file__)); _A, _B = open(os.path.join(AQUI, '07_patadas.py'), encoding='utf8').read().split('# ---------- las variantes del remate'); exec(_A)
 NOMBRES = {j: b for b, j in HUESO.items()}; NOMBRES.update(LeftToeBase='ball_l', RightToeBase='ball_r', Head='Head');
 
 def lee(f, fps=120):
@@ -20,10 +20,21 @@ def lee(f, fps=120):
     M = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); g, x = [], []
     for j, b in NOMBRES.items():
         r = np.linalg.inv(np.array(H[ix[b]]['ibm']).reshape(4, 4).T); g.append(np.concatenate([(r[:3, :3] / np.linalg.norm(r[:3, :3], axis=0))[None], G[b]])); x.append(np.concatenate([r[None, :3, 3], X[b]]))
-    return {j: i for i, j in enumerate(NOMBRES)}, np.einsum('ij,ntjk,lk->ntil', M, np.stack(g, 1), M), np.einsum('ij,ntj->nti', M, np.stack(x, 1)), 1 / fps
+    G_, X_ = np.einsum('ij,ntjk,lk->ntil', M, np.stack(g, 1), M), np.einsum('ij,ntj->nti', M, np.stack(x, 1)); K = list(NOMBRES)
+    if ZURDA: S = np.array([-1., 1, 1]); o = [K.index(j.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')) for j in K]; G_, X_ = G_[:, o] * S[:, None] * S, X_[:, o] * S
+    return {j: i for i, j in enumerate(K)}, G_, X_, 1 / fps
+
+# todo el paso al esqueleto está hecho para una pierna derecha: la grabación de un zurdo entra vista en un espejo y el resultado se vuelve a girar
+ZURDA = False; _captura = captura
+def captura(F, tau, suave=0.):
+    global ZURDA
+    ZURDA = F.get('zurda', False); fr = _captura(F, tau, suave); fr = [espejo(*q) for q in fr] if ZURDA else fr; ZURDA = False; return fr
 
 FAMILIAS = {
     'patada_salto': dict(f='salto.json', golpe=3.965, espera=1.05, tramo=.60, penal=1.75, sigue=.55, sale=('tienda/modelos', 'patada_salto')),
     'patada_firme': dict(f='firme.json', espera=.80, tramo=.60, penal=1.75, sigue=.80, sale=('tienda/modelos', 'patada_firme')),
+    'patada_zurda': dict(f='zurda.json', zurda=True, giro=-20, golpe=2.53, espera=1.05, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zurda')),
+    'patada_pausa': dict(f='pausa.json', planta=True, golpe=5.80, espera=1.30, tramo=.60, penal=2.30, sigue=1.0, sale=('tienda/modelos', 'patada_pausa')),
 }
+if SOLO: FAMILIAS = {k: v for k, v in FAMILIAS.items() if k in SOLO}
 if __name__ == '__main__' and not globals().get('SOLO_LEE'): exec('#' + _B)

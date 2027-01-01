@@ -130,7 +130,9 @@ export class Arquero {
   cruce(ball) { const t = Math.min(.8, Math.hypot(ball.p[0] - this.p[0], ball.p[2] - this.p[2]) / 5), f = t * (1 - .1 * t); return [ball.p[0] + ball.v[0] * f, 0, ball.p[2] + ball.v[2] * f]; }
   // ---------- ataque ----------
   /** clip de cada golpe. Con el balón en el suelo depende de la patada comprada (`patada`) y de si es un penalti (`penal`: el balón ya está en su punto y se corre desde atrás). Todas ponen el pie en el mismo sitio y en el mismo instante: solo cambia el gesto */
-  clipDe(kind) { const n = TIROS[kind].clip; if (kind !== 'suelo') return this.C[n]; const f = this.patada && this.C[this.patada] ? this.patada : n; return this.C[this.penal ? f + '_penal' : f]; }
+  /** quien lleva una patada de zurda es zurdo: también en la volea y con el balón a los pies */
+  get zurdo() { const c = this.patada && this.C[this.patada]; return !!c && c.pie === 'l'; }
+  clipDe(kind) { const n = TIROS[kind].clip; if (kind !== 'suelo') return this.zurdo && this.C['z' + n] || this.C[n]; const f = this.patada && this.C[this.patada] ? this.patada : n; return this.C[this.penal ? f + '_penal' : f]; }
   /** empieza la preparación y se queda en la pose de carga hasta que se suelta el tiro. Con el balón a los pies ya está colocado: solo retrocede */
   startCharge(kind, ball) {
     if (kind === 'suelo' && this.state === 'subir' && this.vuelta) { this.carga = { kind, c: this.clip }; this.vuelta = null; this.state = 'carga'; this.rate = RETROCEDE; this.pw = 0; this.toque = null; this.aimY = undefined; this.tPrep = 0; return; }          // volvió a apuntar mientras regresaba
@@ -198,7 +200,7 @@ export class Arquero {
     let ap, op, libre = false; if (c) {
       ap = { l: apoyo(c, this.t, 'l'), r: apoyo(c, this.t, 'r') }; const vuela = this.diving && !ap.l && !ap.r, act = this.carga || this.shot, pega = act && act.c.contacto && this.t > act.c.contacto - .30 && this.t < act.c.contacto + .30; libre = this.diving || vuela;
       if (this.sube_ && this.t > c.desp) { const f = this.t - c.pico, y = f < 0 ? this.sube_ * Math.sin(Math.PI / 2 * (this.t - c.desp) / (c.pico - c.desp)) : Math.sign(this.sube_) * Math.max(0, Math.abs(this.sube_) - 4.9 * f * f); rig.mueve([0, y, 0]); }          // el salto alcanza la altura del balón: lo hace todo el cuerpo, no los brazos
-      op = { tumbado: this.state === 'suelo' || this.state === 'estirada' && this.t > c.cae + .06, lim: this.state === 'estirada' ? 9 : act ? .13 : .11, suelto: vuela, golpe: pega ? 'r' : null }; if (cu.cad) cu.cad = damp(cu.cad, 0, 12, dt);
+      op = { tumbado: this.state === 'suelo' || this.state === 'estirada' && this.t > c.cae + .06, lim: this.state === 'estirada' ? 9 : act ? .13 : .11, suelto: vuela, golpe: pega ? act.c.pie || 'r' : null }; if (cu.cad) cu.cad = damp(cu.cad, 0, 12, dt);
     } else { ap = this.paso.ap; op = { lim: this.paso.mv > .5 ? .30 : .075, zanc: this.paso.mv > .02 ? this.paso : null }; }
     const cae = this.state === 'suelo' || this.state === 'estirada' && this.t > c.cae; this.ch.antes(this, rig.dt, { aire: !!c && !ap.l && !ap.r && !cae, tumbado: cae });
     if (Math.abs(cu.cad) > .004) { const g = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)]; rig.turn('pelvis', g(cu.cad)); for (const [n, k] of [['spine_01', .33], ['spine_02', .37], ['spine_03', .30]]) rig.turn(n, g(-cu.cad * k)); }          // corre con la cadera hacia donde va y el pecho hacia el balón
@@ -298,14 +300,14 @@ export class Arquero {
     if (s.kind === 'volea' && !s.rel && t >= c.suelta) { // suelta el balón: cae libre hasta el pie
       s.rel = true; this.has = false; ball.free = true; this.cool = 2; ball.lastBy = this; const T = (c.contacto - c.suelta) / this.rate, foot = V.mad(this.wd(this.footAt(c)), this.lado(s.kind), -(R + .035)), v = V.mul(V.sub(foot, ball.p), 1 / T); v[1] += .5 * G * T; ball.shoot(ball.p.slice(), v, this.L([-3, 0, 0])); }
     if (!s.hit) { // el pie busca el balón en el último tramo y sale despedido en el instante del golpe
-      const u = smooth(c.contacto - .11, c.contacto - .01, t); if (u > 0) { const q = V.mad(ball.p, this.lado(s.kind), R + .035); q[1] = Math.max(.05, q[1]); this.rig.kick(q, u); }
-      if (t >= c.contacto) { s.hit = s.done = true; const f = this.rig.empeine(); this.gap = V.dist(f, ball.p) - R; if (V.dist(f, ball.p) < .45) this.fire(ball, ball.p.slice()); else { this.has = this.pies = false; ball.free = true; this.puesto = null; } } }
-    else if (t < c.contacto + .05) { const u = 1 - smooth(c.contacto, c.contacto + .05, t); if (u > 0 && s.last) this.rig.kick(s.last, u); }
-    if (!s.last && s.hit) s.last = this.rig.empeine();
+      const u = smooth(c.contacto - .11, c.contacto - .01, t); if (u > 0) { const q = V.mad(ball.p, this.lado(s.kind), R + .035); q[1] = Math.max(.05, q[1]); this.rig.kick(q, u, c.pie); }
+      if (t >= c.contacto) { s.hit = s.done = true; const f = this.rig.empeine(c.pie); this.gap = V.dist(f, ball.p) - R; if (V.dist(f, ball.p) < .45) this.fire(ball, ball.p.slice()); else { this.has = this.pies = false; ball.free = true; this.puesto = null; } } }
+    else if (t < c.contacto + .05) { const u = 1 - smooth(c.contacto, c.contacto + .05, t); if (u > 0 && s.last) this.rig.kick(s.last, u, c.pie); }
+    if (!s.last && s.hit) s.last = this.rig.empeine(c.pie);
   }
   /** balón a los pies: rueda por el césped delante del arquero y lo acompaña si camina */
   lleva(ball, dt) {
-    const T = this.wd(AL_PIE), a = ball.p, b = [damp(a[0], T[0], 13, dt), Math.max(R, damp(a[1], R, 18, dt)), damp(a[2], T[2], 13, dt)], d = [b[0] - a[0], 0, b[2] - a[2]], l = Math.hypot(d[0], d[2]); ball.p = b; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; if (l > 1e-5) ball.q = norm4(Q.mul(Q.axis([d[2] / l, 0, -d[0] / l], l / R), ball.q));
+    const T = this.wd(this.zurdo ? [-AL_PIE[0], AL_PIE[1], AL_PIE[2]] : AL_PIE), a = ball.p, b = [damp(a[0], T[0], 13, dt), Math.max(R, damp(a[1], R, 18, dt)), damp(a[2], T[2], 13, dt)], d = [b[0] - a[0], 0, b[2] - a[2]], l = Math.hypot(d[0], d[2]); ball.p = b; ball.v = [0, 0, 0]; ball.w = [0, 0, 0]; if (l > 1e-5) ball.q = norm4(Q.mul(Q.axis([d[2] / l, 0, -d[0] / l], l / R), ball.q));
     this.holdW = 0; this.ik.l = damp(this.ik.l, 0, 12, dt); this.ik.r = damp(this.ik.r, 0, 12, dt); this.B = null;
   }
   /** balón colocado en el suelo antes del remate */

@@ -1437,6 +1437,10 @@ Paso firme|Steady step
 Espera junto al balón, da un paso y le pega. Para penaltis y balones en el suelo. Solo cambia el gesto.|Waits by the ball, takes one step and strikes. For penalties and balls on the ground. Only the motion changes.
 Salto y remate|Leap and strike
 Llega de un salto junto al balón y remata con la pierna suelta. Para penaltis y balones en el suelo. Solo cambia el gesto.|Leaps in beside the ball and strikes with a loose leg. For penalties and balls on the ground. Only the motion changes.
+Zurdazo|Left-foot strike
+Llega trotando, clava el pie derecho y le pega con la zurda. Te vuelve zurdo también en la volea. Solo cambia el gesto.|Jogs in, plants the right foot and strikes with the left. Makes you left-footed on volleys too. Only the motion changes.
+Con pausa|Slow walk-up
+Camina despacio hacia el balón, arma la pierna atrás y remata cruzado. Para penaltis y balones en el suelo. Solo cambia el gesto.|Walks slowly up to the ball, draws the leg back and strikes across it. For penalties and balls on the ground. Only the motion changes.
 Golpe seco|Snap shot
 Espera de frente, da dos pasos y remata con un latigazo de la pierna. Para penaltis y balones en el suelo. Solo cambia el gesto.|Waits square on, takes two steps and whips the leg through. For penalties and balls on the ground. Only the motion changes.
 Equipada. Así le pegarás al balón en el suelo|Equipped. This is how you'll strike a ball on the ground

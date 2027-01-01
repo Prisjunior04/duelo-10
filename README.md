@@ -6,7 +6,7 @@ Juego 3D de arqueros con arcos enfrentados en un campo abierto de césped. Modos
 
 ## Tienda
 
-159 productos de pago y cuatro gratuitos (el balón, el uniforme, los controles y las atajadas originales). Todo es cosmético menos las cuatro atajadas especiales: lo demás no cambia la física, el tamaño del balón ni los atributos.
+163 productos de pago y cinco gratuitos (el balón, el uniforme, los controles, las atajadas y la patada originales). Todo es cosmético menos las cuatro atajadas especiales: lo demás no cambia la física, el tamaño del balón ni los atributos.
 
 | Archivo | Qué contiene |
 | --- | --- |
@@ -34,12 +34,12 @@ Cuatro gestos de 3.000 monedas. Se equipan al comprarlos y ocupan un solo sitio,
 
 ### Patadas
 
-Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre, gratis; *Golpe seco*, *Paso firme* y *Salto y remate* se compran en Atajadas y patadas por 900 monedas cada una y valen en el partido y en los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea es la misma para todos (`volea.glb`): las manos sostienen el balón, lo sueltan y el empeine le pega de lado, a la derecha del cuerpo; por eso `fire` corrige la dirección para que cruce la línea donde apunta la flecha.
+Con el balón en el suelo (penaltis y tiro raso del partido) se patea con una carrera completa grabada de una persona real. *Carrera larga* es la de siempre, gratis; *Golpe seco*, *Paso firme*, *Salto y remate*, *Zurdazo* y *Con pausa* se compran en Atajadas y patadas por 900 monedas cada una y valen en el partido y en los penaltis. Solo cambia el gesto: velocidad, instante del golpe y puntería son los mismos. *Zurdazo* le pega con la izquierda: sus clips llevan `pie: 'l'` y el juego busca el balón con ese pie. Quien la lleva es zurdo (`Arquero.zurdo`): la volea sale en espejo (`zurdea` en `js/anim.js`) y camina con el balón junto al pie izquierdo. Ocupan su propio sitio, así que se pueden llevar a la vez que una atajada especial. La volea es la misma para todos (`volea.glb`): las manos sostienen el balón, lo sueltan y el empeine le pega de lado, a la derecha del cuerpo; por eso `fire` corrige la dirección para que cruce la línea donde apunta la flecha.
 
     python blender/07_patadas.py                     # pasa las capturas de blender/captura al esqueleto y escribe patada.glb y patada_corta.glb
-    python blender/08_patadas_kinemiq.py             # patada_salto.glb y patada_firme.glb; después, 05_comprimir.py
+    python blender/08_patadas_kinemiq.py [patada_zurda ...]  # patada_salto, patada_firme, patada_zurda y patada_pausa .glb; después, 05_comprimir.py --archivo RUTA con cada uno
     python blender/09_volea.py                       # volea.glb; después, 05_comprimir.py
-    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme patada_salto
+    node blender/tienda/mini_atajadas.cjs [url] patada_original patada_corta patada_firme patada_salto patada_zurda patada_pausa
 
 ### Cartas
 

@@ -1,0 +1,61 @@
+{
+ "patada_zurda": {
+  "dur": 2.7833,
+  "loop": false,
+  "fps": 60,
+  "carga": 1.3,
+  "suelta": 0.34,
+  "contacto": 2.25,
+  "pie": "l"
+ },
+ "patada_zurda_f": {
+  "dur": 2.7833,
+  "loop": false,
+  "fps": 60,
+  "carga": 1.3,
+  "suelta": 0.34,
+  "contacto": 2.25,
+  "pie": "l"
+ },
+ "patada_zurda_abajo": {
+  "dur": 1.4833,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_zurda",
+  "desde": 1.3,
+  "pie": "l"
+ },
+ "patada_zurda_arriba": {
+  "dur": 1.4833,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_zurda",
+  "desde": 1.3,
+  "pie": "l"
+ },
+ "patada_zurda_int": {
+  "dur": 1.4833,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_zurda",
+  "desde": 1.3,
+  "pie": "l"
+ },
+ "patada_zurda_ext": {
+  "dur": 1.4833,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_zurda",
+  "desde": 1.3,
+  "pie": "l"
+ },
+ "patada_zurda_penal": {
+  "dur": 2.2833,
+  "loop": false,
+  "fps": 60,
+  "carga": 0.05,
+  "contacto": 1.75,
+  "base": "patada_zurda",
+  "pie": "l"
+ }
+}

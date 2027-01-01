@@ -151,6 +151,8 @@ const L = [
   ['patada_corta', 'Golpe seco', 2, 'Espera de frente, da dos pasos y remata con un latigazo de la pierna. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['patada_firme', 'Paso firme', 2, 'Espera junto al balón, da un paso y le pega. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['patada_salto', 'Salto y remate', 2, 'Llega de un salto junto al balón y remata con la pierna suelta. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
+  ['patada_zurda', 'Zurdazo', 2, 'Llega trotando, clava el pie derecho y le pega con la zurda. Te vuelve zurdo también en la volea. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
+  ['patada_pausa', 'Con pausa', 2, 'Camina despacio hacia el balón, arma la pierna atrás y remata cruzado. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['tarjeta_lava', 'Marco Volcánico', 1, 'Rocas partidas sobre un borde de lava.'],
   ['tarjeta_hielo', 'Marco Glacial', 1, 'Una corona de carámbanos.'],
   ['tarjeta_cosmos', 'Marco Orbital', 2, 'Neones, estrellas y un planeta en órbita.'],

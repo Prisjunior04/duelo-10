@@ -12,7 +12,7 @@ MODELOS = os.path.join(AQUI, '..', 'assets')
 CARGA, CONTACTO, FIN = 1.30, 2.25, 1.0          # segundos: pose de espera, golpe y lo que sigue después
 PEN = 1.75                                      # el golpe en la carrera de penalti
 MC = (-.080, .665)                              # dónde queda la punta del pie al golpear (x, adelante), respecto al arquero
-# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
+# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · zurda: le pega con la izquierda · planta: endereza cada apoyo · giro: grados que se gira la grabación, para llegar en diagonal y no tapar el balón · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
 FAMILIAS = {
     'patada': dict(f='11_01.bvh', espera=1.10, tramo=.60, penal=1.75, sale=('models', 'patada')),
     'corta': dict(f='10_02.bvh', espera=1.25, tramo=.55, penal=1.55, sale=('tienda/modelos', 'patada_corta')),
@@ -58,9 +58,12 @@ def bisagra(Dm, P, A, B, C, pole):
     else: p = ya
     Dm[A] = marco(d, p) @ marco(d1, pole).transposed(); c = d.cross((p - d * p.dot(d)).normalized()); Dm[B] = marco(f, c.cross(f)) @ marco(d2, pole).transposed()
 
+def espejo(Dm, P):
+    """la misma pose vista en un espejo: lo que hacía la izquierda lo hace la derecha"""
+    S = Matrix.Diagonal((-1, 1, 1)); o = lambda b: b[:-1] + ('r' if b[-1] == 'l' else 'l') if b[-2:] in ('_l', '_r') else b; return {b: S @ Dm[o(b)] @ S for b in Dm}, {b: S @ P[o(b)] for b in P}
 def captura(F, tau, suave=0.):
     """tau: instantes respecto al golpe, uno por fotograma. suave: 0 = como se grabó; más = el pie sigue menos arriba. Devuelve [(rotación mundial, posición) de cada hueso]"""
-    ix, G, X, dt = lee(os.path.join(AQUI, 'captura', F['f'])); T0, X0, G, X = G[0], X[0], G[1:], X[1:]; largo = lambda Q, a, b, c: np.linalg.norm(Q[a] - Q[b]) + np.linalg.norm(Q[b] - Q[c])
+    ix, G, X, dt = lee(os.path.join(AQUI, 'captura', F['f'])); T0, X0, G, X = G[0], X[0], G[1:], X[1:]; gz = RR.from_euler('z', F.get('giro', 0), degrees=True).as_matrix(); G, X = gz @ G, X @ gz.T; largo = lambda Q, a, b, c: np.linalg.norm(Q[a] - Q[b]) + np.linalg.norm(Q[b] - Q[c])
     e = largo(N0, 'thigh_r', 'calf_r', 'foot_r') / largo(X0, ix['RightUpLeg'], ix['RightLeg'], ix['RightFoot']); X, X0 = X * e, X0 * e; ic = int(np.linalg.norm(np.gradient(X[:, ix['RightToeBase']], dt, axis=0), axis=1).argmax()) if not F.get('golpe') else int(round(F['golpe'] / dt)); tt = np.clip(ic * dt + tau, 0, (len(X) - 1) * dt); n = len(tau); reloj = np.arange(len(X)) * dt
     def gira(j, sig):          # quita el temblor de los marcadores; la pierna que golpea se toca lo menos posible
         q = RR.from_matrix(G[:, j] @ T0[j].T).as_quat(); q *= np.cumprod(np.r_[1, np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1)])[:, None]; q = gaussian_filter1d(q, sig, axis=0, mode='nearest'); return Slerp(reloj, RR.from_quat(q))(tt).as_matrix()
@@ -76,12 +79,18 @@ def captura(F, tau, suave=0.):
     for s, L in (('l', 'Left'), ('r', 'Right')):          # apoyos y planta horizontal en los apoyos quietos
         t = pos(L + 'ToeBase', 2); d = np.gradient(tt) + 1e-9; v = np.linalg.norm(np.gradient(t, axis=0), axis=1) / d; va = np.linalg.norm(np.gradient(pos(L + 'Foot', 2), axis=0), axis=1) / d; AP[s] = (v < .55) & (t[:, 2] < np.percentile(X[:, ix[L + 'ToeBase'], 2], 3) + .05)
         q = np.where((va < .25) & AP[s])[0]; pit = np.degrees(np.arcsin(np.clip(-R[f'foot_{s}'][:, 2, 1], -1, 1))); R[f'foot_{s}'] = R[f'foot_{s}'] @ np.array(Matrix.Rotation(math.radians(np.median(pit[q]) if len(q) > 5 else 0), 3, 'X'))
+        if F.get('planta') and len(q) > 5:          # la grabación deja unos apoyos de puntillas y otros de talón: cada uno se endereza por separado y en el aire se pasa de uno a otro
+            c = [g for g in np.split(q, np.where(np.diff(q) > 3)[0] + 1) if len(g) > 2]; d = pit - np.median(pit[q]); R[f'foot_{s}'] = R[f'foot_{s}'] @ RR.from_euler('x', gaussian_filter1d(np.interp(np.arange(n), [k for g in c for k in (g[0], g[-1])], [v for g in c for v in [np.median(d[g])] * 2]), 3, mode='nearest')[:, None], degrees=True).as_matrix()
     fr = []
     for i in range(n):
         Dm, P = {'Root': Matrix.Identity(3)}, {'Root': P0['Root'].copy()}; Dm['pelvis'] = mat(R['pelvis'][i]); P['pelvis'] = vec(hip[i]) + Dm['pelvis'] @ (P0['pelvis'] - hc)
         for b in ORDER:
             if b not in P: a = PAR[b]; P[b] = P[a] + Dm[a] @ (P0[b] - P0[a]); Dm[b] = mat(R[b][i]) if b in R else Dm[a]
         fr.append((Dm, P))
+    if F.get('planta'):          # y el cuerpo baja o sube lo que quede entre la suela y el césped
+        k = [i for i in range(n) if AP['l'][i] or AP['r'][i]]; g = gaussian_filter1d(np.interp(np.arange(n), k, [min(suela(*fr[i], s) for s in 'lr' if AP[s][i]) for i in k]), 4, mode='nearest')
+        for (_, P), z in zip(fr, g):
+            for b in P: P[b] = P[b] - Vector((0, 0, float(z)))
     base = float(np.median([suela(*fr[i], s) for s in 'lr' for i in np.where(AP[s])[0]])); punta = np.array(fr[int(np.abs(tau).argmin())][1]['ball_r']); org = Vector((punta[0] - MC[0], punta[1] + MC[1], base)) if not F.get('centro') else Vector((*fr[0][1]['pelvis'][:2], base)); PB = {s: np.array([f[1][f'ball_{s}'][:] for f in fr]) for s in 'lr'}; COR = {}
     for s in 'lr':          # cada apoyo se queda en un solo sitio
         co, w, i = np.zeros((n, 3)), np.zeros(n), 0
@@ -192,23 +201,38 @@ def retrocede(meta):
         S.append(local(*solve(p)))
     return S
 
+def mundo(pose):
+    """lo contrario de `local`"""
+    q, p = pose; D, X = {'Root': Matrix.Identity(3)}, {'Root': P0['Root'].copy()}
+    for b in ORDER:
+        a = PAR[b]
+        if not a: D[b] = Matrix.Identity(3); X[b] = P0[b].copy(); continue
+        D[b] = D[a] @ R0[b] @ q[b].to_matrix() @ R0[b].transposed(); X[b] = X[a] + D[a] @ (P0[b] - P0[a]) + (R0[b] @ p if b == 'pelvis' else Vector())
+    return D, X
+ESPEJADAS = {}
+def vieja(n, zurda):
+    if not zurda: return VIEJAS[n]
+    if n not in ESPEJADAS: ESPEJADAS[n] = [local(*espejo(*mundo(p))) for p in VIEJAS[n]]
+    return ESPEJADAS[n]
+
 for fam, F in FAMILIAS.items():
-    fin = F.get('sigue', FIN); HECHOS = {}; rig.animation_data_create()
+    fin = F.get('sigue', FIN); Z = F.get('zurda'); pie = dict(pie='l') if Z else {}; HECHOS = {}; rig.animation_data_create()
     for tr in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(tr)
     # de la espera al golpe: arranca parado, los primeros pasos van más ligeros y la zancada final a su velocidad
     u = np.arange(int(round((CONTACTO - CARGA + fin) * 60)) + 1) / 60; lleg = CONTACTO - CARGA; g = PchipInterpolator([0, .06, lleg - F['tramo'], lleg, lleg + fin], [-F['espera'], -F['espera'] + .035, -F['tramo'], 0, fin]); tau = np.where(u > lleg - F['tramo'], u - lleg, g(u))
     fuerte = captura(F, tau); espera = local(*fuerte[0]); ini = retrocede(fuerte[0]); k0 = int(round((CARGA - .20) * 60))
     for i in range(k0, len(ini)): x = (i - k0) / (len(ini) - 1 - k0); ini[i] = mezcla(ini[i], espera, x * x * (3 - 2 * x))
-    f_ = ini + [local(*q) for q in fuerte[1:]]; s_ = ini + [local(*q) for q in captura(F, tau, .45)[1:]]; tiempos = dict(carga=CARGA, suelta=.34, contacto=CONTACTO); escribe(fam, s_, **tiempos); escribe(fam + '_f', f_, **tiempos)
+    f_ = ini + [local(*q) for q in fuerte[1:]]; s_ = ini + [local(*q) for q in captura(F, tau, .45)[1:]]; tiempos = dict(carga=CARGA, suelta=.34, contacto=CONTACTO, **pie); escribe(fam, s_, **tiempos); escribe(fam + '_f', f_, **tiempos)
     for v in ('abajo', 'arriba', 'int', 'ext'):          # la diferencia de la variante antigua, con el golpe en el mismo instante
-        A, B, L, PES = VIEJAS['tiro_suelo_f'], VIEJAS['tiro_suelo_' + v], [], []; k = int(round(CARGA * 60)); suma = lambda q, p, a, b, w: topa(({h: q[h] @ Quaternion().slerp(a[0][h].inverted() @ b[0][h], w) for h in ORDER}, p + (b[1] - a[1]) * w))
+        A, B, L, PES = vieja('tiro_suelo_f', Z), vieja('tiro_suelo_' + ({'int': 'ext', 'ext': 'int'}.get(v, v) if Z else v), Z), [], []; k = int(round(CARGA * 60)); suma = lambda q, p, a, b, w: topa(({h: q[h] @ Quaternion().slerp(a[0][h].inverted() @ b[0][h], w) for h in ORDER}, p + (b[1] - a[1]) * w))
         for i in range(k, len(f_)):
             t = i / 60 - CONTACTO; j = int(np.clip(round((1.42 + t - .90) * 60), 0, len(B) - 1)); a, b = A[j + 54], B[j]; w = float(np.clip((t + .5) / .2, 0, 1)); q, p = f_[i]; piso = min(-.012, baja_de(f_[i]) - .004); L.append((q, p, a, b))
             while w > 0 and baja_de(suma(q, p, a, b, w)) < piso: w = max(0, w - .08)          # donde la suma metería la bota en el césped, se suma menos
             PES.append(w)
         PES = gaussian_filter1d(minimum_filter1d(np.array(PES), 7), 1.5); L = [suma(*x, float(w)) for x, w in zip(L, PES)]; print(fam, v, 'peso al golpear', round(float(PES[int(round((CONTACTO - CARGA) * 60))]), 2), 'mínimo', round(float(PES[30:].min()), 2))
-        escribe(f'{fam}_{v}', L, de=fam, desde=CARGA)
-    tau = np.arange(int(round((PEN + fin) * 60)) + 1) / 60 - PEN; esc = np.clip(tau, -F['penal'], None); escribe(fam + '_penal', [local(*q) for q in captura(F, esc)], carga=.05, contacto=PEN, base=fam)
+        escribe(f'{fam}_{v}', L, de=fam, desde=CARGA, **pie)
+    tau = np.arange(int(round((PEN + fin) * 60)) + 1) / 60 - PEN; esc = np.clip(tau, -F['penal'], None) if F['penal'] <= PEN else PchipInterpolator([-PEN, -F['tramo'], 0, fin], [-F['penal'], -F['tramo'], 0, fin])(tau);          # una carrera más larga que el hueco: los primeros pasos van más ligeros
+    escribe(fam + '_penal', [local(*q) for q in captura(F, esc)], carga=.05, contacto=PEN, base=fam, **pie)
     d, a = F['sale']; json.dump(HECHOS, open(os.path.join(MODELOS, d, a + '.json'), 'w'), indent=1); ocultos = [o for o in bpy.data.objects if o.type == 'MESH']
     for ob in ocultos: bpy.data.objects.remove(ob)
     bpy.context.scene.render.fps = 60; bpy.ops.export_scene.gltf(filepath=os.path.join(MODELOS, d, a + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True); print(fam, HECHOS)

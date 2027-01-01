@@ -11,7 +11,7 @@ export const PRECIOS = {
   // atajadas especiales
   atajada_vuelo: 3000, atajada_escorpion: 3000, atajada_mano: 3000, atajada_reflejos: 3000,
   // patadas con el balón en el suelo
-  patada_corta: 900, patada_firme: 900, patada_salto: 900,
+  patada_corta: 900, patada_firme: 900, patada_salto: 900, patada_zurda: 900, patada_pausa: 900,
   // tarjetas de jugador
   tarjeta_lava: 350, tarjeta_hielo: 350, tarjeta_cosmos: 450, tarjeta_real: 600,
   // celebraciones

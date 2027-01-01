@@ -1,6 +1,6 @@
 // Carga bajo demanda de lo que se compra en la tienda y lo adapta al motor: mallas con el esqueleto del juego, texturas, clips y escenarios. Un partido solo descarga lo equipado.
 import { parseGLB } from './glb.js';
-import { buildClips, measure, repartePeso, HUESOS, GIROS } from './anim.js';
+import { buildClips, measure, zurdea, repartePeso, HUESOS, GIROS } from './anim.js';
 import { invert } from './render.js';
 import { M, V } from './mates.js';
 import { producto } from './catalogo.js';
@@ -28,7 +28,7 @@ export class Equipo {
     if (cat === 'efecto') return { tex: [RX.texture(await foto('destello_' + clave))] };
     if (cat === 'estadio') { const gente = clave === 'nova', [g, b, h] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), gente && trae(`modelos/${id}.bin`, 'arrayBuffer'), gente && foto('hinchas')]), e = { mallas: g.meshes.map(RX.mesh), tex: [], tema: TEMAS[clave] }; if (gente) { const t = RX.texture(h), o = RX.hinchada(b); e.hinchas = { ...o, tex: t }; e.tex = [t]; e.suelta = o; } return e; }          // solo Arena Nova tiene tribunas con público
     if (cat === 'fest') { if (!this.clips[id]) { const [g, meta] = await Promise.all([trae('modelos/celebraciones.glb', 'arrayBuffer').then(parseGLB), trae('modelos/celebraciones.json', 'json')]); if (!this.clips[id]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip: id }; }
-    if (p.sitio === 'patada') { const clip = id === 'patada_corta' ? 'corta' : id, hay = clip + '_penal'; if (!this.clips[hay]) { const [g, meta] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), trae(`modelos/${id}.json`, 'json')]); if (!this.clips[hay]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip }; }
+    if (p.sitio === 'patada') { const clip = id === 'patada_corta' ? 'corta' : id, hay = clip + '_penal'; if (!this.clips[hay]) { const [g, meta] = await Promise.all([trae(`modelos/${id}.glb`, 'arrayBuffer').then(parseGLB), trae(`modelos/${id}.json`, 'json')]); if (!this.clips[hay]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; if (C[clip].pie === 'l') Object.assign(C, zurdea(this.skin, this.clips)); Object.assign(this.clips, C); } } return { clip }; }
     if (cat === 'atajada') { const { clip } = ESPECIALES[clave]; if (!this.clips[clip]) { const [g, meta] = await Promise.all([trae('modelos/especiales.glb', 'arrayBuffer').then(parseGLB), trae('modelos/especiales.json', 'json')]); if (!this.clips[clip]) { const C = buildClips(g, meta, this.skin); measure(this.skin, C); delete C.carrera; Object.assign(this.clips, C); } } return { clip, clave }; }
     if (cat === 'mandos') return { clave, img: await Promise.all(TIRAS.map(async t => { const i = await foto(`${clave}_${t}`, 'mandos'); if (i.decode) await i.decode().catch(() => {}); return i; })) };          // se guardan las imágenes para que el navegador no las suelte en mitad del partido
     return {};          // los marcos de carta se dibujan en cartaUI.js: no descargan nada
