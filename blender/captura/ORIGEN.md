@@ -11,3 +11,5 @@ Ninguno de los dos pone restricciones de uso, tampoco comercial. CMU pide este r
 `festejos.json` (de `copy_27B21A35-7FB2-4FBA-80B8-ACBF30EF4303.glb`) viene del mismo sitio y trae dos celebraciones seguidas: hasta 4,7 s «Bailecito» y desde 5 s «A callar». Las separa `10_celebraciones_kinemiq.py`.
 
 `pausa.json`, `firme.json` y `salto.json` se grabaron despacio (el pie llegaba al balón a 5-7 m/s). `viva` en `blender/08_patadas_kinemiq.py` les devuelve la velocidad de un golpeo real (10-11 m/s) sin mover el instante ni el sitio del contacto.
+
+`dobles.json` (de `copy_A65611B1-945D-494F-926E-4255CD55962E.glb`) también es de KinemIQ y trae dos patadas seguidas: hasta 2,9 s «Latigazo», con la derecha, y desde 3,3 s «Zurda a la carrera». Las separa `parte` en `08_patadas_kinemiq.py`. En la primera el cuerpo se enreda entre 0,15 y 1,2 s (`salta`) y el pie derecho se hundía 20 cm en el suelo al armar la pierna (`alza`).

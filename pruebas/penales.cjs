@@ -1,4 +1,4 @@
-// Tandas de penaltis completas en el juego real, sin dibujar: siempre terminan, el cuerpo no da saltos, el pie llega al balón y cada dificultad da un resultado razonable.  node pruebas/penales.cjs [url] [dificultad 0..2] [tandas] [patada: original|corta|firme|salto|zurda|pausa] [semilla] [quieto|mueve]
+// Tandas de penaltis completas en el juego real, sin dibujar: siempre terminan, el cuerpo no da saltos, el pie llega al balón y cada dificultad da un resultado razonable.  node pruebas/penales.cjs [url] [dificultad 0..2] [tandas] [patada: original|corta|firme|salto|zurda|pausa|latigo|zancada] [semilla] [quieto|mueve]
 const { chromium } = require('playwright'), assert = require('assert'), [, , url = 'http://localhost:8000', dif = '1', N = '14', pat = 'original', sem = '7', anda = 'quieto'] = process.argv;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 320, height: 200 } }), errs = []; require('./conprecios.cjs')(p); p.on('pageerror', e => errs.push(String(e.stack || e)));

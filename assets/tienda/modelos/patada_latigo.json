@@ -1,0 +1,54 @@
+{
+ "patada_latigo": {
+  "dur": 2.8667,
+  "loop": false,
+  "fps": 60,
+  "carga": 1.3,
+  "suelta": 0.34,
+  "contacto": 2.25
+ },
+ "patada_latigo_f": {
+  "dur": 2.8667,
+  "loop": false,
+  "fps": 60,
+  "carga": 1.3,
+  "suelta": 0.34,
+  "contacto": 2.25
+ },
+ "patada_latigo_abajo": {
+  "dur": 1.5667,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_latigo",
+  "desde": 1.3
+ },
+ "patada_latigo_arriba": {
+  "dur": 1.5667,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_latigo",
+  "desde": 1.3
+ },
+ "patada_latigo_int": {
+  "dur": 1.5667,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_latigo",
+  "desde": 1.3
+ },
+ "patada_latigo_ext": {
+  "dur": 1.5667,
+  "loop": false,
+  "fps": 60,
+  "de": "patada_latigo",
+  "desde": 1.3
+ },
+ "patada_latigo_penal": {
+  "dur": 2.3667,
+  "loop": false,
+  "fps": 60,
+  "carga": 0.05,
+  "contacto": 1.75,
+  "base": "patada_latigo"
+ }
+}

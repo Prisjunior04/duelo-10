@@ -30,10 +30,10 @@ function muestra(o, k, v, dt, X) {
 }
 /** vista previa de una patada en la tienda: la carrera completa con el balón en el césped, y vuelve caminando a su sitio */
 function patea(o, k, v, dt, X) {
-  const c = k.C[v.patea + '_penal'], yaw = v.yaw, g = k.guion, casa = [0, 0, 0], lleva = (q, s) => { for (const e of [k.outA, k.out, k.mix]) { e.p[0] += q[0] * s; e.p[2] += q[1] * s; } }; X.balon = null; if (!c) return;
-  if (o.sig !== v.patea) { o.sig = v.patea; o.fase = 'espera'; o.tE = .4; o.desde = [k.C[v.patea + '_penal'].pel[0], k.C[v.patea + '_penal'].pel[2]]; const d = k.L([o.desde[0], 0, o.desde[1]]); k.p = [d[0], 0, d[2]]; } g.yaw = yaw; const ini = k.L([o.desde[0], 0, o.desde[1]]);
-  if (o.fase === 'espera' && (o.tE -= dt) <= 0) { o.fase = 'gesto'; k.p = casa.slice(); lleva(o.desde, 1); k.actua(v.patea + '_penal', { yaw, fade: .25 }); }
-  else if (o.fase === 'gesto' && g.t >= c.dur - .05) { const q = [k.out.p[0], k.out.p[2]], d = k.L([q[0], 0, q[1]]); k.p = V.add(k.p, d); lleva(q, -1); o.fase = 'vuelve'; k.actua('atras', { yaw, fade: .3 }); }
+  const c = k.C[v.patea + '_penal'], yaw = v.yaw, g = k.guion, casa = [0, 0, 0], lleva = (q, s) => { for (const e of [k.outA, k.out, k.mix]) { e.p[0] += q[0] * s; e.p[2] += q[1] * s; } }, pon = p => { if (k.raizA) { k.raizA[0] += p[0] - k.p[0]; k.raizA[1] += p[2] - k.p[2]; } k.p = p; }; X.balon = null; if (!c) return;          // `pon`: cambia el origen sin que el cuerpo lo tome por una carrera
+  if (o.sig !== v.patea) { o.sig = v.patea; k.yaw = yaw; o.fase = 'espera'; o.tE = .4; o.desde = [k.C[v.patea + '_penal'].pel[0], k.C[v.patea + '_penal'].pel[2]]; const d = k.L([o.desde[0], 0, o.desde[1]]); pon([d[0], 0, d[2]]); k.cu.reinicia(); } g.yaw = yaw; const ini = k.L([o.desde[0], 0, o.desde[1]]);
+  if (o.fase === 'espera' && (o.tE -= dt) <= 0) { o.fase = 'gesto'; pon(casa.slice()); lleva(o.desde, 1); k.actua(v.patea + '_penal', { yaw, fade: .25 }); }
+  else if (o.fase === 'gesto' && g.t >= c.dur - .05) { const q = [k.out.p[0], k.out.p[2]], d = k.L([q[0], 0, q[1]]); pon(V.add(k.p, d)); lleva(q, -1); o.fase = 'vuelve'; k.actua('atras', { yaw, fade: .3 }); }
   if (o.fase === 'vuelve') { const dx = ini[0] - k.p[0], dz = ini[2] - k.p[2], l = Math.hypot(dx, dz); if (l > .08) { const s = Math.min(2.2, l * 4 + .2); k.actua('atras', { yaw, fade: .3, v: [dx / l * s, dz / l * s] }); } else { o.fase = 'espera'; o.tE = .9; k.actua('espera', { yaw, fade: .35 }); } }
   const p = V.add(casa, k.L([c.mc[0], 0, c.mc[2] + .165])), t = o.fase === 'gesto' ? k.guion.t - c.contacto : o.fase === 'espera' ? -1 : 9; if (t < 0) { X.balon = [p[0], .11, p[2]]; X.giro = 0; } else if (t < .8) { const d = k.L([0, 0, 1]); X.balon = [p[0] + d[0] * t * 15, .11 + t * 3.4 - 4.9 * t * t * .6, p[2] + d[2] * t * 15]; X.giro = t * 16; }
   const P = k.rig.X[k.rig.ix.pelvis]; o.cx = damp(o.cx, P[0] * .75, 7, dt);
