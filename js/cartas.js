@@ -21,7 +21,8 @@ export const rarezaDe = v => RAREZAS_CARTA.reduce((r, q, i) => v >= q[2] ? i : r
 export const FICHAS = {
   condor: { pais: ['cl', 'Chile'], club: ['CU', 'Cumbre FC'] }, jaguar: { pais: ['co', 'Colombia'], club: ['AS', 'Atlético Selva'] }, bufalo: { pais: ['de', 'Alemania'], club: ['ST', 'Stahlberg 04'] }, halcon: { pais: ['it', 'Italia'], club: ['VF', 'Valferro'] },
   lince: { pais: ['pe', 'Perú'], club: ['RN', 'Rayo Norte'] }, cobra: { pais: ['es', 'España'], club: ['MA', 'Marisma CF'] }, ciclon: { pais: ['ar', 'Argentina'], club: ['BV', 'Bahía Viento'] }, titan: { pais: ['gh', 'Ghana'], club: ['EN', 'Estrella Negra'] },
-  lobo: { pais: ['no', 'Noruega'], club: ['FN', 'Fiordo Norte'] }
+  lobo: { pais: ['no', 'Noruega'], club: ['FN', 'Fiordo Norte'] }, guepardo: { pais: ['sn', 'Senegal'], club: ['CB', 'Costa Baobab'] }, dragon: { pais: ['jp', 'Japón'], club: ['PS', 'Puerto Sakura'] }, alce: { pais: ['bg', 'Bulgaria'], club: ['MG', 'Monte Gris'] },
+  bisonte: { pais: ['ng', 'Nigeria'], club: ['RU', 'Ríos Unidos'] }, grulla: { pais: ['th', 'Tailandia'], club: ['RE', 'Río Esmeralda'] }, buho: { pais: ['cz', 'Chequia'], club: ['BA', 'Bosque Alto'] }
 };
 /** carta de un arquero. `st`: sus atributos de carrera · `ficha`: rival de la carrera, con nombre propio y sin nacionalidad ni club conocidos */
 export function cartaDe(id, { st, ficha } = {}) {

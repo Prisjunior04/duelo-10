@@ -124,6 +124,20 @@ def kit_texture(path, K, J, W=2048, Hh=1024):
         d = ((z - hip) / .070 + .55 * np.sin(x * 17 + (z - hip) * 6)) % 1; lv = ss(hip + .50, hip - .02, z); mix(torso * ss(.06, -.06, np.abs(d - .5) * 2 - lv * .95), dark, .85); mix(torso * ss(.05, .02, np.abs(np.abs(d - .5) * 2 - lv * .95)) * (lv > .1), acc, .45)
     elif patron == 'colmillos':          # dientes afilados que suben desde la cintura
         d = np.abs(((x / .085) % 1) - .5) * 2; h = hip + .11 + .11 * d * (.75 + .5 * ((np.floor(x / .085) % 2) == 0)); mix(ss(h + e_, h - e_, z) * torso, dark, .92); mix(ss(.006, .003, np.abs(z - h - .014)) * torso, acc, .9)
+    elif patron == 'rayo':          # relámpago cruzado
+        t = (z - hip) / .13; d = x * np.where(front, 1, -1) + .03 - .26 * (z - hip - .25) + .055 * (np.abs((t % 1) - .5) * 4 - 1); w_ = .030; mix(torso * ss(e_, -e_, np.abs(d) - w_), dark, .95); mix(torso * ss(.005, .003, np.abs(np.abs(d) - w_ - .011)), dark, .6)
+    elif patron == 'llamas':          # lenguas de fuego desde la cintura
+        for k, (al, co_, op) in enumerate(((.27, dark, .55), (.17, dark, .95))): h = hip + al * (.55 + .30 * np.sin(x * 46 + k * 2 + (z - hip) * 9) + .22 * np.sin(x * 97 + k * 3.1 - (z - hip) * 7)); mix(ss(h + e_, h - e_, z) * torso, co_, op)
+        mix(ss(.005, .003, np.abs(z - h - .010)) * torso, acc, .9)
+    elif patron == 'mitades':          # media camiseta de cada color con filo
+        d = x * np.where(front, 1, -1) + .05 * (z - hip - .3); mix(torso * ss(-e_, e_, d), dark, .93); mix(torso * ss(.007, .005, np.abs(d)), acc)
+    elif patron == 'cuernos':          # cornamenta que abraza el pecho
+        for k, c in enumerate((.02, .075)): d = z - (hip + c + 9.5 * ax ** 2); mix(torso * ss(e_, -e_, np.abs(d) - (.020 - .007 * k) * np.clip(1.25 - ax / .22, .1, 1)), dark, .95)
+        mix(torso * ss(hip + .02, hip - .04, z), dark, .9)
+    elif patron == 'alas':          # plumas que se abren desde el centro
+        r_ = np.hypot(ax - .0, (z - hip + .05) * .9); an = np.arctan2(z - hip + .05, ax + 1e-4); q = (an / .17) % 1; fl = r_ - .30 - .05 * np.sin(q * np.pi); mix(torso * ss(e_, -e_, fl), dark, .55 + .35 * ss(.30, .10, r_)); mix(torso * ss(e_, -e_, fl) * ss(.10, .04, np.minimum(q, 1 - q)), acc, .55)
+    elif patron == 'puntos':          # trama de puntos que crece hacia abajo
+        s1 = .026; ro = np.floor(z / s1); d = np.hypot((x / s1 + (ro % 2) * .5) % 1 - .5, z / s1 - ro - .5); mix(torso * ss(.05, -.05, d - .62 * ss(hip + .30, hip - .04, z)), acc, .92)
     elif patron == 'chevron':          # galones en el pecho
         d = z - (hip + .27) - ax * .75
         for k in range(4): mix(torso * ss(e_, -e_, np.abs(d - k * .058) - .017 + .003 * k), acc if k == 1 else dark, .95)

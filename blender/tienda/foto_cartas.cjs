@@ -3,7 +3,8 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 /** arquero: [clip, instante, giro, altura del centro, alto que abarca la foto (m)] */
 const V = JSON.parse(process.argv[4] || 'null') || {
   condor: ['desafio', 1, -.35, 1.30, 1.02], jaguar: ['fest_muralla', .8, .3, 1.30, 1.02], bufalo: ['saludo', .9, 0, 1.31, 1.04], halcon: ['fest_reverencia', .6, 0, 1.28, 1.08, -.10],
-  lince: ['reflejos_izq', .16, -.1, 1.50, 1.22, .10], cobra: ['fest_latido', .9, .2, 1.33, 1.02], ciclon: ['celebrar', 1, 0, 1.24, 1.05, .04], titan: ['firme', 1.5, -.3, 1.33, 1.02], lobo: ['desafio', 1, .3, 1.30, 1.02]
+  lince: ['reflejos_izq', .16, -.1, 1.50, 1.22, .10], cobra: ['fest_latido', .9, .2, 1.33, 1.02], ciclon: ['celebrar', 1, 0, 1.24, 1.05, .04], titan: ['firme', 1.5, -.3, 1.33, 1.02], lobo: ['desafio', 1, .3, 1.30, 1.02],
+  guepardo: ['fest_muralla', .8, .3, 1.30, 1.02], dragon: ['firme', 1.5, .3, 1.33, 1.02], alce: ['saludo', .9, 0, 1.31, 1.04], bisonte: ['desafio', 1, -.35, 1.30, 1.02], grulla: ['fest_latido', .9, .2, 1.33, 1.02], buho: ['firme', 1.5, -.3, 1.33, 1.02]
 };
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 420, height: 480 }, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log(e.stack));

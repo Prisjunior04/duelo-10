@@ -637,6 +637,9 @@ POR|GK
 Colombia|Colombia
 Alemania|Germany
 Noruega|Norway
+Japón|Japan
+Tailandia|Thailand
+Chequia|Czechia
 Italia|Italy
 Perú|Peru
 España|Spain
@@ -730,6 +733,12 @@ La pelota se le dobla a ras del suelo|Bends the ball along the ground
 Comba y velocidad|Curve and speed
 El campeón vigente|The reigning champion
 Huele el tiro antes de que salga|Smells the shot before it leaves
+Se estira y ya está al otro lado|One stretch and already on the other side
+Cada tiro, al milímetro|Every shot, to the millimetre
+Un muro con muchos partidos encima|A wall with many matches behind him
+Si arranca, no hay quien lo frene|Once he charges, nobody stops him
+Curvas suaves que engañan a cualquiera|Soft curves that fool anyone
+No se le escapa ningún detalle|Never misses a detail
 Sol de frente: sombras largas hacia ti|Sun in your eyes: long shadows towards you
 Noche: se juega con los focos|Night: playing under the lights
 Viento: apunta un poco en contra|Wind: aim slightly against it

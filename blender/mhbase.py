@@ -22,9 +22,11 @@ def add_target(V, name, w):
         i, x, y, z = l.split()[:4]; V[int(i)] += np.array([float(x), float(y), float(z)]) * w
 
 class Human:
-    def __init__(s, african=0.0, muscle=0.45, extra=()):
+    def __init__(s, african=0.0, muscle=0.45, extra=(), asian=0.0, edad=0.0):
+        """edad: 0 joven, 1 anciano"""
         V, s.VT, s.F = load_obj()
-        add_target(V, 'caucasian-male-young', 1 - african); add_target(V, 'african-male-young', african)
+        for raza, w in (('caucasian', 1 - african - asian), ('african', african), ('asian', asian)):
+            add_target(V, raza + '-male-young', w * (1 - edad)); add_target(V, raza + '-male-old', w * edad)
         for k, w in (('averagemuscle', 1 - muscle), ('maxmuscle', muscle)):
             add_target(V, f'universal-male-young-{k}-averageweight', w)
             add_target(V, f'male-young-{k}-averageweight-maxheight', w * .35)

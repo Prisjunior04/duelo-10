@@ -31,6 +31,18 @@ KEEPERS = {
  # con piel fotográfica CC0 de MakeHuman (`foto`, en base_cc0/pieles); `skin` es su color medio
  'arquero_lobo': dict(african=0., extra=[('head-oval', .8), ('chin-bones-incr', .7), ('chin-prominent-incr', .5)], skin=(206, 158, 134), hair=(44, 30, 22), pelo='rapado', barba=.62, ceja=.85, foto='joven_clara', tinte=(.90, .87, .85),
      kit=dict(base=(120, 204, 240), dark=(14, 30, 60), acc=(255, 255, 255), num='16', name='LOBO', patron='colmillos'), glove=((.95, .97, .98), (.10, .42, .66)), boot=((.94, .96, .98), (.08, .34, .60))),
+ 'arquero_guepardo': dict(african=1., extra=[('head-oval', .6), ('chin-bones-incr', .3)], skin=(90, 57, 41), hair=(14, 11, 10), pelo='rizado', barba=.25, ceja=.8, foto='joven_oscura', tinte=(1.15, 1.12, 1.10),
+     kit=dict(base=(104, 184, 24), dark=(16, 44, 34), acc=(250, 255, 236), num='23', name='GUEPARDO', patron='rayo'), glove=((.94, .97, .92), (.24, .52, .06)), boot=((.62, .92, .18), (.05, .10, .08))),
+ 'arquero_dragon': dict(african=0., asian=1., extra=[('head-oval', .5), ('chin-prominent-incr', .3)], skin=(208, 167, 141), hair=(16, 14, 14), pelo='corto', barba=.06, ceja=.85, foto='joven_asiatica', tinte=(.93, .90, .87),
+     kit=dict(base=(206, 28, 40), dark=(66, 6, 18), acc=(255, 206, 92), num='8', name='DRAGÓN', patron='llamas'), glove=((.97, .95, .92), (.66, .05, .09)), boot=((.80, .08, .12), (.95, .72, .26))),
+ 'arquero_alce': dict(african=0., edad=.42, extra=[('head-square', .6), ('chin-width-incr', .5)], skin=(215, 173, 144), hair=(104, 96, 90), pelo='rapado', barba=.95, ceja=.75, foto='madura_clara', tinte=(.89, .86, .84),
+     kit=dict(base=(118, 128, 146), dark=(38, 43, 54), acc=(255, 128, 40), num='40', name='ALCE', patron='mitades'), glove=((.16, .17, .20), (.92, .42, .08)), boot=((.16, .17, .20), (.95, .45, .10))),
+ 'arquero_bisonte': dict(african=1., edad=.40, extra=[('head-square', .7), ('chin-width-incr', .5), ('chin-prominent-incr', .3)], skin=(103, 65, 44), hair=(30, 27, 26), pelo='calvo', barba=.70, ceja=.8, foto='madura_oscura', tinte=(1.08, 1.05, 1.03),
+     kit=dict(base=(222, 158, 36), dark=(62, 32, 14), acc=(255, 244, 220), num='5', name='BISONTE', patron='cuernos'), glove=((.96, .93, .86), (.55, .30, .06)), boot=((.24, .13, .06), (.90, .66, .18))),
+ 'arquero_grulla': dict(african=0., asian=1., edad=.38, extra=[('head-rectangular', .6), ('chin-bones-incr', .3)], skin=(218, 175, 145), hair=(62, 58, 56), pelo='corto', barba=.35, ceja=.8, foto='madura_asiatica', tinte=(.88, .84, .80),
+     kit=dict(base=(10, 132, 92), dark=(4, 44, 40), acc=(255, 216, 120), num='3', name='GRULLA', patron='alas'), glove=((.95, .96, .92), (.03, .40, .28)), boot=((.95, .82, .42), (.02, .22, .18))),
+ 'arquero_buho': dict(african=0., extra=[('head-rectangular', .6), ('chin-width-incr', .3)], skin=(208, 167, 139), hair=(150, 78, 36), pelo='corto', barba=.55, ceja=.8, foto='joven_clara2', tinte=(.97, .93, .90),
+     kit=dict(base=(44, 48, 122), dark=(14, 14, 46), acc=(255, 156, 126), num='21', name='BÚHO', patron='puntos'), glove=((.96, .93, .93), (.95, .42, .32)), boot=((.98, .56, .45), (.08, .08, .22))),
 }
 
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -162,7 +174,7 @@ def drape(bm, H, faces, pin, grow=.05, frames=36, gap=.004):
 
 def make(name, C):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    H = Human(C['african'], .5, C['extra']); J = {b: Vector(H.j(b)) for b in H.names}; T = {b: Vector(H.j(b, 'tail')) for b in H.names}
+    H = Human(C['african'], .5, C['extra'], C.get('asian', 0), C.get('edad', 0)); J = {b: Vector(H.j(b)) for b in H.names}; T = {b: Vector(H.j(b, 'tail')) for b in H.names}
     ix = lambda *p: [i for i, n in enumerate(H.names) if n.startswith(p)]
     body, tights = H.F['body'], H.F['helper-tights']; V = H.V
     ARM = ix('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'); LEG = ix('thigh', 'calf', 'foot', 'ball')

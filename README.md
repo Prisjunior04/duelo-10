@@ -367,7 +367,7 @@ Las `.cjs` usan Playwright.
 
 ## Origen de los recursos
 
-- La anatomía base y el esqueleto vienen de MakeHuman (CC0, licencia en `blender/base_cc0/`). La piel de Lobo también: `blender/base_cc0/pieles/ORIGEN.md`. Ropa, guantes, botas, pelo, texturas y animaciones son propios.
+- La anatomía base y el esqueleto vienen de MakeHuman (CC0, licencia en `blender/base_cc0/`). Las pieles de Lobo, Guepardo, Dragón, Alce, Bisonte, Grulla y Búho también: `blender/base_cc0/pieles/ORIGEN.md`. Ropa, guantes, botas, pelo, texturas y animaciones son propios.
 - Las dos patadas con el balón en el suelo parten de capturas de movimiento de la base de datos de Carnegie Mellon (mocap.cs.cmu.edu), de uso libre también comercial; detalles en `blender/captura/ORIGEN.md`.
 - La malla del arco se calcula en el navegador, sin archivos externos.
 - Los sonidos son de Freesound, todos CC0: autores y enlaces en `assets/audio/CREDITOS.md`.
