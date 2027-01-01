@@ -63,7 +63,9 @@ def sube(A, z): return piernas(dict(A[0]), {b: p + Vector((0, 0, z if b != 'Root
 # `carrera` y `remate`: (patada de la que se toman, desde, hasta[, segundos que se adelanta]) lo que a la grabación le falta antes o después del golpe. Los segundos son de juego y dicen cuándo se pasa de una a otra
 _sola = captura
 def captura(F, tau, suave=0.):
-    fr = _sola(F, tau, suave); R = compas(F)[0]; x = np.linspace(-4, 3, 7001); u = np.interp(tau, R(x), x)
+    fr = _sola(F, tau, suave)
+    if not any(k in F for k in ('carrera', 'remate', 'alto')): return fr
+    R = compas(F)[0]; x = np.linspace(-4, 3, 7001); u = np.interp(tau, R(x), x)
     for k in ('carrera', 'remate'):
         if k not in F: continue
         O, a, b, *antes = F[k]; otra = _sola(O, compas(O)[0](u + (antes[0] if antes else 0)), suave); w = np.clip((u - a) / (b - a), 0, 1); w = w * w * (3 - 2 * w)
