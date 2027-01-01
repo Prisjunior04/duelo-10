@@ -31,10 +31,10 @@ def captura(F, tau, suave=0.):
     ZURDA = F.get('zurda', False); fr = _captura(F, tau, suave); fr = [espejo(*q) for q in fr] if ZURDA else fr; ZURDA = False; return fr
 
 FAMILIAS = {
-    'patada_salto': dict(f='salto.json', golpe=3.965, espera=1.05, tramo=.60, penal=1.75, sigue=.55, sale=('tienda/modelos', 'patada_salto')),
-    'patada_firme': dict(f='firme.json', espera=.80, tramo=.60, penal=1.75, sigue=.80, sale=('tienda/modelos', 'patada_firme')),
+    'patada_salto': dict(f='salto.json', golpe=3.965, espera=1.05, tramo=.60, penal=1.95, sigue=.55, viva=(1.15, 1.5, 1.1), sale=('tienda/modelos', 'patada_salto')),
+    'patada_firme': dict(f='firme.json', espera=.80, tramo=.60, penal=2.0, sigue=.66, viva=(1.25, 2.0, 1.35), sale=('tienda/modelos', 'patada_firme')),
     'patada_zurda': dict(f='zurda.json', zurda=True, giro=-20, golpe=2.53, espera=1.05, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zurda')),
-    'patada_pausa': dict(f='pausa.json', planta=True, golpe=5.80, espera=1.30, tramo=.60, penal=2.30, sigue=1.0, sale=('tienda/modelos', 'patada_pausa')),
+    'patada_pausa': dict(f='pausa.json', planta=True, golpe=5.80, espera=1.30, tramo=.60, penal=2.55, sigue=.72, viva=(1.45, 1.95, 1.4), sale=('tienda/modelos', 'patada_pausa')),
 }
 if SOLO: FAMILIAS = {k: v for k, v in FAMILIAS.items() if k in SOLO}
 if __name__ == '__main__' and not globals().get('SOLO_LEE'): exec('#' + _B)

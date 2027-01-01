@@ -337,6 +337,7 @@ Con el juego servido en `http://localhost:8000`:
 - `node pruebas/decisivo.cjs`: juega semifinal y final completas, con celebración, copa y mejor jugada.
 - `node pruebas/saque.cjs`: cuánto tarda en volver al juego un balón lento entre las líneas.
 - `node pruebas/partido.cjs [url] [segundos] [semilla] [hz]`: juega un partido sin dibujar y mide en cada fotograma largo de los huesos, topes, pies que patinan y saltos.
+- `node pruebas/calidad.cjs [url] [segundos] [semilla] [hz] [patada]`: en un partido, balón metido en el cuerpo, tirones (cambio de velocidad en un solo fotograma) y temblor. Con `DETALLE="tirón pelvis"` lista cada caso.
 - `node pruebas/choques.cjs [url] [postes|travesano|caidas|solidos|azar|transiciones|balon|red ...]`: los dos arqueros se lanzan, saltan, caen y corren contra porterías y banderines, y el balón contra postes, travesaño y malla. Mide cuánto se mete cada hueso en un tubo, tirones de la cadera, topes, largo de los huesos, partes bajo el césped y atascos.
 - `node pruebas/atajadas.cjs [url] [tiros] [semilla] [dificultad] [especial]`: tiros rasos, medios y altos, al centro y a la esquina, a tres potencias; cuenta cuántos atrapa, rechaza o encaja.
 - `node pruebas/publico.mjs`: nadie dentro del campo ni tapando los arcos, gente por copa, variedad y reparto repetible. No necesita navegador.

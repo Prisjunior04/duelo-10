@@ -31,7 +31,7 @@ const PARTES = [['pelvis', 'spine_03', .145, .30, 't'], ['spine_03', 'neck_01', 
 export class Choque {
   constructor() { this.partes = PARTES.map(p => ({ ...p, A: [0, 0, 0], B: [0, 0, 0], a0: null, b0: null })); this.tronco = this.partes.filter(p => p.t === 't'); this.extr = {}; for (const q of ['al', 'ar', 'pl', 'pr']) this.extr[q] = this.partes.filter(p => p.t + p.s === q); this.reinicia(); }
   /** oy, vy: altura que el choque le quita o le da al salto · giro, w: inclinación del cuerpo y su velocidad angular · kv: impulso en el suelo · toca: cuánto hace del último contacto · n: hacia dónde empujaba · golpe: aturdimiento 0..1 */
-  reinicia() { this.oy = this.vy = 0; this.giro = [0, 0, 0, 1]; this.w = [0, 0, 0]; this.kv = [0, 0]; this.toca = 9; this.n = [0, 0, 0]; this.golpe = this.enc = 0; this.sono = 9; this.lista = []; for (const p of this.partes) { p.a0 = null; p.n = null; } }
+  reinicia() { this.oy = this.vy = 0; this.giro = [0, 0, 0, 1]; this.w = [0, 0, 0]; this.kv = [0, 0]; this.toca = 9; this.n = [0, 0, 0]; this.golpe = this.enc = 0; this.sono = 9; this.lista = []; this.muros = []; for (const p of this.partes) { p.a0 = null; p.n = null; } }
   punto(r, n) { const i = r.ix[n]; if (i !== undefined) return r.X[i]; const s = n.slice(-1); return n === 'coronilla' ? V.add(r.X[r.ix.head], Q.rot(r.D('head'), [0, .10, .015])) : n[0] === 'd' ? V.mad(r.X[r.ix['hand_' + s]], r.palmF(s), .15) : V.add(r.X[r.ix['ball_' + s]], Q.rot(r.D('foot_' + s), [0, 0, .055])); }
   lee(r, L) { for (const p of L) { p.A = this.punto(r, p.a); p.B = this.punto(r, p.b); } }
   /** contacto de una parte con un sólido: { n, f (hondura), p, u } o null. Si entre el fotograma anterior y este lo cruzó, vale el lado por el que llegó */
@@ -52,8 +52,9 @@ export class Choque {
   }
   /** impulso en un contacto: rebote, roce y giro alrededor del centro de masa. Devuelve la rapidez con la que llegó */
   impulso(k, c, v, e, tope) {
+    const h = Math.hypot(c.n[0], c.n[2]), andando = k.state === 'mover'; let roza = 1; if (andando && h > .3) { const q = [c.n[0] / h, 0, c.n[2] / h], m = this.muros.find(m => V.dot(m.n, q) > .8); roza = m ? .08 : 1; if (m) { m.t = .16; m.n = V.norm(V.lerp(m.n, q, .25)); } else this.muros.push({ n: q, t: .16 }); }          // se recuerda contra qué se apoya: seguir andando contra lo mismo no es un golpe nuevo en cada fotograma
     const n = c.n, vn = V.dot(v, n); if (vn >= 0) return 0; const r = V.sub(c.p, this.c), x = d => { const q = V.cross(r, d); return 1 / MASA + V.dot(V.cross(this.I(q), r), d); }, vt = V.mad(v, n, -vn), t = V.len(vt); let J = -(1 + e) * vn / x(n); if (tope !== undefined) J = Math.min(J, tope); let P = V.mul(n, J); if (t > .05) { const d = V.mul(vt, -1 / t); P = V.mad(P, d, Math.min(ROCE * J, t / x(d))); }
-    const dv = V.mul(P, 1 / MASA), dw = this.I(V.cross(r, P)); this.reparte(k, dv); for (let i = 0; i < 3; i++) this.w[i] = clamp(this.w[i] + dw[i] * (i === 1 ? .8 : .55), -4.5, 4.5); return -vn;
+    const dv = V.mul(P, 1 / MASA), dw = this.I(V.cross(r, P)); this.reparte(k, dv); for (let i = 0; i < 3; i++) this.w[i] = clamp(this.w[i] + dw[i] * roza * (i === 1 ? .8 : .55), -4.5, 4.5); return -vn;
   }
   /** el impulso va a quien lleva el movimiento ahora: la carrera, el vuelo o, en los demás gestos, un empujón que el roce con el césped frena */
   reparte(k, dv) {
@@ -64,7 +65,7 @@ export class Choque {
   // ---------- ciclo ----------
   /** antes de resolver: el cuerpo lleva el giro y la altura que le dejaron los choques anteriores, y los músculos los van corrigiendo */
   antes(k, dt, { aire, tumbado }) {
-    const r = k.rig; this.corr = [0, 0, 0]; this.toca += dt; this.sono += dt; this.golpe = Math.max(0, this.golpe - dt * (this.toca < .1 ? 0 : 1.7)); for (const p of this.partes) { if (p.n) { for (const i in p.n) if (!p.usa || !p.usa[i]) delete p.n[i]; } p.usa = null; }
+    const r = k.rig; this.corr = [0, 0, 0]; this.toca += dt; this.sono += dt; this.muros = this.muros.filter(m => (m.t -= dt) > 0); this.golpe = Math.max(0, this.golpe - dt * (this.toca < .1 ? 0 : 1.7)); for (const p of this.partes) { if (p.n) { for (const i in p.n) if (!p.usa || !p.usa[i]) delete p.n[i]; } p.usa = null; }
     const L = k.st.solidos || (k.st.solidos = solidos(k.st)); this.lista = L.filter(S => S.caja[0][0] < k.p[0] + 2.6 && S.caja[0][1] > k.p[0] - 2.6 && S.caja[2][0] < k.p[2] + 2.6 && S.caja[2][1] > k.p[2] - 2.6); this.lista.forEach(S => S.k ??= L.indexOf(S));
     // altura
     if (Math.abs(this.oy) + Math.abs(this.vy) > 1e-4) { const w = aire ? 3 : 11; this.vy += (-w * w * this.oy - 2 * w * this.vy) * Math.min(dt, .03); this.oy = clamp(this.oy + this.vy * dt, -.5, .25); r.mueve([0, this.oy, 0]); }

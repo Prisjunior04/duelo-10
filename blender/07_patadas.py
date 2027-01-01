@@ -12,7 +12,7 @@ MODELOS = os.path.join(AQUI, '..', 'assets')
 CARGA, CONTACTO, FIN = 1.30, 2.25, 1.0          # segundos: pose de espera, golpe y lo que sigue después
 PEN = 1.75                                      # el golpe en la carrera de penalti
 MC = (-.080, .665)                              # dónde queda la punta del pie al golpear (x, adelante), respecto al arquero
-# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · zurda: le pega con la izquierda · planta: endereza cada apoyo · giro: grados que se gira la grabación, para llegar en diagonal y no tapar el balón · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
+# archivo · espera: segundos antes del golpe en que está quieto y listo · tramo: hasta cuándo (antes del golpe) van acelerados los primeros pasos · penal: desde cuándo se usa la carrera completa · sigue: lo que dura el gesto después (si falta, FIN) · zurda: le pega con la izquierda · planta: endereza cada apoyo · giro: grados que se gira la grabación, para llegar en diagonal y no tapar el balón · viva: (carrera, golpe, después) cuántas veces más rápido que en la grabación va cada parte, para quien se grabó despacio · golpe: segundo de la grabación en que el pie llega al balón (si falta, el de mayor velocidad)
 FAMILIAS = {
     'patada': dict(f='11_01.bvh', espera=1.10, tramo=.60, penal=1.75, sale=('models', 'patada')),
     'corta': dict(f='10_02.bvh', espera=1.25, tramo=.55, penal=1.55, sale=('tienda/modelos', 'patada_corta')),
@@ -209,6 +209,10 @@ def mundo(pose):
         if not a: D[b] = Matrix.Identity(3); X[b] = P0[b].copy(); continue
         D[b] = D[a] @ R0[b] @ q[b].to_matrix() @ R0[b].transposed(); X[b] = X[a] + D[a] @ (P0[b] - P0[a]) + (R0[b] @ p if b == 'pelvis' else Vector())
     return D, X
+def compas(F):
+    """de segundos de juego a segundos de la grabación, los dos contados desde el golpe, y al revés"""
+    a, b, c = F.get('viva', (1, 1, 1)); x = np.linspace(-4, 3, 7001); v = PchipInterpolator([-4, -.55, -.20, .06, .40, 3], [a, a, b, b, c, c])(x); y = np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2 * np.diff(x))]); y -= np.interp(0, x, y)
+    return (lambda t: np.interp(t, x, y)), (lambda t: float(np.interp(t, y, x)))
 ESPEJADAS = {}
 def vieja(n, zurda):
     if not zurda: return VIEJAS[n]
@@ -216,10 +220,10 @@ def vieja(n, zurda):
     return ESPEJADAS[n]
 
 for fam, F in FAMILIAS.items():
-    fin = F.get('sigue', FIN); Z = F.get('zurda'); pie = dict(pie='l') if Z else {}; HECHOS = {}; rig.animation_data_create()
+    R, Ri = compas(F); F = dict(F, espera=-Ri(-F['espera']), penal=-Ri(-F['penal'])); fin = F.get('sigue', FIN); Z = F.get('zurda'); pie = dict(pie='l') if Z else {}; HECHOS = {}; rig.animation_data_create()
     for tr in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(tr)
     # de la espera al golpe: arranca parado, los primeros pasos van más ligeros y la zancada final a su velocidad
-    u = np.arange(int(round((CONTACTO - CARGA + fin) * 60)) + 1) / 60; lleg = CONTACTO - CARGA; g = PchipInterpolator([0, .06, lleg - F['tramo'], lleg, lleg + fin], [-F['espera'], -F['espera'] + .035, -F['tramo'], 0, fin]); tau = np.where(u > lleg - F['tramo'], u - lleg, g(u))
+    u = np.arange(int(round((CONTACTO - CARGA + fin) * 60)) + 1) / 60; lleg = CONTACTO - CARGA; g = PchipInterpolator([0, .06, lleg - F['tramo'], lleg, lleg + fin], [-F['espera'], -F['espera'] + .035, -F['tramo'], 0, fin]); tau = R(np.where(u > lleg - F['tramo'], u - lleg, g(u)))
     fuerte = captura(F, tau); espera = local(*fuerte[0]); ini = retrocede(fuerte[0]); k0 = int(round((CARGA - .20) * 60))
     for i in range(k0, len(ini)): x = (i - k0) / (len(ini) - 1 - k0); ini[i] = mezcla(ini[i], espera, x * x * (3 - 2 * x))
     f_ = ini + [local(*q) for q in fuerte[1:]]; s_ = ini + [local(*q) for q in captura(F, tau, .45)[1:]]; tiempos = dict(carga=CARGA, suelta=.34, contacto=CONTACTO, **pie); escribe(fam, s_, **tiempos); escribe(fam + '_f', f_, **tiempos)
@@ -232,7 +236,7 @@ for fam, F in FAMILIAS.items():
         PES = gaussian_filter1d(minimum_filter1d(np.array(PES), 7), 1.5); L = [suma(*x, float(w)) for x, w in zip(L, PES)]; print(fam, v, 'peso al golpear', round(float(PES[int(round((CONTACTO - CARGA) * 60))]), 2), 'mínimo', round(float(PES[30:].min()), 2))
         escribe(f'{fam}_{v}', L, de=fam, desde=CARGA, **pie)
     tau = np.arange(int(round((PEN + fin) * 60)) + 1) / 60 - PEN; esc = np.clip(tau, -F['penal'], None) if F['penal'] <= PEN else PchipInterpolator([-PEN, -F['tramo'], 0, fin], [-F['penal'], -F['tramo'], 0, fin])(tau);          # una carrera más larga que el hueco: los primeros pasos van más ligeros
-    escribe(fam + '_penal', [local(*q) for q in captura(F, esc)], carga=.05, contacto=PEN, base=fam, **pie)
+    escribe(fam + '_penal', [local(*q) for q in captura(F, R(esc))], carga=.05, contacto=PEN, base=fam, **pie)
     d, a = F['sale']; json.dump(HECHOS, open(os.path.join(MODELOS, d, a + '.json'), 'w'), indent=1); ocultos = [o for o in bpy.data.objects if o.type == 'MESH']
     for ob in ocultos: bpy.data.objects.remove(ob)
     bpy.context.scene.render.fps = 60; bpy.ops.export_scene.gltf(filepath=os.path.join(MODELOS, d, a + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True); print(fam, HECHOS)

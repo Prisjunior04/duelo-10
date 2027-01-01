@@ -1,6 +1,6 @@
 {
  "patada_firme": {
-  "dur": 3.05,
+  "dur": 2.9167,
   "loop": false,
   "fps": 60,
   "carga": 1.3,
@@ -8,7 +8,7 @@
   "contacto": 2.25
  },
  "patada_firme_f": {
-  "dur": 3.05,
+  "dur": 2.9167,
   "loop": false,
   "fps": 60,
   "carga": 1.3,
@@ -16,35 +16,35 @@
   "contacto": 2.25
  },
  "patada_firme_abajo": {
-  "dur": 1.75,
+  "dur": 1.6167,
   "loop": false,
   "fps": 60,
   "de": "patada_firme",
   "desde": 1.3
  },
  "patada_firme_arriba": {
-  "dur": 1.75,
+  "dur": 1.6167,
   "loop": false,
   "fps": 60,
   "de": "patada_firme",
   "desde": 1.3
  },
  "patada_firme_int": {
-  "dur": 1.75,
+  "dur": 1.6167,
   "loop": false,
   "fps": 60,
   "de": "patada_firme",
   "desde": 1.3
  },
  "patada_firme_ext": {
-  "dur": 1.75,
+  "dur": 1.6167,
   "loop": false,
   "fps": 60,
   "de": "patada_firme",
   "desde": 1.3
  },
  "patada_firme_penal": {
-  "dur": 2.55,
+  "dur": 2.4167,
   "loop": false,
   "fps": 60,
   "carga": 0.05,
