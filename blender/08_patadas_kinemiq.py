@@ -60,17 +60,50 @@ def piernas(Dm, P, A, B, w):
     return Dm, P
 def sube(A, z): return piernas(dict(A[0]), {b: p + Vector((0, 0, z if b != 'Root' else 0)) for b, p in A[1].items()}, A, A, 0) if abs(z) > 1e-4 else A
 # `alto`: (segundos, metros) lo que sube o baja la cadera sin mover los pies, para que no se agache y rebote al pegarle
+PUNTAS = ('foot_l', 'foot_r')
+def mueve_(f, cuerpo, pies=None):
+    """traslada el cuerpo y, si se dice, cada pie por su cuenta; las piernas se ajustan solas"""
+    D, P = f; T = {b: P[b] + (pies[b[-1]] if pies else cuerpo) for b in PUNTAS}; Q = {b: p + (cuerpo if b != 'Root' else 0 * cuerpo) for b, p in P.items()}; return piernas(dict(D), Q, (D, {**P, **T}), (D, {**P, **T}), 0) if pies else (dict(D), Q)
+SUPERIOR = [b for b in ORDER if b.split('_')[0] not in ('Root', 'pelvis', 'thigh', 'calf', 'foot', 'ball')]
+def corredor(f, w, echa=8., amplitud=48., dobla=88.):
+    """brazos de velocista, con peso w: codos doblados y cada brazo adelante cuando lo está el pie contrario; el tronco se echa hacia delante"""
+    if w <= 0: return f
+    D, P = dict(f[0]), dict(f[1]); a = D['pelvis'] @ Vector((0, -1, 0)); a.z = 0; a.normalize(); iz = Vector((0, 0, 1)).cross(a); up = Vector((0, 0, 1)); q = Matrix.Rotation(math.radians(echa * w), 3, iz)
+    for b in SUPERIOR: D[b] = q @ D[b]; P[b] = P[PAR[b]] + D[PAR[b]] @ (P0[b] - P0[PAR[b]])
+    for s, o, sg in (('l', 'r', 1), ('r', 'l', -1)):
+        x = float(np.tanh((P[f'foot_{o}'] - P['pelvis']).dot(a) / .42)); g = math.radians(amplitud * x - 8); h = g + math.radians(dobla + 12 * x); ub, lb, hb = f'upperarm_{s}', f'lowerarm_{s}', f'hand_{s}'; r = REST[s]; viejo = D[hb].copy()
+        d = (a * math.sin(g) - up * math.cos(g) + iz * sg * .20).normalized(); e = (a * math.sin(h) - up * math.cos(h) - iz * sg * .16).normalized(); perp = lambda v: (e - v * e.dot(v)).normalized() * -1; U = aim(P0[lb] - P0[ub], r['pole'], d, perp(d)); k = d - e * d.dot(e); L = aim(P0[hb] - P0[lb], r['pole'], e, k.normalized())
+        D[ub] = D[ub].to_quaternion().slerp(U.to_quaternion(), w).to_matrix(); D[lb] = D[lb].to_quaternion().slerp(L.to_quaternion(), w).to_matrix(); P[lb] = P[ub] + D[ub] @ (P0[lb] - P0[ub]); P[hb] = P[lb] + D[lb] @ (P0[hb] - P0[lb])
+        D[hb] = viejo.to_quaternion().slerp(D[lb].to_quaternion(), w).to_matrix()
+        for b in SUPERIOR:
+            if b[-2:] == '_' + s and b.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb'): D[b] = D[hb] @ viejo.transposed() @ D[b]; P[b] = P[PAR[b]] + D[PAR[b]] @ (P0[b] - P0[PAR[b]])
+    return D, P
+onda = lambda u, a, b: (lambda w: w * w * (3 - 2 * w))(float(np.clip((u - a) / (b - a), 0, 1)))
+from scipy.interpolate import CubicHermiteSpline
+def esprinta(fr, u, suave, O, largo, adelanta, mezcla_):
+    """Carrera para una grabación hecha de parado: llega corriendo con la patada O, las zancadas `largo` veces más largas, planta `adelanta` segundos antes y pasa a la grabación en `mezcla_`, frenando seguido y no de golpe. Desde ahí la grabación no se toca."""
+    x = u + adelanta; toma = lambda x: _sola(O, compas(O)[0](x), suave); xy = lambda v: Vector((v.x, v.y, 0)); A = toma(x); c = int(np.abs(x).argmin()); pie = xy(fr[c][1]['ball_l']); d = pie - xy(A[c][1]['ball_l']); A = [mueve_(f, d) for f in A]
+    e = xy(toma(np.array([-.9, -.8]))[0][1]['pelvis']) + d; e = (pie - e).normalized(); est = lambda p: e * ((xy(p) - pie).dot(e) * (largo - 1)); R = []
+    for f, b, t, r in zip(A, fr, u, x):
+        if t >= mezcla_[1]: R.append(b); continue
+        P = f[1]; baja = Vector((0, 0, -.045 * onda(r, -1.25, -.8) * (1 - onda(r, -.25, -.05)))); f = mueve_(f, est(P['pelvis']) + baja, {s: est(P[f'ball_{s}']) for s in 'lr'}); f = corredor(f, .9 * onda(r, -1.3, -.95) * (1 - onda(r, -.30, -.04)), 9); R.append(une(f, b, onda(t, *mezcla_)))
+    X = np.array([f[1]['pelvis'][:2] for f in R]); i, j = (int(np.abs(u - t).argmin()) for t in mezcla_)
+    if i > 4 and j + 4 < len(u):
+        H = CubicHermiteSpline([u[i], u[j]], [X[i], X[j]], [(X[i] - X[i - 4]) / (u[i] - u[i - 4]), (X[j + 4] - X[j]) / (u[j + 4] - u[j])])
+        for k in range(i, j): d = H(u[k]) - X[k]; R[k] = mueve_(R[k], Vector((float(d[0]), float(d[1]), 0)), {'l': Vector(), 'r': Vector()})
+    return R
 # `carrera` y `remate`: (patada de la que se toman, desde, hasta[, segundos que se adelanta]) lo que a la grabación le falta antes o después del golpe. Los segundos son de juego y dicen cuándo se pasa de una a otra
 _sola = captura
 def captura(F, tau, suave=0.):
     fr = _sola(F, tau, suave)
-    if not any(k in F for k in ('carrera', 'remate', 'alto')): return fr
+    if not any(k in F for k in ('carrera', 'remate', 'alto', 'esprint')): return fr
     R = compas(F)[0]; x = np.linspace(-4, 3, 7001); u = np.interp(tau, R(x), x)
     for k in ('carrera', 'remate'):
         if k not in F: continue
         O, a, b, *antes = F[k]; otra = _sola(O, compas(O)[0](u + (antes[0] if antes else 0)), suave); w = np.clip((u - a) / (b - a), 0, 1); w = w * w * (3 - 2 * w)
         if k == 'carrera': m = int(np.abs(u - (a + b) / 2).argmin()); d = fr[m][1]['pelvis'] - otra[m][1]['pelvis']; d.z = 0; otra = [(D, {h: p + (d if h != 'Root' else 0 * d) for h, p in P.items()}) for D, P in otra]          # la carrera se corre entera para que el cuerpo llegue justo donde está al pegarle
         fr = [une(o, f, v) if k == 'carrera' else une(f, o, v) for o, f, v in zip(otra, fr, w)]
+    if 'esprint' in F: fr = esprinta(fr, u, suave, *F['esprint'])
     if 'alto' in F: fr = [sube(f, float(z)) for f, z in zip(fr, PchipInterpolator(*F['alto'])(np.clip(u, F['alto'][0][0], F['alto'][0][-1])))]
     return fr
 
@@ -80,7 +113,7 @@ FAMILIAS = {
     'patada_firme': dict(f='firme.json', espera=.80, tramo=.60, penal=2.0, sigue=.66, viva=(1.25, 2.0, 1.35), sale=('tienda/modelos', 'patada_firme')),
     'patada_zurda': ZURDAZO,
     'patada_pausa': dict(f='pausa.json', planta=True, golpe=5.80, espera=1.30, tramo=.60, penal=2.55, sigue=.72, viva=(1.45, 1.95, 1.4), sale=('tienda/modelos', 'patada_pausa')),
-    'patada_latigo': dict(f='dobles.json', parte=(0, 2.9), salta=(.15, 1.20), piso=[(0, .215), (1, .19), (1.4, .25), (1.7, .22), (1.95, .245), (2.2, .27), (2.5, .36), (2.7, .375)], alza=([-.55, -.38, -.25, -.12, 0, .1, .35, .6], [0, .10, .27, .20, .08, 0, 0, 0], [0, .09, .14, .08, 0, .06, .05, 0], [0, 0, 0, 0, 0, 0, 0, 0]), giro=82, apoyo=(.18, .60, 6, [-9, -8, .30, .62]), golpe=1.645, carrera=(dict(CMU['patada'], giro=12), -.34, -.12, .12), alto=([-.35, -.18, -.05, .05, .15, .30, .50, .62], [0, .07, .06, .13, .04, -.03, -.07, -.09]), espera=1.10, tramo=.60, penal=1.95, sigue=.62, viva=(1., 1.5, 1.2), sale=('tienda/modelos', 'patada_latigo')),
+    'patada_latigo': dict(f='dobles.json', parte=(0, 2.9), salta=(.15, 1.20), piso=[(0, .215), (1, .19), (1.4, .25), (1.7, .22), (1.95, .245), (2.2, .27), (2.5, .36), (2.7, .375)], alza=([-.55, -.38, -.25, -.12, 0, .1, .35, .6], [0, .10, .27, .20, .08, 0, 0, 0], [0, .09, .14, .08, 0, .06, .05, 0], [0, 0, 0, 0, 0, 0, 0, 0]), giro=82, apoyo=(.18, .60, 6, [-9, -8, .30, .62]), golpe=1.645, esprint=(dict(CMU['patada'], giro=-10, viva=(1.35, 1., 1.)), 1.25, .12, (-.32, -.10)), alto=([-.35, -.18, -.05, .05, .15, .30, .50, .62], [0, .07, .06, .13, .04, -.03, -.07, -.09]), espera=1.10, tramo=.60, penal=1.87, sigue=.62, viva=(1., 1.5, 1.2), sale=('tienda/modelos', 'patada_latigo')),
     'patada_zancada': dict(f='dobles.json', parte=(3.3, 6.5), piso=[(5, .37), (5.42, .32), (5.67, .37), (5.85, .33), (6.1, .21)], zurda=True, apoyo=(.20, .62, 6, [-.30, -.12, .20, .42]), golpe=5.79, remate=(ZURDAZO, .02, .22), alto=([-.15, 0, .10, .25, .45, .53], [0, .04, .05, .01, -.05, -.07]), espera=1.35, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zancada')),
 }
 if SOLO: FAMILIAS = {k: v for k, v in FAMILIAS.items() if k in SOLO}
