@@ -155,7 +155,7 @@ const L = [
   ['patada_salto', 'Salto y remate', 2, 'Llega de un salto junto al balón y remata con la pierna suelta. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['patada_zurda', 'Zurdazo', 2, 'Llega trotando, clava el pie derecho y le pega con la zurda. Te vuelve zurdo también en la volea. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['patada_pausa', 'Con pausa', 2, 'Camina despacio hacia el balón, arma la pierna atrás y remata cruzado. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
-  ['patada_latigo', 'Latigazo', 2, 'Se planta junto al balón, arma la pierna atrás y suelta un latigazo con la derecha. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
+  ['patada_latigo', 'Latigazo', 2, 'Coge carrera, arma la pierna atrás y suelta un latigazo con la derecha. Para penaltis y balones en el suelo. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['patada_zancada', 'Zurda a la carrera', 2, 'Arranca de parado, alarga la zancada y fusila con la zurda. Te vuelve zurdo también en la volea. Solo cambia el gesto.', { cat: 'atajada', sitio: 'patada' }],
   ['tarjeta_lava', 'Marco Volcánico', 1, 'Rocas partidas sobre un borde de lava.'],
   ['tarjeta_hielo', 'Marco Glacial', 1, 'Una corona de carámbanos.'],

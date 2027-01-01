@@ -1447,7 +1447,7 @@ Llega trotando, clava el pie derecho y le pega con la zurda. Te vuelve zurdo tam
 Con pausa|Slow walk-up
 Camina despacio hacia el balón, arma la pierna atrás y remata cruzado. Para penaltis y balones en el suelo. Solo cambia el gesto.|Walks slowly up to the ball, draws the leg back and strikes across it. For penalties and balls on the ground. Only the motion changes.
 Latigazo|Whip shot
-Se planta junto al balón, arma la pierna atrás y suelta un latigazo con la derecha. Para penaltis y balones en el suelo. Solo cambia el gesto.|Plants beside the ball, draws the leg back and whips it through with the right. For penalties and balls on the ground. Only the motion changes.
+Coge carrera, arma la pierna atrás y suelta un latigazo con la derecha. Para penaltis y balones en el suelo. Solo cambia el gesto.|Takes a run-up, draws the leg back and whips it through with the right. For penalties and balls on the ground. Only the motion changes.
 Zurda a la carrera|Running left-footer
 Arranca de parado, alarga la zancada y fusila con la zurda. Te vuelve zurdo también en la volea. Solo cambia el gesto.|Takes off from a standstill, lengthens the stride and blasts it with the left. Makes you left-footed on volleys too. Only the motion changes.
 Golpe seco|Snap shot

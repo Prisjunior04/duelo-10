@@ -5,7 +5,7 @@ import sys, os, json
 SOLO = sys.argv[1:]; AQUI = os.path.dirname(os.path.abspath(__file__)); _A, _B = open(os.path.join(AQUI, '07_patadas.py'), encoding='utf8').read().split('# ---------- las variantes del remate'); exec(_A)
 NOMBRES = {j: b for b, j in HUESO.items()}; NOMBRES.update(LeftToeBase='ball_l', RightToeBase='ball_r', Head='Head');
 
-PISO = None
+PISO = None; lee_bvh = lee; CMU = dict(FAMILIAS)
 def lee(f, fps=120):
     """lo mismo que devuelve el lector de BVH: el primer fotograma es la pose de reposo"""
     H = json.load(open(f)); ix = {h['n']: i for i, h in enumerate(H)}; fin = max(v[0][-1] for h in H for v in h['anim'].values()); t = np.arange(int(fin * fps) + 1) / fps; G, X = {}, {}
@@ -30,6 +30,7 @@ def lee(f, fps=120):
 # Cuando una grabación trae más de una patada, `parte` dice qué segundos son de esta. `piso`: (segundo, altura de la punta apoyada), a mano, cuando los dos pies se apoyan a alturas distintas y no se puede medir solo. `salta`: (desde, hasta) segundos en que la grabación se enreda: se pasa de una pose a la otra sin lo de en medio.
 ZURDA = False; _captura, _entera = captura, lee; PARTE = ALZA = SALTA = None
 def lee(f, fps=120):
+    if f.endswith('.bvh'): return lee_bvh(f)
     ix, G, X, dt = _entera(f, fps)
     if SALTA:
         i, j = (int(round(s * fps)) + 1 for s in SALTA); w = np.linspace(0, 1, j - i + 1); w = w * w * (3 - 2 * w); X[i:j + 1] = X[i] + (X[j] - X[i]) * w[:, None, None]
@@ -44,13 +45,41 @@ def captura(F, tau, suave=0.):
     if F.get('parte'): F = dict(F, golpe=F['golpe'] - F['parte'][0]); PARTE = (*F['parte'], F['golpe'])
     ZURDA = F.get('zurda', False); fr = _captura(F, tau, suave); fr = [espejo(*q) for q in fr] if ZURDA else fr; ZURDA = False; return fr
 
+def une(A, B, w):
+    """de la pose A a la B. Los pies van por su propio camino, de donde los tiene una a donde los tiene la otra, y las piernas los siguen: así no patinan ni se hunden"""
+    if w <= 0: return A
+    if w >= 1: return B
+    Dm, P = mundo(mezcla(local(*A), local(*B), w))
+    return piernas(Dm, P, A, B, w)
+def piernas(Dm, P, A, B, w):
+    for s in 'lr':
+        tb, cb, fb, bb = (f'{q}_{s}' for q in ('thigh', 'calf', 'foot', 'ball')); T = A[1][fb].lerp(B[1][fb], w); Dm[fb] = A[0][fb].to_quaternion().slerp(B[0][fb].to_quaternion(), w).to_matrix(); Dm[bb] = A[0][bb].to_quaternion().slerp(B[0][bb].to_quaternion(), w).to_matrix()
+        z = suela(Dm, {**P, fb: T}, s); T = T - Vector((0, 0, min(z, 0))); la, lc = (P0[cb] - P0[tb]).length, (P0[fb] - P0[cb]).length; d = T - P[tb]; L = min(d.length, (la + lc) * .997); d.normalize(); k = P[cb] - P[tb]; k -= d * k.dot(d); po = (k if k.length > .02 else Dm['pelvis'] @ Vector((0, -1, 0))); po = (po - d * po.dot(d)).normalized(); ca = (la * la + L * L - lc * lc) / (2 * la * L); kj = P[tb] + d * (la * ca) + po * (la * math.sqrt(max(0, 1 - ca * ca))); fj = P[tb] + d * L
+        for b, h, v in ((tb, cb, kj - P[tb]), (cb, fb, fj - kj)): Dm[b] = (Dm[b] @ (P0[h] - P0[b])).rotation_difference(v).to_matrix() @ Dm[b]
+        P[cb], P[fb] = kj, fj; bisagra(Dm, P, tb, cb, fb, Vector((0, -1, 0))); Dm[fb] = tobillo(Dm[cb], Dm[fb], 1 if s == 'l' else -1); P[bb] = fj + Dm[fb] @ (P0[bb] - P0[fb])
+    return Dm, P
+def sube(A, z): return piernas(dict(A[0]), {b: p + Vector((0, 0, z if b != 'Root' else 0)) for b, p in A[1].items()}, A, A, 0) if abs(z) > 1e-4 else A
+# `alto`: (segundos, metros) lo que sube o baja la cadera sin mover los pies, para que no se agache y rebote al pegarle
+# `carrera` y `remate`: (patada de la que se toman, desde, hasta[, segundos que se adelanta]) lo que a la grabación le falta antes o después del golpe. Los segundos son de juego y dicen cuándo se pasa de una a otra
+_sola = captura
+def captura(F, tau, suave=0.):
+    fr = _sola(F, tau, suave); R = compas(F)[0]; x = np.linspace(-4, 3, 7001); u = np.interp(tau, R(x), x)
+    for k in ('carrera', 'remate'):
+        if k not in F: continue
+        O, a, b, *antes = F[k]; otra = _sola(O, compas(O)[0](u + (antes[0] if antes else 0)), suave); w = np.clip((u - a) / (b - a), 0, 1); w = w * w * (3 - 2 * w)
+        if k == 'carrera': m = int(np.abs(u - (a + b) / 2).argmin()); d = fr[m][1]['pelvis'] - otra[m][1]['pelvis']; d.z = 0; otra = [(D, {h: p + (d if h != 'Root' else 0 * d) for h, p in P.items()}) for D, P in otra]          # la carrera se corre entera para que el cuerpo llegue justo donde está al pegarle
+        fr = [une(o, f, v) if k == 'carrera' else une(f, o, v) for o, f, v in zip(otra, fr, w)]
+    if 'alto' in F: fr = [sube(f, float(z)) for f, z in zip(fr, PchipInterpolator(*F['alto'])(np.clip(u, F['alto'][0][0], F['alto'][0][-1])))]
+    return fr
+
+ZURDAZO = dict(f='zurda.json', zurda=True, giro=-20, apoyo=(.22, .62, 8), golpe=2.53, espera=1.05, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zurda'))
 FAMILIAS = {
     'patada_salto': dict(f='salto.json', golpe=3.965, espera=1.05, tramo=.60, penal=1.95, sigue=.55, viva=(1.15, 1.5, 1.1), sale=('tienda/modelos', 'patada_salto')),
     'patada_firme': dict(f='firme.json', espera=.80, tramo=.60, penal=2.0, sigue=.66, viva=(1.25, 2.0, 1.35), sale=('tienda/modelos', 'patada_firme')),
-    'patada_zurda': dict(f='zurda.json', zurda=True, giro=-20, apoyo=(.22, .62, 8), golpe=2.53, espera=1.05, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zurda')),
+    'patada_zurda': ZURDAZO,
     'patada_pausa': dict(f='pausa.json', planta=True, golpe=5.80, espera=1.30, tramo=.60, penal=2.55, sigue=.72, viva=(1.45, 1.95, 1.4), sale=('tienda/modelos', 'patada_pausa')),
-    'patada_latigo': dict(f='dobles.json', parte=(0, 2.9), salta=(.15, 1.20), piso=[(0, .215), (1, .19), (1.4, .25), (1.7, .22), (1.95, .245), (2.2, .27), (2.5, .36), (2.7, .375)], alza=([-9, -.55, -.38, -.25, -.12, 0, .1], [0, 0, .10, .27, .20, .08, 0], [0, 0, .09, .14, .08, 0, 0], [.13, .13, .10, 0, 0, 0, 0]), giro=82, apoyo=(.15, .60, 6, [-9, -8, .30, .62]), golpe=1.645, espera=1.30, tramo=.45, penal=1.62, sigue=.62, viva=(1., 1.5, 1.2), sale=('tienda/modelos', 'patada_latigo')),
-    'patada_zancada': dict(f='dobles.json', parte=(3.3, 6.5), piso=[(5, .37), (5.42, .32), (5.67, .43), (5.85, .38), (6.1, .21)], zurda=True, apoyo=(.20, .62, 6, [-.30, -.12, .20, .42]), golpe=5.79, espera=1.35, tramo=.60, penal=1.75, sigue=.45, sale=('tienda/modelos', 'patada_zancada')),
+    'patada_latigo': dict(f='dobles.json', parte=(0, 2.9), salta=(.15, 1.20), piso=[(0, .215), (1, .19), (1.4, .25), (1.7, .22), (1.95, .245), (2.2, .27), (2.5, .36), (2.7, .375)], alza=([-.55, -.38, -.25, -.12, 0, .1, .35, .6], [0, .10, .27, .20, .08, 0, 0, 0], [0, .09, .14, .08, 0, .06, .05, 0], [0, 0, 0, 0, 0, 0, 0, 0]), giro=82, apoyo=(.18, .60, 6, [-9, -8, .30, .62]), golpe=1.645, carrera=(dict(CMU['patada'], giro=12), -.34, -.12, .12), alto=([-.35, -.18, -.05, .05, .15, .30, .50, .62], [0, .07, .06, .13, .04, -.03, -.07, -.09]), espera=1.10, tramo=.60, penal=1.95, sigue=.62, viva=(1., 1.5, 1.2), sale=('tienda/modelos', 'patada_latigo')),
+    'patada_zancada': dict(f='dobles.json', parte=(3.3, 6.5), piso=[(5, .37), (5.42, .32), (5.67, .37), (5.85, .33), (6.1, .21)], zurda=True, apoyo=(.20, .62, 6, [-.30, -.12, .20, .42]), golpe=5.79, remate=(ZURDAZO, .02, .22), alto=([-.15, 0, .10, .25, .45, .53], [0, .04, .05, .01, -.05, -.07]), espera=1.35, tramo=.60, penal=1.75, sigue=.53, sale=('tienda/modelos', 'patada_zancada')),
 }
 if SOLO: FAMILIAS = {k: v for k, v in FAMILIAS.items() if k in SOLO}
 if __name__ == '__main__' and not globals().get('SOLO_LEE'): exec('#' + _B)
